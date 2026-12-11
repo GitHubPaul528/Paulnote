@@ -35,6 +35,7 @@ export function shouldShowLandingPage(
 ): boolean {
   const params = new URLSearchParams(search);
   if (params.get('landing') === '1') return true;
+  if (params.get('app') === '1') return false;
   if (!prod) return false;
   if (hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '[::1]') return false;
   return !standalone;
@@ -141,6 +142,11 @@ if (import.meta.env.PROD && typeof window !== 'undefined') {
     installed = true;
     setPrompt(null);
   });
+  if (typeof window.matchMedia === 'function') {
+    for (const query of ['(display-mode: standalone)', '(display-mode: window-controls-overlay)']) {
+      window.matchMedia(query).addEventListener?.('change', notifyInstall);
+    }
+  }
   if ('serviceWorker' in navigator) {
     void navigator.serviceWorker.register(serviceWorkerScriptUrl()).then(watchRegistration).catch(error => {
       console.warn('Paulnote offline registration failed.', error);
@@ -177,6 +183,10 @@ export function usePwaInstall() {
     installed: useSyncExternalStore(subscribe, () => installed, () => false),
     promptInstall,
   };
+}
+
+export function useShouldShowLandingPage() {
+  return useSyncExternalStore(subscribe, () => shouldShowLandingPage(), () => false);
 }
 
 export function usePwaUpdate() {

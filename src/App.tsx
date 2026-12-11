@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { hydrateLocalFolderSync, startLocalFolderAutoSync } from './lib/localFolderSync';
-import { shouldShowLandingPage } from './lib/pwa';
+import { useShouldShowLandingPage } from './lib/pwa';
 import { useWorkspaceStore } from './store/useWorkspaceStore';
 import { PwaUpdateBanner } from './components/chrome/PwaUpdateBanner';
 import { LandingPage } from './components/landing/LandingPage';
@@ -10,7 +10,8 @@ import { TrashDrawer } from './components/workspace/TrashDrawer';
 type Panel = { name: 'search' | 'backup' | 'trash' };
 
 export default function App() {
-  if (shouldShowLandingPage()) return <LandingPage />;
+  const showLanding = useShouldShowLandingPage();
+  if (showLanding) return <LandingPage />;
   return <WorkspaceApp />;
 }
 
