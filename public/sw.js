@@ -1,4 +1,4 @@
-const CACHE = 'paulnote-static-v5';
+const CACHE = 'paulnote-static-v6';
 const PUBLIC_FILES = ['manifest.webmanifest', 'hero.svg', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 function scopeUrl() {
