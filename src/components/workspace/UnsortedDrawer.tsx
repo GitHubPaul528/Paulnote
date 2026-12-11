@@ -1,24 +1,25 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ArrowUpLeft, ImagePlus, Link2, StickyNote, Trash2, X } from 'lucide-react';
+import { useEffect, useRef, useState, type DragEvent, type MouseEvent, type ReactNode } from 'react';
+import { ArrowUpLeft } from 'lucide-react';
 import { addImageFiles, centerPlacement } from '../../hooks/useExternalDrop';
 import type { CanvasRef } from '../../hooks/useCanvasViewport';
+import { snapToGrid } from '../../lib/geometry';
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
 import type { Card } from '../../types/workspace';
-import { formatNoteText } from '../cards/NoteCard';
 import { localizeImageError } from '../chrome/uiCopy';
-import { control } from './WorkspaceCanvas';
 
-export function UnsortedDrawer({ canvasRef, selectedId, renderCard, onClose }: {
-  canvasRef: CanvasRef; selectedId?: string; renderCard: (card: Card) => ReactNode; onClose: () => void;
+export function UnsortedDrawer({ canvasRef, selectedId, renderCard, dropHighlighted = false, onClose }: {
+  canvasRef: CanvasRef;
+  selectedId?: string;
+  renderCard: (card: Card) => ReactNode;
+  dropHighlighted?: boolean;
+  onClose: () => void;
 }) {
   const cards = useWorkspaceStore(s => s.cards);
   const items = Object.values(cards)
-    .filter(card => card.boardId === 'unsorted')
+    .filter(card => card.boardId === 'unsorted' && card.columnId === null)
     .sort((a, b) => b.updatedAt - a.updatedAt);
-  const fileInput = useRef<HTMLInputElement>(null);
   const match = useRef<HTMLLIElement>(null);
-  const [kind, setKind] = useState<'note' | 'link' | null>(null);
-  const [draft, setDraft] = useState('');
+  const [fileDragOver, setFileDragOver] = useState(false);
   const [message, setMessage] = useState('');
 
   useEffect(() => {
@@ -39,83 +40,77 @@ export function UnsortedDrawer({ canvasRef, selectedId, renderCard, onClose }: {
     const card = state.cards[id];
     if (!card) return;
     const placement = centerPlacement(canvasRef);
-    state.updateCard(id, { ...placement, x: placement.x - card.width / 2, order: 0 });
+    const pos = snapToGrid({ x: placement.x - card.width / 2, y: placement.y });
+    const highest = Object.values(state.cards).reduce((z, other) => other.boardId === placement.boardId ? Math.max(z, other.zIndex) : z, 0);
+    state.updateCard(id, { boardId: placement.boardId, columnId: null, x: pos.x, y: pos.y, order: 0, zIndex: highest + 1 });
     if (useWorkspaceStore.getState().cards[id]?.boardId !== placement.boardId) {
       setMessage('看板不能移入自身。');
       return;
     }
     state.selectCards([id]);
-    setMessage('已移至' + state.boards[placement.boardId].title);
+    setMessage('');
   }
 
+  function handleDoubleClick(event: MouseEvent<HTMLDivElement>) {
+    const target = event.target instanceof Element ? event.target : null;
+    if (target?.closest('[data-card-id], button, input, textarea, [contenteditable="true"]')) return;
+    useWorkspaceStore.getState().createCard('note', { boardId: 'unsorted', columnId: null });
+    setMessage('');
+  }
+
+  function handleDragOver(event: DragEvent<HTMLElement>) {
+    if (!event.dataTransfer?.types.includes('Files')) return;
+    event.preventDefault();
+    setFileDragOver(true);
+  }
+
+  function handleDrop(event: DragEvent<HTMLElement>) {
+    setFileDragOver(false);
+    if (!event.dataTransfer?.types.includes('Files')) return;
+    event.preventDefault();
+    const files = [...event.dataTransfer.files];
+    if (!files.length) return;
+    void addImageFiles(files, { boardId: 'unsorted', columnId: null, x: 0, y: 0 })
+      .then(error => setMessage(error ? localizeImageError(error) : ''));
+  }
+
+  const activeDrop = dropHighlighted || fileDragOver;
+
   return <aside data-unsorted-panel="true" aria-label="未整理"
-    className="flex h-full w-84 shrink-0 flex-col border-l border-(--border-chrome) bg-(--bg-chrome) text-(--text-primary)"
-    onKeyDown={e => e.stopPropagation()} onPaste={e => e.stopPropagation()}>
-    <header className="flex shrink-0 items-center justify-between border-b border-(--border-chrome) px-4 py-2.5">
-      <h2 className="text-[14px] font-semibold tabular-nums">未整理（{items.length} 张卡片）</h2>
-      <button type="button" aria-label="关闭" onClick={onClose}
-        className="grid size-7 cursor-pointer place-items-center rounded-(--radius-control) text-(--text-secondary) hover:bg-(--bg-hover)">
-        <X size={15} />
+    className={'flex h-full w-80 shrink-0 flex-col border-l border-(--border-chrome) bg-(--bg-column-slot) text-(--text-primary) motion-safe:transition-[box-shadow,background-color] motion-safe:duration-150 ' +
+      (activeDrop ? 'ring-2 ring-inset ring-(--accent-primary)/50' : '')}
+    onDragOver={handleDragOver}
+    onDragLeave={() => setFileDragOver(false)}
+    onDrop={handleDrop}
+    onKeyDown={e => e.stopPropagation()}
+    onPaste={e => e.stopPropagation()}>
+    <header className="relative flex h-11 shrink-0 items-center justify-center border-b border-(--border-chrome) px-4">
+      <h2 className="text-[13.5px] font-semibold text-(--text-primary)">
+        未整理{items.length > 0 && <span className="ml-1.5 font-normal tabular-nums text-(--text-muted)">{items.length}</span>}
+      </h2>
+      <button type="button" onClick={onClose}
+        className="absolute right-3 cursor-pointer rounded-(--radius-control) px-2 py-1 text-xs text-(--text-secondary) hover:bg-(--bg-hover) hover:text-(--text-primary) focus-visible:outline-2 focus-visible:outline-(--accent-primary)">
+        关闭
       </button>
     </header>
-    <div className="min-h-0 flex-1 overflow-y-auto p-3">
-      <div className="flex flex-wrap gap-1.5">
-        {(['note', 'link'] as const).map(type => {
-          const Icon = type === 'note' ? StickyNote : Link2;
-          return <button key={type} type="button" className={control + ' px-2.5 py-1 text-xs'} aria-pressed={kind === type}
-            onClick={() => { setKind(type); setDraft(''); setMessage(''); }}><Icon size={14} />{type === 'note' ? '笔记' : '链接'}</button>;
-        })}
-        <button type="button" className={control + ' px-2.5 py-1 text-xs'} onClick={() => fileInput.current?.click()}>
-          <ImagePlus size={14} />图片
-        </button>
-        <input ref={fileInput} hidden type="file" accept="image/*" multiple onChange={async e => {
-          const files = Array.from(e.target.files ?? []);
-          e.target.value = '';
-          const error = await addImageFiles(files, { boardId: 'unsorted', columnId: null, x: 0, y: 0 });
-          setMessage(error ? localizeImageError(error) : '');
-        }} />
-      </div>
-      {kind && <form className="mt-2.5 grid gap-2" onSubmit={e => {
-        e.preventDefault();
-        const value = draft.trim();
-        if (!value) return;
-        const initialData = kind === 'note' ? { html: formatNoteText(value, {}).replaceAll('\n', '<br>') } : { url: value };
-        useWorkspaceStore.getState().createCard(kind, { boardId: 'unsorted', initialData });
-        setDraft(''); setKind(null);
-      }}>
-        <textarea key={kind} autoFocus required aria-label={kind === 'note' ? '笔记内容' : '链接地址'}
-          placeholder={kind === 'note' ? '输入笔记...' : '输入或粘贴网址...'} value={draft} onChange={e => setDraft(e.target.value)}
-          rows={kind === 'note' ? 3 : 1} className="resize-y rounded-(--radius-control) border border-(--border-chrome) bg-(--bg-card) p-2 text-sm outline-none focus-visible:border-(--accent-primary)" />
-        <div className="flex justify-end gap-1.5">
-          <button type="button" className={control + ' px-2.5 py-1 text-xs'} onClick={() => setKind(null)}>取消</button>
-          <button type="submit" className={control + ' px-2.5 py-1 text-xs'} disabled={!draft.trim()}>{kind === 'note' ? '添加笔记' : '添加链接'}</button>
-        </div>
-      </form>}
-      {message && <p role="status" className="mt-2.5 text-xs text-(--text-secondary)">{message}</p>}
+    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-3.5" onDoubleClick={handleDoubleClick}>
+      {message && <p role="status" className="mb-2.5 text-center text-xs text-(--accent-danger)">{message}</p>}
       {items.length === 0 ? (
-        <div className="mt-4 rounded-(--radius-card) border border-dashed border-(--border-card-hover) px-4 py-8 text-center text-xs text-(--text-muted)">
-          <p>没有未整理的卡片</p>
-          <p className="mt-1">可从左侧直接拖入任意卡片在此编辑，或将画布卡片拖到此处暂存</p>
+        <div className="flex flex-1 flex-col items-center justify-center px-6 text-center select-none">
+          <p className="text-[13.5px] leading-[1.6] text-(--text-muted)">先把想法暂存在这里，决定好去处再放到画布</p>
+          <p className="mt-2 text-xs leading-[1.6] text-(--text-muted)/80">支持从左侧拖入任意元素、拖入画布卡片，或双击空白新建笔记</p>
         </div>
       ) : (
-        <ul className="mt-3 space-y-2.5">
+        <ul className="flex flex-col gap-3">
           {items.map(card => (
             <li key={card.id} ref={selectedId === card.id ? match : undefined}
               className={'group/unsorted relative rounded-(--radius-card) ' + (selectedId === card.id ? 'ring-2 ring-(--accent-primary)' : '')}>
               {renderCard(card)}
-              <div className="mt-1 flex justify-end gap-1">
-                <button type="button" className="inline-flex cursor-pointer items-center gap-1 rounded-sm px-2 py-0.5 text-[11px] text-(--text-secondary) hover:bg-(--bg-hover) hover:text-(--text-primary)"
-                  aria-label="移至当前看板" title="移至当前看板" onClick={() => move(card.id)}>
-                  <ArrowUpLeft size={12} />移至当前看板
-                </button>
-                <button type="button" className="inline-flex cursor-pointer items-center gap-1 rounded-sm px-2 py-0.5 text-[11px] text-(--text-secondary) hover:bg-(--bg-hover) hover:text-(--accent-danger)"
-                  aria-label="删除" title="删除" onClick={() => {
-                    useWorkspaceStore.getState().moveCardsToTrash([card.id]);
-                    setMessage('');
-                  }}>
-                  <Trash2 size={12} />删除
-                </button>
-              </div>
+              <button type="button"
+                className="pointer-events-none absolute top-1.5 left-1.5 z-20 inline-flex cursor-pointer items-center gap-1 rounded-(--radius-control) bg-(--bg-card)/95 px-2 py-0.5 text-[11px] font-medium text-(--text-secondary) opacity-0 shadow-(--shadow-popover) hover:bg-(--bg-hover) hover:text-(--text-primary) group-hover/unsorted:pointer-events-auto group-hover/unsorted:opacity-100 focus-visible:pointer-events-auto focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-(--accent-primary)"
+                aria-label="移至当前看板" title="移至当前看板" onClick={() => move(card.id)}>
+                <ArrowUpLeft size={12} aria-hidden="true" />移至画布
+              </button>
             </li>
           ))}
         </ul>

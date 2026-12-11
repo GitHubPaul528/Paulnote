@@ -160,7 +160,7 @@ export function LeftToolRail({ canvasRef, onOpenTrash, drawMode = false, onToggl
       pendingImage.current = placement;
       input.current?.click();
     } else {
-      if (type === 'column' && (placement.columnId || placement.boardId === 'unsorted')) return;
+      if (type === 'column' && placement.columnId) return;
       const initialData = type === 'column' ? { title: '分栏' } : undefined;
       const id = s.createCard(type, { ...placement, initialData });
       if (placement.boardId !== 'unsorted') s.selectCards([id]);
@@ -189,7 +189,8 @@ export function LeftToolRail({ canvasRef, onOpenTrash, drawMode = false, onToggl
       setMoreOpen(false);
       const target = document.elementFromPoint(event.clientX, event.clientY);
       if (target?.closest('[data-unsorted-panel="true"]')) {
-        activate(drag.type, { boardId: 'unsorted', columnId: null, x: 0, y: 0 }, target);
+        const columnId = target.closest<HTMLElement>('[data-column-id]')?.dataset.columnId ?? null;
+        activate(drag.type, { boardId: 'unsorted', columnId, x: 0, y: 0 }, target);
       } else if (canvasRef.current) {
         const placement = dropPlacement(canvasRef.current, target, event.clientX, event.clientY);
         if (placement) activate(drag.type, placement, target);

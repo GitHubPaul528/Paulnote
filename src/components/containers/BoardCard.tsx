@@ -11,6 +11,8 @@ export function BoardCard({ card, onDragStart }: { card: BoardCardEntity; onDrag
   const selected = useWorkspaceStore(s => s.selectedCardIds.includes(card.id));
   const [editing, setEditing] = useState(false);
   const nested = card.columnId !== null;
+  const inUnsorted = card.boardId === 'unsorted' && !nested;
+  const inFlow = nested || inUnsorted;
   if (!board) return null;
   const enter = () => useWorkspaceStore.getState().navigateToBoard(card.targetBoardId);
 
@@ -26,16 +28,18 @@ export function BoardCard({ card, onDragStart }: { card: BoardCardEntity; onDrag
     }}
     onKeyDown={e => { if (e.key === 'Enter' && e.target === e.currentTarget) enter(); }}
     className={'group/board flex touch-none select-none items-center rounded-[var(--radius-card)] focus-within:z-50 motion-safe:transition-[background-color,border-color,box-shadow] motion-safe:duration-150 ' +
-      (nested
-        ? 'relative w-full gap-3 border border-transparent bg-[var(--bg-column-slot)] p-2.5 text-left hover:border-[var(--border-card)] hover:bg-[var(--bg-card)] hover:shadow-[var(--shadow-card)]'
-        : 'absolute w-[144px] flex-col justify-center gap-1.5 px-2 pt-2.5 pb-2 text-center hover:bg-[var(--bg-hover)]/60')}
-    style={{ left: nested ? undefined : card.x, top: nested ? undefined : card.y,
-      zIndex: nested ? undefined : card.zIndex,
+      (inUnsorted
+        ? 'relative w-full gap-3 border border-[var(--border-card)] bg-[var(--bg-card)] p-2.5 text-left shadow-[var(--shadow-card)] hover:border-[var(--border-card-hover)] hover:shadow-[var(--shadow-card-hover)]'
+        : nested
+          ? 'relative w-full gap-3 border border-transparent bg-[var(--bg-column-slot)] p-2.5 text-left hover:border-[var(--border-card)] hover:bg-[var(--bg-card)] hover:shadow-[var(--shadow-card)]'
+          : 'absolute w-[144px] flex-col justify-center gap-1.5 px-2 pt-2.5 pb-2 text-center hover:bg-[var(--bg-hover)]/60')}
+    style={{ left: inFlow ? undefined : card.x, top: inFlow ? undefined : card.y,
+      zIndex: inFlow ? undefined : card.zIndex,
       outline: selected ? '2px solid var(--accent-primary)' : undefined }}>
-    <BoardIconPicker board={board} size={nested ? 'md' : 'lg'} />
-    <div className={'min-w-0 ' + (nested ? 'flex-1' : 'max-w-full')}>
+    <BoardIconPicker board={board} size={inFlow ? 'md' : 'lg'} />
+    <div className={'min-w-0 ' + (inFlow ? 'flex-1' : 'max-w-full')}>
       {editing ? <input autoFocus aria-label="看板标题" defaultValue={boardDisplayTitle(board)}
-        className={'w-full rounded-sm bg-[var(--bg-card)] px-1 text-[14px] font-semibold outline-1 outline-[var(--accent-primary)] ' + (nested ? '' : 'text-center')}
+        className={'w-full rounded-sm bg-[var(--bg-card)] px-1 text-[14px] font-semibold outline-1 outline-[var(--accent-primary)] ' + (inFlow ? '' : 'text-center')}
         onFocus={e => e.target.select()}
         onBlur={e => {
           const title = e.target.value.trim();
@@ -47,14 +51,14 @@ export function BoardCard({ card, onDragStart }: { card: BoardCardEntity; onDrag
           if (e.nativeEvent.isComposing) return;
           if (e.key === 'Enter') e.currentTarget.blur();
           if (e.key === 'Escape') { e.currentTarget.value = board.title; e.currentTarget.blur(); }
-        }} /> : <div className={nested
+        }} /> : <div className={inFlow
           ? 'truncate text-[14px] leading-[1.35] font-semibold text-[var(--text-primary)]'
           : 'break-words text-[13.5px] leading-[1.35] font-semibold text-[var(--text-primary)]'}>{boardDisplayTitle(board)}</div>}
       <div className="mt-0.5 tabular-nums text-[11.5px] leading-[1.3] text-[var(--text-muted)]">{counts}</div>
     </div>
     {!editing && <div data-board-action="true"
       className={'flex shrink-0 items-center gap-0.5 rounded-[var(--radius-control)] ' +
-        (nested
+        (inFlow
           ? (selected ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none group-hover/board:opacity-100 group-hover/board:pointer-events-auto focus-within:opacity-100 focus-within:pointer-events-auto')
           : 'absolute right-0 bottom-full z-20 bg-[var(--bg-card)] p-0.5 shadow-[var(--shadow-popover)] ' +
             (selected ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none group-hover/board:opacity-100 group-hover/board:pointer-events-auto focus-within:opacity-100 focus-within:pointer-events-auto'))}>

@@ -170,7 +170,8 @@ export function WorkspaceCanvas({ canvasRef, onOpenSearch, onOpenBackup, onOpenU
         </DotGridCanvas>
       </FitToContentContext.Provider>
       {unsortedOpen && onCloseUnsorted && (
-        <UnsortedDrawer canvasRef={canvasRef} selectedId={unsortedSelectedId} renderCard={renderCard} onClose={onCloseUnsorted} />
+        <UnsortedDrawer canvasRef={canvasRef} selectedId={unsortedSelectedId} renderCard={renderCard}
+          dropHighlighted={dragState.overUnsorted} onClose={onCloseUnsorted} />
       )}
     </div>
     {menu && <ContextMenu request={menu} onClose={closeMenu} onFitToContent={fitToContent} />}

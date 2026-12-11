@@ -26,6 +26,7 @@ export function ColumnCard({ column, renderChildCard, onDragStart, activeInsertI
   const [styleOpen, setStyleOpen] = useState(false);
   const [editingTitle, setEditingTitle] = useState(false);
   const strip = accentValue(column.topStripColor);
+  const inUnsorted = column.boardId === 'unsorted';
   const resize = useRef<{ pointer: number; x: number; width: number; zoom: number } | null>(null);
   const resizeWidth = (clientX: number) => {
     const start = resize.current!;
@@ -36,8 +37,9 @@ export function ColumnCard({ column, renderChildCard, onDragStart, activeInsertI
 
   return <section data-card-id={column.id} data-card-type="column" data-column-id={column.id}
     data-collapsed={column.collapsed} aria-label={column.title}
-    className="group/column absolute rounded-[var(--radius-column)] border border-[var(--border-card)] bg-[var(--bg-column)] px-3 pt-[14px] pb-3 shadow-[var(--shadow-card)]"
-    style={{ left: column.x, top: column.y, width: width ?? column.width, zIndex: column.zIndex,
+    className={'group/column rounded-[var(--radius-column)] border border-[var(--border-card)] bg-[var(--bg-column)] px-3 pt-[14px] pb-3 shadow-[var(--shadow-card)] ' +
+      (inUnsorted ? 'relative w-full' : 'absolute')}
+    style={{ ...(inUnsorted ? {} : { left: column.x, top: column.y, width: width ?? column.width, zIndex: column.zIndex }),
       outline: selected ? '2px solid var(--accent-primary)' : undefined,
       backgroundColor: tintFill(column.tint) }}>
     {strip && <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 z-[1] h-[3px] rounded-t-[var(--radius-column)]"
@@ -89,7 +91,7 @@ export function ColumnCard({ column, renderChildCard, onDragStart, activeInsertI
         {after === child.id && <div aria-hidden="true" className={marker + ' -bottom-[5px]'} />}
       </div>)}
     </div>}
-    <div role="separator" aria-orientation="vertical" aria-label="分栏宽度" tabIndex={0}
+    {!inUnsorted && <div role="separator" aria-orientation="vertical" aria-label="分栏宽度" tabIndex={0}
       aria-valuenow={Math.round(width ?? column.width)}
       className="absolute inset-y-0 right-0 w-[5px] touch-none cursor-ew-resize focus-visible:bg-[var(--accent-primary-soft)]"
       onPointerDown={e => {
@@ -112,6 +114,6 @@ export function ColumnCard({ column, renderChildCard, onDragStart, activeInsertI
         if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
         e.preventDefault();
         updateCard(column.id, { width: Math.max(120, column.width + (e.key === 'ArrowRight' ? 8 : -8)) });
-      }} />
+      }} />}
   </section>;
 }

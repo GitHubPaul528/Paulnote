@@ -8,11 +8,12 @@ export interface CardDragState {
   draggingIds: CardId[];
   activeColumnDrop: ColumnDropTarget | null;
   overTrash: boolean;
+  overUnsorted: boolean;
   /** World-space top-left of the card grabbed by the pointer. */
   ghostPos: Point | null;
 }
 
-const idle: CardDragState = { draggingIds: [], activeColumnDrop: null, overTrash: false, ghostPos: null };
+const idle: CardDragState = { draggingIds: [], activeColumnDrop: null, overTrash: false, overUnsorted: false, ghostPos: null };
 const EDGE_PAN_MARGIN = 48;
 const controls = 'button, input, textarea, select, a, [contenteditable]:not([contenteditable="false"]), [role="textbox"]';
 
@@ -104,14 +105,16 @@ export function useCardDrag() {
       const world = screenToWorld(client.x - box.left, client.y - box.top, view);
       const trash = document.querySelector('[data-trash-zone="true"]');
       const overTrash = isOverTrashZone(client.x, client.y, trash?.getBoundingClientRect());
+      const unsorted = document.querySelector('[data-unsorted-panel="true"]');
+      const overUnsorted = !overTrash && isOverTrashZone(client.x, client.y, unsorted?.getBoundingClientRect());
       const inside = client.x >= box.left && client.x <= box.right && client.y >= box.top && client.y <= box.bottom;
-      const activeColumnDrop = inside && !overTrash && group.length === 1
+      const activeColumnDrop = inside && !overTrash && !overUnsorted && group.length === 1
         ? findColumnDropTarget(client.x, client.y, card.type, card.id, columnTargets(canvas!, store.cards)) : null;
       let ghostPos = { x: world.x - grab.x, y: world.y - grab.y };
-      if (!overTrash && !activeColumnDrop && !bypassSnap) {
+      if (!overTrash && !overUnsorted && !activeColumnDrop && !bypassSnap) {
         ghostPos = snapToGrid(ghostPos);
       }
-      return { draggingIds: group, activeColumnDrop, overTrash, ghostPos, inside };
+      return { draggingIds: group, activeColumnDrop, overTrash, overUnsorted, ghostPos, inside };
     }
 
     function valid() {
@@ -126,7 +129,9 @@ export function useCardDrag() {
       const box = canvas!.getBoundingClientRect();
       const trash = document.querySelector('[data-trash-zone="true"]');
       const overTrashNow = isOverTrashZone(latest.x, latest.y, trash?.getBoundingClientRect());
-      const pan = edgePanDelta(latest, box, overTrashNow);
+      const unsorted = document.querySelector('[data-unsorted-panel="true"]');
+      const overUnsortedNow = !overTrashNow && isOverTrashZone(latest.x, latest.y, unsorted?.getBoundingClientRect());
+      const pan = edgePanDelta(latest, box, overTrashNow || overUnsortedNow);
       if (pan.x !== 0 || pan.y !== 0) {
         const store = useWorkspaceStore.getState();
         const view = store.boards[boardId].viewport;
@@ -171,11 +176,14 @@ export function useCardDrag() {
       if (e.pointerId !== pointer) return;
       const client = { x: e.clientX, y: e.clientY };
       if (!valid() || (!started && !moved(client))) return finish();
-      const { ghostPos, activeColumnDrop, overTrash } = preview(client, e.altKey);
+      const { ghostPos, activeColumnDrop, overTrash, overUnsorted } = preview(client, e.altKey);
       finish();
       const store = useWorkspaceStore.getState();
       if (overTrash) store.deleteCards(group);
-      else if (activeColumnDrop) {
+      else if (overUnsorted) {
+        for (const id of group) store.updateCard(id, { boardId: 'unsorted', columnId: null, order: 0 });
+        store.clearSelection();
+      } else if (activeColumnDrop) {
         const { columnId, insertIndex } = activeColumnDrop;
         if (columnId !== card.columnId || insertIndex !== card.order) store.moveCardToColumn(card.id, columnId, insertIndex);
       } else if (card.columnId !== null) store.detachCardFromColumn(card.id, ghostPos.x, ghostPos.y);

@@ -24,7 +24,7 @@ export function DotGridCanvas({ canvasRef, children, overlay, onOpenUnsorted, on
   const spaceHeld = useKeyboardShortcuts(onOpenSearch);
   const { viewport, panning, selectionBox, pointerHandlers } = useCanvasViewport(canvasRef, spaceHeld, marqueeMode);
   const error = useExternalDrop(canvasRef);
-  const unsorted = useWorkspaceStore(s => Object.values(s.cards).filter(card => card.boardId === 'unsorted').length);
+  const unsorted = useWorkspaceStore(s => Object.values(s.cards).filter(card => card.boardId === 'unsorted' && card.columnId === null).length);
   const activeBoardId = useWorkspaceStore(s => s.activeBoardId);
   const showTemplates = useWorkspaceStore(s => s.activeBoardId !== 'home'
     && !Object.values(s.cards).some(card => card.boardId === s.activeBoardId));
