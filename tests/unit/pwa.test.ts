@@ -21,7 +21,7 @@ beforeEach(() => { resetPwaUpdateState(); });
 afterEach(() => { vi.unstubAllGlobals(); });
 
 it('resolves the service worker beside a root or subpath document', () => {
-  expect(resolveSwUrl('https://paulnote.pages.dev/')).toBe('https://paulnote.pages.dev/sw.js');
+  expect(resolveSwUrl('https://paulnote.yisa.art/')).toBe('https://paulnote.yisa.art/sw.js');
   expect(resolveSwUrl('https://user.github.io/Paulnote/')).toBe('https://user.github.io/Paulnote/sw.js');
 });
 
@@ -108,10 +108,10 @@ it('keeps the update banner free of transition-all, hex colors, and localStorage
 });
 
 it('shows the install landing page in production browser tabs and opens the workspace in standalone desktop mode', () => {
-  expect(shouldShowLandingPage(true, 'paulnote.gggggwei.workers.dev', '', false)).toBe(true);
-  expect(shouldShowLandingPage(true, 'paulnote.gggggwei.workers.dev', '', true)).toBe(false);
+  expect(shouldShowLandingPage(true, 'paulnote.yisa.art', '', false)).toBe(true);
+  expect(shouldShowLandingPage(true, 'paulnote.yisa.art', '', true)).toBe(false);
   expect(shouldShowLandingPage(true, '127.0.0.1', '', false)).toBe(false);
-  expect(shouldShowLandingPage(false, 'paulnote.gggggwei.workers.dev', '', false)).toBe(false);
+  expect(shouldShowLandingPage(false, 'paulnote.yisa.art', '', false)).toBe(false);
   expect(shouldShowLandingPage(false, '127.0.0.1', '?landing=1', false)).toBe(true);
   const html = renderToStaticMarkup(createElement(LandingPage));
   expect(html).toContain('安装桌面应用');
