@@ -6,11 +6,38 @@ interface InstallPrompt extends Event {
 }
 
 let pending: InstallPrompt | null = null;
+let installed = false;
 const listeners = new Set<() => void>();
+
+function notifyInstall() {
+  for (const notify of listeners) notify();
+}
 
 function setPrompt(event: InstallPrompt | null) {
   pending = event;
-  for (const notify of listeners) notify();
+  notifyInstall();
+}
+
+export function isStandaloneApp(): boolean {
+  if (typeof window === 'undefined') return false;
+  const media = typeof window.matchMedia === 'function'
+    ? window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: window-controls-overlay)').matches
+    : false;
+  const ios = Boolean((navigator as Navigator & { standalone?: boolean }).standalone);
+  return media || ios;
+}
+
+export function shouldShowLandingPage(
+  prod: boolean = import.meta.env.PROD,
+  hostname: string = typeof window !== 'undefined' ? window.location.hostname : '',
+  search: string = typeof window !== 'undefined' ? window.location.search : '',
+  standalone: boolean = isStandaloneApp(),
+): boolean {
+  const params = new URLSearchParams(search);
+  if (params.get('landing') === '1') return true;
+  if (!prod) return false;
+  if (hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '[::1]') return false;
+  return !standalone;
 }
 
 /** `sw.js` next to the document that owns this base URI (`/` or `/Paulnote/`). */
@@ -110,7 +137,10 @@ if (import.meta.env.PROD && typeof window !== 'undefined') {
     event.preventDefault();
     setPrompt(event as InstallPrompt);
   });
-  window.addEventListener('appinstalled', () => setPrompt(null));
+  window.addEventListener('appinstalled', () => {
+    installed = true;
+    setPrompt(null);
+  });
   if ('serviceWorker' in navigator) {
     void navigator.serviceWorker.register(serviceWorkerScriptUrl()).then(watchRegistration).catch(error => {
       console.warn('Paulnote offline registration failed.', error);
@@ -125,18 +155,28 @@ function subscribe(notify: () => void) {
 
 async function promptInstall() {
   const event = pending;
-  if (!event) return;
+  if (!event) return false;
   setPrompt(null);
   try {
     await event.prompt();
-    await event.userChoice;
+    const choice = await event.userChoice;
+    if (choice.outcome === 'accepted') {
+      installed = true;
+      notifyInstall();
+      return true;
+    }
   } catch {
     // The browser can invalidate the event before the user activates Install.
   }
+  return false;
 }
 
 export function usePwaInstall() {
-  return { canInstall: useSyncExternalStore(subscribe, () => pending !== null, () => false), promptInstall };
+  return {
+    canInstall: useSyncExternalStore(subscribe, () => pending !== null, () => false),
+    installed: useSyncExternalStore(subscribe, () => installed, () => false),
+    promptInstall,
+  };
 }
 
 export function usePwaUpdate() {

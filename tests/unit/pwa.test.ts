@@ -13,7 +13,9 @@ import {
   resetPwaUpdateState,
   resolveSwUrl,
   shouldOfferPwaUpdate,
+  shouldShowLandingPage,
 } from '../../src/lib/pwa';
+import { LandingPage } from '../../src/components/landing/LandingPage';
 
 beforeEach(() => { resetPwaUpdateState(); });
 afterEach(() => { vi.unstubAllGlobals(); });
@@ -103,4 +105,15 @@ it('keeps the update banner free of transition-all, hex colors, and localStorage
   expect(pwaSource).toContain('usePwaInstall');
   expect(pwaSource).toContain('usePwaUpdate');
   expect(pwaSource).toContain("new URL('sw.js', document.baseURI)");
+});
+
+it('shows the install landing page in production browser tabs and opens the workspace in standalone desktop mode', () => {
+  expect(shouldShowLandingPage(true, 'paulnote.gggggwei.workers.dev', '', false)).toBe(true);
+  expect(shouldShowLandingPage(true, 'paulnote.gggggwei.workers.dev', '', true)).toBe(false);
+  expect(shouldShowLandingPage(true, '127.0.0.1', '', false)).toBe(false);
+  expect(shouldShowLandingPage(false, 'paulnote.gggggwei.workers.dev', '', false)).toBe(false);
+  expect(shouldShowLandingPage(false, '127.0.0.1', '?landing=1', false)).toBe(true);
+  const html = renderToStaticMarkup(createElement(LandingPage));
+  expect(html).toContain('安装桌面应用');
+  expect(html).toContain('./hero.svg');
 });

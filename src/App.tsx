@@ -1,13 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { hydrateLocalFolderSync, startLocalFolderAutoSync } from './lib/localFolderSync';
+import { shouldShowLandingPage } from './lib/pwa';
 import { useWorkspaceStore } from './store/useWorkspaceStore';
 import { PwaUpdateBanner } from './components/chrome/PwaUpdateBanner';
+import { LandingPage } from './components/landing/LandingPage';
 import { BackupModal, SearchModal, WorkspaceCanvas } from './components/workspace';
 import { TrashDrawer } from './components/workspace/TrashDrawer';
 
 type Panel = { name: 'search' | 'backup' | 'trash' };
 
 export default function App() {
+  if (shouldShowLandingPage()) return <LandingPage />;
+  return <WorkspaceApp />;
+}
+
+function WorkspaceApp() {
   const canvasRef = useRef<HTMLDivElement>(null);
   const hydrate = useWorkspaceStore(s => s.hydrateFromIDB);
   const hydrated = useWorkspaceStore(s => s.hydrated);
