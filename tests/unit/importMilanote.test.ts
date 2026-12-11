@@ -111,8 +111,12 @@ describe('committing an import', () => {
     const contents = Object.values(state().cards).filter(card => card.boardId === boardId);
     const columns = contents.filter(card => card.type === 'column');
     expect(columns.map(column => column.title)).toEqual(['First', 'Empty']);
-    expect(columns[1].x - columns[0].x).toBe(320);
+    expect(columns[1].x - columns[0].x).toBe(324);
     expect(columns[1].y).toBe(columns[0].y);
+    for (const card of contents.filter(c => c.columnId === null)) {
+      expect(card.x % 18).toBe(0);
+      expect(card.y % 18).toBe(0);
+    }
     const children = contents.filter(card => card.columnId === columns[0].id);
     expect(children.map(card => [card.type, card.order])).toEqual([['todo', 0], ['link', 1]]);
     const todo = children[0];
@@ -139,8 +143,8 @@ describe('committing an import', () => {
     const loose = Object.values(state().cards).filter(card => card.boardId === open && card.columnId === null)
       .sort((a, b) => a.y - b.y || a.x - b.x);
     expect(loose.map(card => [card.x, card.y])).toEqual([
-      [40, 40], [360, 40], [680, 40],
-      [40, 260], [360, 260], [680, 260],
+      [36, 36], [360, 36], [684, 36],
+      [36, 252], [360, 252], [684, 252],
     ]);
 
     const nested = commitImportedBoard(parseMilanoteMarkdown('# Grid\n\n' + notes + '\n\n## Lane\nhttps://inside.test'), 'home', store);
@@ -148,12 +152,12 @@ describe('committing an import', () => {
     const column = contents.find(card => card.type === 'column');
     const free = contents.filter(card => card.columnId === null && card.type !== 'column')
       .sort((a, b) => a.y - b.y || a.x - b.x);
-    expect(column).toMatchObject({ x: 40, y: 40 });
+    expect(column).toMatchObject({ x: 36, y: 36 });
     expect(free.map(card => [card.x, card.y])).toEqual([
-      [40, 260], [360, 260], [680, 260],
-      [40, 480], [360, 480], [680, 480],
+      [36, 252], [360, 252], [684, 252],
+      [36, 468], [360, 468], [684, 468],
     ]);
-    expect(free.every(card => column && card.y >= column.y + 220)).toBe(true);
+    expect(free.every(card => column && card.y >= column.y + 216)).toBe(true);
     await state().exportBackupJSON();
   });
 

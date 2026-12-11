@@ -3,6 +3,7 @@ import { Inbox } from 'lucide-react';
 import { canvasPoint, isCanvasBackground, useCanvasViewport, type CanvasRef } from '../../hooks/useCanvasViewport';
 import { useExternalDrop } from '../../hooks/useExternalDrop';
 import { useKeyboardShortcuts } from '../../hooks/useKeyboardShortcuts';
+import { snapToGrid } from '../../lib/geometry';
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
 import { localizeImageError } from '../chrome/uiCopy';
 import { BoardTemplateStrip } from '../workspace/BoardTemplateStrip';
@@ -43,7 +44,7 @@ export function DotGridCanvas({ canvasRef, children, overlay, onOpenUnsorted, on
     const root = event.currentTarget;
     if (!isCanvasBackground(event.target, root) || spaceHeld || event.shiftKey || marqueeMode) return;
     const s = useWorkspaceStore.getState();
-    const id = s.createCard('note', canvasPoint(root, event.clientX, event.clientY));
+    const id = s.createCard('note', snapToGrid(canvasPoint(root, event.clientX, event.clientY)));
     focusNote.current = id;
     s.selectCards([id]);
   }

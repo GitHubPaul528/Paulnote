@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { rectFromPoints, rectsIntersect, screenToWorld, worldToScreen, zoomAroundPoint } from '../../src/lib/geometry';
+import { GRID_STEP, rectFromPoints, rectsIntersect, screenToWorld, snapToGrid, snapToGridValue, worldToScreen, zoomAroundPoint } from '../../src/lib/geometry';
 
 const view = { x: -17, y: 200, zoom: 0.75 };
 describe('canvas geometry', () => {
@@ -20,5 +20,11 @@ describe('canvas geometry', () => {
     expect(rect).toEqual({ x: -10, y: -5, width: 20, height: 3 });
     expect(rectsIntersect(rect, { x: 10, y: -2, width: 1, height: 1 })).toBe(true);
     expect(rectsIntersect(rect, { x: 10.1, y: -2, width: 1, height: 1 })).toBe(false);
+  });
+  it('snaps coordinates onto the 18px dot-grid without -0', () => {
+    expect(GRID_STEP).toBe(18);
+    expect(snapToGridValue(-2)).toBe(0);
+    expect(Object.is(snapToGridValue(-2), -0)).toBe(false);
+    expect(snapToGrid({ x: 40, y: -28 })).toEqual({ x: 36, y: -36 });
   });
 });

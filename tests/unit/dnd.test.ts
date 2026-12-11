@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { edgePanDelta } from '../../src/hooks/useCardDrag';
 import { computeSnapPosition, findColumnDropTarget, isOverTrashZone, type ColumnDropRect } from '../../src/lib/dnd';
 
 const column: ColumnDropRect = {
@@ -59,5 +60,24 @@ describe('free-card alignment', () => {
     expect(computeSnapPosition(94, 86, [{ x: 100, y: 100 }])).toEqual({ x: 100, y: 86 });
     expect(computeSnapPosition(94, 86, [{ x: 100, y: 100 }], 3)).toEqual({ x: 94, y: 86 });
     expect(computeSnapPosition(94, 86, [])).toEqual({ x: 94, y: 86 });
+  });
+});
+
+describe('drag edge auto-pan', () => {
+  const box = { left: 100, right: 900, top: 60, bottom: 660 };
+
+  it('stays still inside the safe interior and whenever hovering trash', () => {
+    expect(edgePanDelta({ x: 500, y: 360 }, box, false)).toEqual({ x: 0, y: 0 });
+    expect(edgePanDelta({ x: 50, y: 650 }, box, true)).toEqual({ x: 0, y: 0 });
+  });
+
+  it('pans away from the edge when dragging near or beyond all four sides', () => {
+    expect(edgePanDelta({ x: 80, y: 360 }, box, false)).toEqual({ x: 18, y: 0 });
+    expect(edgePanDelta({ x: 920, y: 360 }, box, false)).toEqual({ x: -18, y: 0 });
+    expect(edgePanDelta({ x: 500, y: 20 }, box, false)).toEqual({ x: 0, y: 18 });
+    expect(edgePanDelta({ x: 500, y: 700 }, box, false)).toEqual({ x: 0, y: -18 });
+    const gentle = edgePanDelta({ x: 130, y: 360 }, box, false);
+    expect(gentle.x).toBeGreaterThan(0);
+    expect(gentle.x).toBeLessThan(18);
   });
 });

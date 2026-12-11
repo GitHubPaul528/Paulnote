@@ -4,19 +4,20 @@ import { deleteAsset, putAsset } from '../lib/idb';
 import { useWorkspaceStore } from '../store/useWorkspaceStore';
 import { canvasActions, canvasPoint, type CanvasRef } from './useCanvasViewport';
 import { isTypingTarget } from './useKeyboardShortcuts';
-import type { Point } from '../lib/geometry';
+import { snapToGrid, type Point } from '../lib/geometry';
 
 export interface Placement extends Point { boardId: string; columnId: string | null }
 
 export function centerPlacement(ref: CanvasRef): Placement {
-  return { ...canvasActions(ref).getViewportCenterWorld(), boardId: useWorkspaceStore.getState().activeBoardId, columnId: null };
+  return { ...snapToGrid(canvasActions(ref).getViewportCenterWorld()), boardId: useWorkspaceStore.getState().activeBoardId, columnId: null };
 }
 
 export function dropPlacement(root: HTMLDivElement, target: Element | null, x: number, y: number): Placement | null {
   if (!target || !root.contains(target) || target.closest('[data-canvas-overlay]')) return null;
   const state = useWorkspaceStore.getState();
   const columnId = target.closest<HTMLElement>('[data-column-id]')?.dataset.columnId ?? null;
-  return { ...canvasPoint(root, x, y), boardId: state.activeBoardId, columnId };
+  const point = canvasPoint(root, x, y);
+  return { ...(columnId === null ? snapToGrid(point) : point), boardId: state.activeBoardId, columnId };
 }
 
 export function pastedURL(text: string): string | null {

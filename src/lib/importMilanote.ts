@@ -1,6 +1,6 @@
 import { useWorkspaceStore } from '../store/useWorkspaceStore';
 import type { BoardId, CardId, LinkCard, NoteCard, TableCard, TableCell, TodoItem } from '../types/workspace';
-import { screenToWorld } from './geometry';
+import { GRID_STEP, screenToWorld, snapToGrid } from './geometry';
 
 type DraftItem = Pick<NoteCard, 'type' | 'html'> | Pick<LinkCard, 'type' | 'title' | 'url'>
   | Pick<TableCard, 'type' | 'headers' | 'rows'>
@@ -250,14 +250,14 @@ export function commitImportedBoard(draft: ImportedBoardDraft, targetParentBoard
   const { boards, createCard, updateBoard, navigateToBoard, deleteCards } = store.getState();
   const parent = boards[targetParentBoardId];
   if (!parent) throw new Error('父看板不可用。');
-  const position = screenToWorld(48, 48, parent.viewport);
+  const position = snapToGrid(screenToWorld(36, 36, parent.viewport));
   const siblings = Object.values(store.getState().cards)
     .filter(card => card.boardId === parent.id && card.columnId === null)
     .sort((a, b) => a.x - b.x);
   const boardWidth = 240;
   for (const sibling of siblings) {
-    if (position.x + boardWidth + 16 <= sibling.x) break;
-    position.x = Math.max(position.x, sibling.x + sibling.width + 16);
+    if (position.x + boardWidth + GRID_STEP <= sibling.x) break;
+    position.x = Math.max(position.x, Math.ceil((sibling.x + sibling.width + GRID_STEP) / GRID_STEP) * GRID_STEP);
   }
   const boardCardId = createCard('board', { boardId: parent.id, ...position, initialData: { width: boardWidth } });
   try {
@@ -270,10 +270,10 @@ export function commitImportedBoard(draft: ImportedBoardDraft, targetParentBoard
         ? { ...item, items: item.items.map(task => ({ ...task, id: crypto.randomUUID() })) } : item;
       createCard(item.type, { boardId, columnId, x, y, initialData });
     }
-    const origin = 40;
-    const stride = 320;
+    const origin = 36;
+    const stride = 324;
     const freeColumns = 3;
-    const rowStride = 220;
+    const rowStride = 216;
     draft.columns.forEach((column, index) => {
       const columnId = createCard('column', { boardId, x: origin + stride * index, y: origin,
         initialData: { title: column.title, width: 280 } });
@@ -283,7 +283,7 @@ export function commitImportedBoard(draft: ImportedBoardDraft, targetParentBoard
       const stack = column.items.length ? 96 + column.items.length * 112 : 144;
       return Math.max(depth, stack);
     }, 0);
-    const freeTop = origin + (draft.columns.length ? Math.max(rowStride, columnDepth) : 0);
+    const freeTop = origin + (draft.columns.length ? Math.ceil(Math.max(rowStride, columnDepth) / GRID_STEP) * GRID_STEP : 0);
     draft.freeItems.forEach((item, index) => add(item, null,
       origin + stride * (index % freeColumns), freeTop + rowStride * Math.floor(index / freeColumns)));
     navigateToBoard(boardId);

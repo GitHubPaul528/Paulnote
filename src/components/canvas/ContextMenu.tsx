@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import {
   copyCardsToClipboard, hasCopiedCards, pasteCardsToBoard, subscribeCardClipboard,
 } from '../../lib/cardClipboard';
-import type { Point } from '../../lib/geometry';
+import { snapToGrid, type Point } from '../../lib/geometry';
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
 import type { Card, CardId, CardType } from '../../types/workspace';
 
@@ -126,7 +126,8 @@ export function ContextMenu({ request, onClose, onFitToContent }: {
 
   function create(type: CardType) {
     const state = useWorkspaceStore.getState();
-    const id = state.createCard(type, { boardId: state.activeBoardId, x: request.world.x, y: request.world.y,
+    const pos = snapToGrid(request.world);
+    const id = state.createCard(type, { boardId: state.activeBoardId, x: pos.x, y: pos.y,
       ...(type === 'column' ? { initialData: { title: '分栏' } } : {}) });
     state.selectCards([id]);
   }

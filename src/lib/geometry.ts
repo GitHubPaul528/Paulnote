@@ -3,6 +3,17 @@ import type { Viewport } from '../types/workspace';
 export interface Point { x: number; y: number }
 export interface Rect extends Point { width: number; height: number }
 
+export const GRID_STEP = 18;
+
+export function snapToGridValue(value: number, step = GRID_STEP): number {
+  const snapped = Math.round(value / step) * step;
+  return Object.is(snapped, -0) ? 0 : snapped;
+}
+
+export function snapToGrid(point: Point, step = GRID_STEP): Point {
+  return { x: snapToGridValue(point.x, step), y: snapToGridValue(point.y, step) };
+}
+
 export function clampZoom(zoom: number) {
   return Math.min(2, Math.max(0.2, zoom));
 }

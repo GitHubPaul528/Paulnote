@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { findColumnDropTarget, isOverTrashZone, type ColumnDropTarget } from '../lib/dnd';
-import { screenToWorld, type Point } from '../lib/geometry';
+import { screenToWorld, snapToGrid, type Point } from '../lib/geometry';
 import { useWorkspaceStore } from '../store/useWorkspaceStore';
 import type { Card, CardId } from '../types/workspace';
 
@@ -13,11 +13,25 @@ export interface CardDragState {
 }
 
 const idle: CardDragState = { draggingIds: [], activeColumnDrop: null, overTrash: false, ghostPos: null };
-const GRID_STEP = 18;
+const EDGE_PAN_MARGIN = 48;
 const controls = 'button, input, textarea, select, a, [contenteditable]:not([contenteditable="false"]), [role="textbox"]';
 
-function snapToGrid(p: Point): Point {
-  return { x: Math.round(p.x / GRID_STEP) * GRID_STEP, y: Math.round(p.y / GRID_STEP) * GRID_STEP };
+export interface EdgeBounds { left: number; right: number; top: number; bottom: number }
+
+function axisPan(depth: number): number {
+  if (depth <= 0) return 0;
+  const t = Math.min(1, depth / EDGE_PAN_MARGIN);
+  return Math.round(4 + 14 * t * t);
+}
+
+/** Viewport translation (screen px/frame) when dragging near or beyond canvas edges. */
+export function edgePanDelta(client: Point, box: EdgeBounds, overTrash: boolean): Point {
+  if (overTrash) return { x: 0, y: 0 };
+  const left = axisPan(box.left + EDGE_PAN_MARGIN - client.x);
+  const right = axisPan(client.x - (box.right - EDGE_PAN_MARGIN));
+  const top = axisPan(box.top + EDGE_PAN_MARGIN - client.y);
+  const bottom = axisPan(client.y - (box.bottom - EDGE_PAN_MARGIN));
+  return { x: left - right, y: top - bottom };
 }
 
 function columnTargets(canvas: HTMLElement, cards: Record<CardId, Card>) {
@@ -94,7 +108,7 @@ export function useCardDrag() {
       const activeColumnDrop = inside && !overTrash && group.length === 1
         ? findColumnDropTarget(client.x, client.y, card.type, card.id, columnTargets(canvas!, store.cards)) : null;
       let ghostPos = { x: world.x - grab.x, y: world.y - grab.y };
-      if (inside && !overTrash && !activeColumnDrop && !bypassSnap) {
+      if (!overTrash && !activeColumnDrop && !bypassSnap) {
         ghostPos = snapToGrid(ghostPos);
       }
       return { draggingIds: group, activeColumnDrop, overTrash, ghostPos, inside };
@@ -109,6 +123,15 @@ export function useCardDrag() {
     function draw() {
       frame = 0;
       if (!valid()) return finish();
+      const box = canvas!.getBoundingClientRect();
+      const trash = document.querySelector('[data-trash-zone="true"]');
+      const overTrashNow = isOverTrashZone(latest.x, latest.y, trash?.getBoundingClientRect());
+      const pan = edgePanDelta(latest, box, overTrashNow);
+      if (pan.x !== 0 || pan.y !== 0) {
+        const store = useWorkspaceStore.getState();
+        const view = store.boards[boardId].viewport;
+        store.setViewport(boardId, { ...view, x: view.x + pan.x, y: view.y + pan.y });
+      }
       const next = preview(latest, altHeld);
       const translate = (next.ghostPos.x - origin.x) + 'px ' + (next.ghostPos.y - origin.y) + 'px';
       if (sourceColumn) sourceColumn.style.zIndex = '2147483645';
@@ -121,6 +144,7 @@ export function useCardDrag() {
       }
       setDragState(next);
       useWorkspaceStore.getState().bumpLayoutVersion();
+      if (pan.x !== 0 || pan.y !== 0) frame = requestAnimationFrame(draw);
     }
 
     function finish() {
@@ -147,11 +171,10 @@ export function useCardDrag() {
       if (e.pointerId !== pointer) return;
       const client = { x: e.clientX, y: e.clientY };
       if (!valid() || (!started && !moved(client))) return finish();
-      const { ghostPos, activeColumnDrop, overTrash, inside } = preview(client, e.altKey);
+      const { ghostPos, activeColumnDrop, overTrash } = preview(client, e.altKey);
       finish();
       const store = useWorkspaceStore.getState();
       if (overTrash) store.deleteCards(group);
-      else if (!inside) return;
       else if (activeColumnDrop) {
         const { columnId, insertIndex } = activeColumnDrop;
         if (columnId !== card.columnId || insertIndex !== card.order) store.moveCardToColumn(card.id, columnId, insertIndex);
