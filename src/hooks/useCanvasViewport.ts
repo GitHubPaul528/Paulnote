@@ -113,6 +113,7 @@ export function useCanvasViewport(canvasRef: CanvasRef, spaceHeld = false, marqu
       start: { x: event.clientX, y: event.clientY }, viewport: currentViewport() };
     root.setPointerCapture(event.pointerId);
     root.focus({ preventScroll: true });
+    if (empty) globalThis.getSelection?.()?.removeAllRanges();
     if (empty && mode === 'select' && !additive) state.clearSelection();
     setPanning(mode === 'pan');
     event.preventDefault();

@@ -15,7 +15,7 @@ describe('workspace shortcuts', () => {
     const target = Object.assign(new EventTarget(), {
       closest: (selectors: string) => selectors.split(', ').includes(selector) ? { getAttribute: () => 'true' } : null,
     });
-    for (const key of ['z', 'k', 'y', 'Delete', 'Backspace', ' ']) {
+    for (const key of ['z', 'k', 'y', 'a', 'Delete', 'Backspace', ' ']) {
       expect(workspaceShortcut({ ...keyboard, key, ctrlKey: key.length === 1 && key !== ' ', target })).toBeUndefined();
     }
     expect(workspaceShortcut({ ...keyboard, key: 'Escape', target })).toBe('clear');
@@ -25,6 +25,9 @@ describe('workspace shortcuts', () => {
     expect(workspaceShortcut({ ...keyboard, key: 'Z', metaKey: true, ctrlKey: false, shiftKey: true })).toBe('redo');
     expect(workspaceShortcut({ ...keyboard, key: 'y' })).toBe('redo');
     expect(workspaceShortcut({ ...keyboard, key: 'k' })).toBe('search');
+    expect(workspaceShortcut({ ...keyboard, key: 'a' })).toBe('selectAll');
+    expect(workspaceShortcut({ ...keyboard, key: 'A', metaKey: true, ctrlKey: false })).toBe('selectAll');
+    expect(workspaceShortcut({ ...keyboard, key: 'a', shiftKey: true })).toBeUndefined();
     expect(workspaceShortcut({ ...keyboard, isComposing: true })).toBeUndefined();
     expect(workspaceShortcut({ ...keyboard, key: 'Backspace', ctrlKey: false })).toBe('delete');
     expect(workspaceShortcut({ ...keyboard, key: ' ', code: 'Space', ctrlKey: false })).toBe('pan');

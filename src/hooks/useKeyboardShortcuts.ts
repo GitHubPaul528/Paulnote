@@ -27,6 +27,7 @@ export function workspaceShortcut(event: ShortcutEvent) {
     if (key === 'z') return event.shiftKey ? 'redo' : 'undo';
     if (key === 'y' && event.ctrlKey) return 'redo';
     if (key === 'k') return 'search';
+    if (key === 'a' && !event.shiftKey) return 'selectAll';
     if (key === 'd' && !event.shiftKey) return 'duplicate';
     if (key === 'c' && !event.shiftKey) return selectedText() ? undefined : 'copy';
     if (key === 'v' && !event.shiftKey && getCopiedCards().length > 0) return 'paste';
@@ -51,6 +52,7 @@ export function useKeyboardShortcuts(onOpenSearch: () => void) {
       if (event.defaultPrevented) return;
       const action = workspaceShortcut(event);
       if (!action || (action === 'fit' && !onFitToContent) || action === 'paste') return;
+      if (action === 'selectAll' && document.querySelector('dialog[open]')) return;
       if (action === 'pan' && event.target instanceof Element &&
           event.target.closest('button, a[href], [role="button"]')) return;
       event.preventDefault();
@@ -58,9 +60,17 @@ export function useKeyboardShortcuts(onOpenSearch: () => void) {
       switch (action) {
         case 'undo': state.undo(); break;
         case 'redo': state.redo(); break;
-        case 'clear': state.clearSelection(); setSpaceHeld(false); break;
+        case 'clear': state.clearSelection(); globalThis.getSelection?.()?.removeAllRanges(); setSpaceHeld(false); break;
         case 'delete': deleteSelection(); break;
         case 'search': if (!event.repeat) onOpenSearch(); break;
+        case 'selectAll': {
+          if (event.repeat) break;
+          const ids = Object.values(state.cards)
+            .filter(card => card.boardId === state.activeBoardId && card.columnId === null)
+            .map(card => card.id);
+          state.selectCards(ids);
+          break;
+        }
         case 'duplicate': if (!event.repeat) state.duplicateCards(state.selectedCardIds); break;
         case 'copy': {
           if (event.repeat) break;
