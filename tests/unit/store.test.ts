@@ -177,3 +177,36 @@ it('debounces edits for 250ms and persists the final version', async () => {
   await vi.advanceTimersByTimeAsync(1);
   expect((await readBackupData()).snapshot.cards[id]).toMatchObject({ html: 'latest' });
 });
+
+it('orders zIndex by creation, drag raise, column detach, and sendToBack', () => {
+  const s = state();
+  const a = s.createCard('note', { x: 0, y: 0 });
+  const b = s.createCard('note', { x: 18, y: 0 });
+  const c = s.createCard('note', { x: 36, y: 0 });
+  expect(state().cards[a].zIndex).toBeLessThan(state().cards[b].zIndex);
+  expect(state().cards[b].zIndex).toBeLessThan(state().cards[c].zIndex);
+
+  // Dragging a and b raises them above c while preserving relative order (a < b).
+  s.moveCards([{ id: b, x: 54, y: 0 }, { id: a, x: 36, y: 0 }], true, true);
+  expect(state().cards[a].zIndex).toBeGreaterThan(state().cards[c].zIndex);
+  expect(state().cards[b].zIndex).toBeGreaterThan(state().cards[a].zIndex);
+
+  // Dragging an already-top card does not endlessly inflate zIndex.
+  const topBefore = state().cards[b].zIndex;
+  s.moveCards([{ id: b, x: 72, y: 0 }], true, true);
+  expect(state().cards[b].zIndex).toBe(topBefore);
+
+  // sendToBack moves the top card cleanly below all siblings with zIndex >= 1, in one undo step.
+  s.sendToBack(b);
+  expect(state().cards[b].zIndex).toBeGreaterThanOrEqual(1);
+  expect(state().cards[b].zIndex).toBeLessThan(state().cards[c].zIndex);
+  expect(state().cards[b].zIndex).toBeLessThan(state().cards[a].zIndex);
+  s.undo();
+  expect(state().cards[b].zIndex).toBe(topBefore);
+
+  // Detaching from a column places the card above all free cards.
+  const col = s.createCard('column', { x: 0, y: 180 });
+  const child = s.createCard('note', { columnId: col });
+  s.detachCardFromColumn(child, 90, 90);
+  expect(state().cards[child].zIndex).toBeGreaterThan(state().cards[col].zIndex);
+});

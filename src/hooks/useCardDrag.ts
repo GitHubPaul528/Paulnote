@@ -181,7 +181,7 @@ export function useCardDrag() {
       } else if (card.columnId !== null) store.detachCardFromColumn(card.id, ghostPos.x, ghostPos.y);
       else store.moveCards(members.map(({ card: member }) => ({
         id: member.id, x: member.x + ghostPos.x - origin.x, y: member.y + ghostPos.y - origin.y,
-      })));
+      })), true, true);
     }
 
     cancel.current = finish;

@@ -142,6 +142,7 @@ export function ContextMenu({ request, onClose, onFitToContent }: {
     })} />
     <Item label="连接箭头" onSelect={() => choose(() => useWorkspaceStore.getState().startConnecting(card.id))} />
     <Item label="置顶" onSelect={() => choose(() => useWorkspaceStore.getState().bringToFront(card.id))} />
+    <Item label="置底" onSelect={() => choose(() => useWorkspaceStore.getState().sendToBack(card.id))} />
     <Item label="移至未整理" onSelect={() => choose(() => {
       useWorkspaceStore.getState().updateCard(card.id, { boardId: 'unsorted', columnId: null });
     })} />

@@ -29,7 +29,7 @@ export interface WorkspaceState {
   // Card CRUD & Spatial Ops
   createCard: (type: CardType, opts: { boardId?: BoardId; columnId?: CardId | null; x?: number; y?: number; initialData?: Partial<Card> }) => CardId;
   updateCard: (cardId: CardId, patch: Partial<Card>, recordHistory?: boolean) => void;
-  moveCards: (updates: Array<{ id: CardId; x: number; y: number }>, recordHistory?: boolean) => void;
+  moveCards: (updates: Array<{ id: CardId; x: number; y: number }>, recordHistory?: boolean, raise?: boolean) => void;
   moveCardToColumn: (cardId: CardId, columnId: CardId, insertIndex: number) => void;
   detachCardFromColumn: (cardId: CardId, worldX: number, worldY: number) => void;
   deleteCards: (cardIds: CardId[]) => void;
@@ -39,6 +39,7 @@ export interface WorkspaceState {
   emptyTrash: () => void;
   duplicateCards: (cardIds: CardId[]) => CardId[];
   bringToFront: (cardId: CardId) => void;
+  sendToBack: (cardId: CardId) => void;
 
   // Board & Column Ops
   updateBoard: (boardId: BoardId, patch: Partial<Pick<Board, 'title' | 'icon' | 'iconColor'>>) => void;
@@ -346,7 +347,8 @@ export function createWorkspaceStore(seedFactory: () => WorkspaceSnapshot = crea
         const id = crypto.randomUUID();
         const now = Date.now();
         const initial = defaults(type);
-        const card = normalizeCard(backup.cardSchema.parse({ ...initial, width: 240, zIndex: 1,
+        const highest = Object.values(state.cards).reduce((z, other) => other.boardId === boardId ? Math.max(z, other.zIndex) : z, 0);
+        const card = normalizeCard(backup.cardSchema.parse({ ...initial, width: 240, zIndex: highest + 1,
           ...data, type, id, boardId, columnId, order: 0, x: opts.x ?? data?.x ?? 0, y: opts.y ?? data?.y ?? 0,
           ...(type === 'board' ? initial : {}), createdAt: now, updatedAt: now }));
         const boards = card.type === 'board' ? { ...state.boards,
@@ -357,15 +359,34 @@ export function createWorkspaceStore(seedFactory: () => WorkspaceSnapshot = crea
         return id;
       },
       updateCard,
-      moveCards(updates, record = true) {
+      moveCards(updates, record = true, raise = false) {
         const state = get();
         const cards = { ...state.cards };
-        const ids = [];
+        const ids: CardId[] = [];
+        const movedSet = new Set<CardId>();
         for (const { id, x, y } of updates) {
           const card = cards[id];
           if (card && card.columnId === null && Number.isFinite(x) && Number.isFinite(y)) {
             cards[id] = { ...card, x, y, updatedAt: Date.now() };
             ids.push(id);
+            movedSet.add(id);
+          }
+        }
+        if (raise && ids.length) {
+          const boardId = cards[ids[0]].boardId;
+          let highestOther = 0;
+          for (const other of Object.values(cards)) {
+            if (other.boardId === boardId && !movedSet.has(other.id) && other.zIndex > highestOther) {
+              highestOther = other.zIndex;
+            }
+          }
+          const ordered = ids.map(id => cards[id]).sort((a, b) => a.zIndex - b.zIndex);
+          if (ordered[0].zIndex <= highestOther) {
+            let nextZ = highestOther;
+            for (const item of ordered) {
+              nextZ += 1;
+              cards[item.id] = { ...item, zIndex: nextZ };
+            }
           }
         }
         if (ids.length) change({ ...entities(state), cards }, 'move:' + ids.sort().join(','), record);
@@ -376,7 +397,11 @@ export function createWorkspaceStore(seedFactory: () => WorkspaceSnapshot = crea
         }
       },
       detachCardFromColumn(id, x, y) {
-        if (get().cards[id]?.columnId) updateCard(id, { columnId: null, x, y, order: 0 });
+        const state = get();
+        const card = state.cards[id];
+        if (!card?.columnId) return;
+        const highest = Object.values(state.cards).reduce((z, other) => other.boardId === card.boardId ? Math.max(z, other.zIndex) : z, 0);
+        updateCard(id, { columnId: null, x, y, order: 0, zIndex: highest + 1 });
       },
       deleteCards(ids) {
         if (ids.some(id => Object.hasOwn(get().cards, id))) change(cascade(get(), ids));
@@ -460,6 +485,25 @@ export function createWorkspaceStore(seedFactory: () => WorkspaceSnapshot = crea
         if (!card) return;
         const highest = Object.values(get().cards).reduce((z, other) => other.boardId === card.boardId ? Math.max(z, other.zIndex) : z, 0);
         updateCard(id, { zIndex: highest + 1 });
+      },
+      sendToBack(id) {
+        const state = get();
+        const card = state.cards[id];
+        if (!editable() || !card) return;
+        const siblings = Object.values(state.cards).filter(other => other.boardId === card.boardId && other.id !== id);
+        if (!siblings.length) return;
+        const lowestOther = siblings.reduce((z, other) => Math.min(z, other.zIndex), Infinity);
+        if (card.zIndex < lowestOther) return;
+        const now = Date.now();
+        if (lowestOther > 1) {
+          updateCard(id, { zIndex: lowestOther - 1 });
+          return;
+        }
+        const shift = 2 - lowestOther;
+        const cards = { ...state.cards };
+        for (const other of siblings) cards[other.id] = { ...other, zIndex: other.zIndex + shift };
+        cards[id] = { ...card, zIndex: 1, updatedAt: now };
+        change({ ...entities(state), cards });
       },
       duplicateCards(ids) {
         const state = get();
