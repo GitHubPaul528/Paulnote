@@ -12,7 +12,6 @@ import {
   WELCOME_TITLE,
   WelcomeBanner,
   dismissWelcome,
-  installHelpAfterPress,
   isWelcomeDismissed,
   readWelcomeDismissed,
   welcomeBelongsOnHome,
@@ -29,34 +28,29 @@ function markup(onOpenBackup?: () => void) {
   return renderToStaticMarkup(createElement(WelcomeBanner, { onOpenBackup }));
 }
 
-it('renders the Chinese welcome card, privacy note, and address-bar install tip', () => {
+it('renders the Chinese welcome card and privacy note without a redundant install button', () => {
   const html = markup();
   expect(html).toContain(WELCOME_TITLE);
   expect(html).toContain(WELCOME_PRIVACY);
   expect(html).toContain('data-canvas-overlay');
   expect(html).toContain('开始使用');
-  expect(html).toContain('安装为桌面应用');
+  expect(html).not.toContain('安装为桌面应用');
   expect(html).not.toContain('备份 / 导入');
   expect(html).not.toContain('localStorage');
   for (const tip of WELCOME_TIPS) {
     expect(html).toContain(tip.action);
     expect(html).toContain(tip.detail);
   }
-  for (const line of DESKTOP_INSTALL_LINES) expect(html).toContain(line);
-  expect(html).toContain('hidden=""');
 });
 
 it('offers backup import only when a handler is provided', () => {
   expect(markup(() => undefined)).toContain('备份 / 导入');
 });
 
-it('belongs on an empty home board and toggles the manual install tip', () => {
+it('belongs on an empty home board and validates dismissal state', () => {
   expect(welcomeBelongsOnHome('home', 0)).toBe(true);
   expect(welcomeBelongsOnHome('home', 1)).toBe(false);
   expect(welcomeBelongsOnHome('board-1', 0)).toBe(false);
-  expect(installHelpAfterPress(false, false)).toBe(true);
-  expect(installHelpAfterPress(false, true)).toBe(false);
-  expect(installHelpAfterPress(true, true)).toBe(false);
   expect(isWelcomeDismissed(true)).toBe(true);
   expect(isWelcomeDismissed(false)).toBe(false);
   expect(isWelcomeDismissed(undefined)).toBe(false);

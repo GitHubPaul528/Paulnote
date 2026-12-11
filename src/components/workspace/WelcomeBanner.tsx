@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { getWorkspaceMeta, setWorkspaceMeta } from '../../lib/idb';
-import { usePwaInstall } from '../../lib/pwa';
 
 export const WELCOME_DISMISSED_KEY = 'welcomeDismissed';
 
@@ -31,10 +30,6 @@ export function welcomeBelongsOnHome(activeBoardId: string, cardCount: number): 
   return activeBoardId === 'home' && cardCount === 0;
 }
 
-export function installHelpAfterPress(canInstall: boolean, open: boolean): boolean {
-  return canInstall ? false : !open;
-}
-
 export function welcomeDismissedInSession(): boolean {
   return sessionDismissed;
 }
@@ -54,9 +49,7 @@ const primaryButton = 'inline-flex h-8 items-center rounded-(--radius-control) b
 const quietButton = 'inline-flex h-8 items-center rounded-(--radius-control) border border-(--border-chrome) bg-(--bg-card) px-3 text-[13.5px] text-(--text-primary) hover:bg-(--bg-hover) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--accent-primary) motion-safe:transition-[background-color] motion-safe:duration-150 motion-safe:ease-[cubic-bezier(0.22,1,0.36,1)]';
 
 export function WelcomeBanner({ onOpenBackup }: { onOpenBackup?: () => void }) {
-  const { canInstall, promptInstall } = usePwaInstall();
   const [dismissed, setDismissed] = useState(welcomeDismissedInSession);
-  const [installHelp, setInstallHelp] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -71,11 +64,6 @@ export function WelcomeBanner({ onOpenBackup }: { onOpenBackup?: () => void }) {
 
   function start() {
     void dismissWelcome().then(() => setDismissed(true), () => setDismissed(false));
-  }
-
-  function install() {
-    if (canInstall) void promptInstall();
-    setInstallHelp(open => installHelpAfterPress(canInstall, open));
   }
 
   return <section role="region" aria-label={WELCOME_TITLE} data-canvas-overlay data-welcome-banner
@@ -96,13 +84,7 @@ export function WelcomeBanner({ onOpenBackup }: { onOpenBackup?: () => void }) {
     </ol>
     <div className="mt-5 flex flex-wrap items-center gap-2">
       <button type="button" className={primaryButton} onClick={start}>开始使用</button>
-      <button type="button" className={quietButton} aria-controls="welcome-install-tip"
-        aria-expanded={canInstall ? undefined : installHelp} onClick={install}>安装为桌面应用</button>
       {onOpenBackup && <button type="button" className={quietButton} onClick={onOpenBackup}>备份 / 导入</button>}
-    </div>
-    <div id="welcome-install-tip" hidden={!installHelp}
-      className="mt-3 rounded-(--radius-control) bg-(--bg-column-slot) px-3 py-2 text-xs leading-[1.55] text-(--text-secondary)">
-      {DESKTOP_INSTALL_LINES.map(line => <p key={line}>{line}</p>)}
     </div>
   </section>;
 }
