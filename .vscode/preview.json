@@ -1,0 +1,38 @@
+{
+  "name": "Paulnote",
+  "profiles": {
+    "default": {
+      "label": "笔记画布",
+      "services": [
+        {
+          "command": [
+            "npm",
+            "run",
+            "dev",
+            "--",
+            "--host",
+            "127.0.0.1",
+            "--port",
+            "5317",
+            "--strictPort"
+          ],
+          "cwd": ".",
+          "port": 5317
+        }
+      ],
+      "urls": [
+        "http://127.0.0.1:5317/"
+      ],
+      "checks": [
+        "http://127.0.0.1:5317/",
+        "http://127.0.0.1:5317/src/main.tsx"
+      ],
+      "requires": [
+        "index.html",
+        "src/main.tsx",
+        "node_modules/.bin/vite"
+      ],
+      "install": "请在 Paulnote 项目目录运行 npm ci 安装依赖。"
+    }
+  }
+}

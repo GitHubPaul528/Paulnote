@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+dist-ssr/
+*.local
+
+# Test & coverage
+coverage/
+playwright-report/
+test-results/
+
+# Editor & OS
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
+!.vscode/preview.json
+!.vscode/preview.py
+!.vscode/tasks.json
+.idea/
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*

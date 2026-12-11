@@ -1,0 +1,139 @@
+import { Copy, CornerRightUp, Trash2 } from 'lucide-react';
+import { useEffect, useRef, useState, type PointerEventHandler, type ReactNode } from 'react';
+import { useWorkspaceStore } from '../../store/useWorkspaceStore';
+import type { Card } from '../../types/workspace';
+import { accentValue, CardLabelRow, CardStylePopover, cardSurface } from './CardStylePopover';
+
+export interface CardProps<T extends Card> {
+  card: T;
+  onDragStart?: PointerEventHandler<HTMLDivElement>;
+  dragging?: boolean;
+}
+
+export const toolButton = 'inline-flex min-h-6 min-w-6 cursor-pointer items-center justify-center rounded-sm text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)]';
+export const revealTools = 'opacity-0 pointer-events-none group-hover/card:opacity-100 group-hover/card:pointer-events-auto group-focus-within/card:opacity-100 group-focus-within/card:pointer-events-auto';
+export const field = 'w-full min-w-0 bg-transparent outline-none focus-visible:shadow-[inset_0_-1px_var(--accent-primary)]';
+
+interface FrameProps extends CardProps<Card> {
+  children: ReactNode;
+  actions?: ReactNode;
+}
+
+export function CardFrame({ card, children, actions, onDragStart, dragging = false }: FrameProps) {
+  const selected = useWorkspaceStore(state => state.selectedCardIds.includes(card.id));
+  const [styleOpen, setStyleOpen] = useState(false);
+  const frame = useRef<HTMLDivElement>(null);
+  const resize = useRef<{ pointer: number; x: number; y: number; width: number; height: number; scale: number; ratio: number; corner: boolean } | null>(null);
+  const free = card.columnId === null && card.boardId !== 'unsorted';
+  const transparent = (card.type === 'note' || card.type === 'sketch') && card.transparent === true;
+  const strip = accentValue(card.topStripColor);
+  const chrome = transparent
+    ? 'border border-transparent bg-transparent shadow-none data-[dragging=true]:shadow-[var(--shadow-card-drag)] motion-safe:transition-[box-shadow,border-color,outline-color] ' +
+      (selected ? 'outline-2 outline-[var(--accent-primary)]' : 'hover:outline hover:outline-[var(--border-card-hover)]')
+    : 'border border-[var(--border-card)] bg-[var(--bg-card)] shadow-[var(--shadow-card)] hover:border-[var(--border-card-hover)] hover:shadow-[var(--shadow-card-hover)] data-[dragging=true]:shadow-[var(--shadow-card-drag)] motion-safe:transition-[box-shadow,border-color] ' +
+      (selected ? 'outline-2 outline-[var(--accent-primary)]' : '');
+
+  useEffect(() => {
+    const el = frame.current;
+    if (!el) return;
+    const observer = new ResizeObserver(() => useWorkspaceStore.getState().bumpLayoutVersion());
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  function commitSize(width: number, minHeight?: number) {
+    const patch: Partial<Card> = { width: Math.max(96, Math.round(width)) };
+    if (minHeight !== undefined) patch.minHeight = Math.max(54, Math.round(minHeight));
+    useWorkspaceStore.getState().updateCard(card.id, patch);
+    useWorkspaceStore.getState().bumpLayoutVersion();
+  }
+
+  const startResize: PointerEventHandler<HTMLButtonElement> = event => {
+    if (event.button !== 0 || !frame.current || resize.current) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const rect = frame.current.getBoundingClientRect();
+    const scale = rect.width / card.width || 1;
+    const corner = Boolean(event.currentTarget.dataset.corner);
+    const ratio = corner && card.type === 'image' && card.naturalHeight > 0
+      ? card.naturalWidth / card.naturalHeight : 0;
+    resize.current = { pointer: event.pointerId, x: event.clientX, y: event.clientY, width: card.width, height: rect.height / scale, scale, ratio, corner };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  };
+
+  // Preview directly on the frame. Commit exactly one undoable edit on release.
+  const handleResize: PointerEventHandler<HTMLButtonElement> = event => {
+    const drag = resize.current;
+    if (!drag || event.pointerId !== drag.pointer || !frame.current) return;
+    const dx = (event.clientX - drag.x) / drag.scale;
+    const dy = (event.clientY - drag.y) / drag.scale;
+    const snap = (v: number) => event.altKey ? Math.round(v) : Math.round(v / 18) * 18;
+    const rawW = drag.ratio && Math.abs(dy) > Math.abs(dx) ? drag.width + dy * drag.ratio : drag.width + dx;
+    const width = Math.max(96, drag.ratio ? Math.round(rawW) : snap(rawW));
+    const height = drag.corner && !drag.ratio ? Math.max(54, snap(drag.height + dy)) : undefined;
+    if (event.type === 'pointermove') {
+      frame.current.style.width = width + 'px';
+      if (height !== undefined) frame.current.style.minHeight = height + 'px';
+    } else {
+      resize.current = null;
+      frame.current.style.width = card.width + 'px';
+      frame.current.style.minHeight = card.minHeight ? card.minHeight + 'px' : '';
+      if (event.type === 'pointerup' && (width !== card.width || (height !== undefined && height !== card.minHeight))) {
+        commitSize(width, height);
+      }
+    }
+  };
+
+  return <div ref={frame} data-card-id={card.id} data-card-type={card.type} data-dragging={dragging}
+    data-transparent={transparent ? 'true' : undefined}
+    className={'group/card box-border min-w-0 rounded-[var(--radius-card)] text-[13.5px] leading-[1.55] text-[var(--text-primary)] motion-safe:duration-150 motion-safe:ease-[cubic-bezier(0.22,1,0.36,1)] ' + chrome}
+    style={{ backgroundColor: transparent ? 'transparent' : cardSurface(card.tint), ...(free
+      ? { position: 'absolute', left: card.x, top: card.y, width: card.width, minHeight: card.minHeight, zIndex: card.zIndex }
+      : { position: 'relative', width: '100%' }) }}
+    onPointerDown={event => {
+      const target = event.target as Element;
+      if (target.closest('[data-card-id]') === event.currentTarget &&
+        !target.closest('input,textarea,button,a,select,[contenteditable=true]')) onDragStart?.(event);
+    }}>
+    {strip && <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 z-[1] h-[3px] rounded-t-[var(--radius-card)]"
+      style={{ backgroundColor: strip }} />}
+    <CardLabelRow labels={card.labels} />
+    {children}
+    <div className={((selected || styleOpen) ? 'opacity-100 pointer-events-auto ' : revealTools + ' ') + 'absolute right-0 bottom-full z-10 flex items-center rounded-sm bg-[var(--bg-card)] shadow-[var(--shadow-popover)]'}>
+      {actions}
+      <CardStylePopover card={card} onOpenChange={setStyleOpen} />
+      <button type="button" className={toolButton} aria-label="复制副本" title="复制副本 (⌘D)"
+        onClick={() => useWorkspaceStore.getState().duplicateCards([card.id])}><Copy size={14} /></button>
+      <button type="button" className={toolButton} aria-label="连接箭头" title="连接箭头"
+        onClick={() => useWorkspaceStore.getState().startConnecting(card.id)}><CornerRightUp size={14} /></button>
+      <button type="button" className={toolButton} aria-label="删除" title="移入回收站"
+        onClick={() => useWorkspaceStore.getState().moveCardsToTrash([card.id])}><Trash2 size={14} /></button>
+    </div>
+    {free && <button type="button"
+      data-corner="true"
+      aria-label="缩放卡片尺寸"
+      title="拖拽缩放尺寸（双击恢复自动高度）"
+      className={'absolute right-0.5 bottom-0.5 z-10 grid size-4 touch-none cursor-nwse-resize place-items-end rounded-sm p-0.5 text-(--text-muted) hover:text-(--text-primary) focus-visible:outline-1 focus-visible:outline-[var(--accent-primary)] ' +
+        (selected ? 'opacity-100' : 'opacity-0 group-hover/card:opacity-100 focus:opacity-100')}
+      onPointerDown={startResize} onPointerMove={handleResize} onPointerUp={handleResize}
+      onPointerCancel={handleResize} onLostPointerCapture={handleResize}
+      onDoubleClick={event => {
+        event.stopPropagation();
+        if (card.minHeight !== undefined) {
+          useWorkspaceStore.getState().updateCard(card.id, { minHeight: undefined });
+          useWorkspaceStore.getState().bumpLayoutVersion();
+        }
+      }}
+      onKeyDown={event => {
+        if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+          event.preventDefault();
+          event.stopPropagation();
+          commitSize(card.width + (event.key === 'ArrowRight' ? 18 : -18));
+        }
+      }}>
+      <svg width="9" height="9" viewBox="0 0 9 9" aria-hidden="true" className="pointer-events-none">
+        <path d="M8.5 3.5L3.5 8.5M8.5 6.5L6.5 8.5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+      </svg>
+    </button>}
+  </div>;
+}

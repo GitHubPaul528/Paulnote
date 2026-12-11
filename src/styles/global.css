@@ -1,0 +1,39 @@
+@import "tailwindcss" source(none);
+@import "./tokens.css";
+@source "../";
+
+:root {
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  color: var(--text-primary);
+  background: var(--bg-canvas);
+  font-synthesis: none;
+}
+.dot-grid {
+  background-color: var(--bg-canvas);
+  background-image: radial-gradient(var(--bg-canvas-dot) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+.tabular-nums, td, th { font-variant-numeric: tabular-nums; }
+.foundation { min-height: 100dvh; }
+.foundation header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: var(--topbar-height);
+  padding-inline: 20px;
+  background: var(--bg-chrome);
+  border-bottom: 1px solid var(--border-chrome);
+  font-weight: 600;
+}
+.foundation section { padding: 32px; }
+.foundation h1 { font-size: 18px; font-weight: 600; letter-spacing: -0.015em; }
+.foundation p { margin-block: 4px; color: var(--text-secondary); font-size: 13.5px; }
+.foundation button { cursor: pointer; text-decoration: underline; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,0 +1,195 @@
+import { useLayoutEffect, useRef, useState } from 'react';
+import { sanitizeNote } from '../../lib/backup';
+import { useWorkspaceStore } from '../../store/useWorkspaceStore';
+import type { NoteCard as Note } from '../../types/workspace';
+import { CardFrame, type CardProps } from './CardFrame';
+import { highlights, NoteFormatBar, textColors, type Format, type Highlight, type TextColor } from './NoteFormatBar';
+
+interface Marks { bold?: boolean; color?: TextColor; hl?: Highlight }
+
+export function formatNoteText(text: string, { bold, color, hl }: Marks = {}) {
+  let html = text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+  if (!html) return '';
+  if (bold) html = '<strong>' + html + '</strong>';
+  const attrs = (color && color !== 'default' ? ' data-color="' + color + '"' : '') + (hl ? ' data-hl="' + hl + '"' : '');
+  return attrs ? '<span' + attrs + '>' + html + '</span>' : html;
+}
+
+// Native editing commands use CSS colors. Translate them at the editor boundary
+// so the persisted document contains only the portable token names.
+function readPalette(editor: HTMLElement) {
+  const tokens = getComputedStyle(editor);
+  const probe = document.createElement('span');
+  const colors = new Map<string, TextColor>();
+  const backgrounds = new Map<string, Highlight>();
+  for (const [name, token] of Object.entries(textColors)) {
+    probe.style.color = tokens.getPropertyValue(token).trim();
+    colors.set(probe.style.color, name as TextColor);
+  }
+  for (const [name, token] of Object.entries(highlights)) {
+    probe.style.color = tokens.getPropertyValue(token).trim();
+    backgrounds.set(probe.style.color, name as Highlight);
+  }
+  return { colors, backgrounds };
+}
+
+function editableHTML(html: string, editor: HTMLElement) {
+  const template = document.createElement('template');
+  template.innerHTML = sanitizeNote(html);
+  const tokens = getComputedStyle(editor);
+  for (const span of template.content.querySelectorAll('span')) {
+    const color = span.dataset.color as TextColor;
+    const hl = span.dataset.hl as Highlight;
+    if (Object.hasOwn(textColors, color)) span.style.color = tokens.getPropertyValue(textColors[color]).trim();
+    if (Object.hasOwn(highlights, hl)) {
+      span.style.backgroundColor = tokens.getPropertyValue(highlights[hl]).trim();
+      span.dataset.ink = hl;
+    }
+    span.removeAttribute('data-color');
+    span.removeAttribute('data-hl');
+  }
+  return template.innerHTML;
+}
+
+function serializeEditor(editor: HTMLElement, palette: ReturnType<typeof readPalette>) {
+  function serialize(node: Node, inherited: Marks): string {
+    if (node.nodeType === Node.TEXT_NODE) return formatNoteText(node.textContent ?? '', inherited);
+    if (!(node instanceof HTMLElement)) return '';
+    if (node.tagName === 'BR') return '<br>';
+    const marks = { ...inherited };
+    const weight = node.style.fontWeight;
+    if (weight) marks.bold = weight === 'bold' || Number(weight) >= 600;
+    else if (node.matches('strong,b')) marks.bold = true;
+    const color = node.style.color;
+    if (color) marks.color = palette.colors.get(color);
+    const bg = node.style.backgroundColor;
+    if (bg) marks.hl = palette.backgrounds.get(bg);
+    if (bg && marks.hl) node.dataset.ink = marks.hl;
+    else if (node.hasAttribute('data-ink')) node.removeAttribute('data-ink');
+    const body = Array.from(node.childNodes, child => serialize(child, marks)).join('');
+    return node.matches('div,p') ? '<p>' + body + '</p>' : body;
+  }
+  return Array.from(editor.childNodes, child => serialize(child, {})).join('');
+}
+
+export function NoteCard({ card, ...frame }: CardProps<Note>) {
+  const editor = useRef<HTMLDivElement>(null);
+  const lastHTML = useRef<string | null>(null);
+  const palette = useRef<ReturnType<typeof readPalette> | null>(null);
+  const range = useRef<Range | null>(null);
+  const [editing, setEditing] = useState(() => !card.html && Date.now() - card.createdAt < 1500);
+  const [focused, setFocused] = useState(false);
+
+  useLayoutEffect(() => {
+    if (editing && editor.current && document.activeElement !== editor.current) {
+      editor.current.focus({ preventScroll: true });
+    }
+  }, [editing]);
+
+  useLayoutEffect(() => {
+    const el = editor.current!;
+    palette.current ??= readPalette(el);
+    if (card.html !== lastHTML.current) {
+      el.innerHTML = editableHTML(card.html, el);
+      lastHTML.current = card.html;
+      range.current = null;
+    }
+  }, [card.html, card.id]);
+
+  function save() {
+    const html = serializeEditor(editor.current!, palette.current!);
+    if (html !== lastHTML.current) {
+      lastHTML.current = html;
+      useWorkspaceStore.getState().updateCard(card.id, { html });
+    }
+  }
+
+  function rememberRange() {
+    const selection = window.getSelection();
+    if (selection?.rangeCount && editor.current?.contains(selection.anchorNode) &&
+      editor.current.contains(selection.focusNode)) range.current = selection.getRangeAt(0).cloneRange();
+  }
+
+  function apply(format: Format) {
+    const el = editor.current!;
+    const selection = window.getSelection();
+    el.focus();
+    if (range.current && selection && el.contains(range.current.commonAncestorContainer)) {
+      selection.removeAllRanges();
+      selection.addRange(range.current);
+    }
+    document.execCommand('styleWithCSS', false, 'true');
+    if (format.kind === 'bold') document.execCommand('bold');
+    else {
+      const token = format.kind === 'color' ? textColors[format.value] :
+        format.value === 'none' ? null : highlights[format.value];
+      document.execCommand(format.kind === 'color' ? 'foreColor' : 'hiliteColor', false,
+        token ? getComputedStyle(el).getPropertyValue(token).trim() : 'transparent');
+    }
+    rememberRange();
+    save();
+  }
+
+  return <CardFrame card={card} {...frame}>
+    <div className="relative p-3"
+      onDoubleClick={event => {
+        if (editing) return;
+        event.stopPropagation();
+        setEditing(true);
+      }}
+      onBlur={event => {
+        if (!event.currentTarget.contains(event.relatedTarget)) { save(); setFocused(false); setEditing(false); }
+      }}>
+      <div ref={editor} role={editing ? 'textbox' : undefined} aria-label="笔记" aria-multiline={editing ? 'true' : undefined}
+        contentEditable={editing} suppressContentEditableWarning
+        data-placeholder="输入笔记..."
+        className={(editing ? 'cursor-text select-text ' : 'cursor-grab select-none ') + 'min-h-8 whitespace-pre-wrap break-words outline-none empty:before:text-(--text-muted) empty:before:content-[attr(data-placeholder)] [&_[data-ink=black]]:text-[var(--hl-black-fg)]! [&_[data-ink=cyan]]:text-[var(--hl-cyan-fg)]! [&_[data-ink=yellow]]:text-[var(--hl-yellow-fg)]! [&_[data-ink]]:rounded-sm'}
+        onFocus={() => setFocused(true)} onInput={save} onSelect={rememberRange} onKeyUp={rememberRange} onMouseUp={rememberRange}
+        onKeyDown={event => {
+          if (event.key === 'Escape') {
+            event.stopPropagation();
+            save();
+            setFocused(false);
+            setEditing(false);
+            editor.current?.blur();
+            return;
+          }
+          if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'b') {
+            event.preventDefault();
+            rememberRange();
+            apply({ kind: 'bold' });
+          }
+        }}
+        onCopy={event => {
+          const selection = window.getSelection();
+          if (!selection?.rangeCount || selection.isCollapsed) return;
+          const selected = selection.getRangeAt(0);
+          if (!event.currentTarget.contains(selected.commonAncestorContainer)) return;
+          // cloneContents alone omits format wrappers around a partial text selection.
+          const fragment = document.createElement('section');
+          let content: Node = selected.cloneContents();
+          let parent = selected.commonAncestorContainer.nodeType === Node.TEXT_NODE
+            ? selected.commonAncestorContainer.parentElement : selected.commonAncestorContainer as Element;
+          while (parent && parent !== event.currentTarget) {
+            const wrapper = parent.cloneNode(false);
+            wrapper.appendChild(content);
+            content = wrapper;
+            parent = parent.parentElement;
+          }
+          fragment.appendChild(content);
+          event.preventDefault();
+          event.clipboardData.setData('text/plain', selection.toString());
+          event.clipboardData.setData('text/html', serializeEditor(fragment, palette.current!));
+        }}
+        onPaste={event => {
+          event.preventDefault();
+          const html = event.clipboardData.getData('text/html');
+          if (html) document.execCommand('insertHTML', false, editableHTML(html.replace(/<(\/?)b>/gi, '<$1strong>'), event.currentTarget));
+          else document.execCommand('insertText', false, event.clipboardData.getData('text/plain'));
+          save();
+        }}
+        onDrop={event => event.preventDefault()} />
+      {focused && <NoteFormatBar apply={apply} />}
+    </div>
+  </CardFrame>;
+}

@@ -1,0 +1,592 @@
+import { create } from 'zustand';
+import type { Board, BoardId, Card, CardId, CardType, ConnectorLine, LineId, LineStyle, TrashEntry, Viewport, WorkspaceSnapshot, StoredAsset } from '../types/workspace';
+import { createBoard, createSeed } from './seed';
+import { createStarterShowcase } from './starterBoard';
+import { clampZoom } from '../lib/geometry';
+import * as db from '../lib/idb';
+import * as backup from '../lib/backup';
+
+export interface WorkspaceState {
+  // Persisted entities
+  boards: Record<BoardId, Board>;
+  cards: Record<CardId, Card>;
+  lines: Record<LineId, ConnectorLine>;
+  trash: TrashEntry[];
+
+  // Ephemeral UI state
+  activeBoardId: BoardId;
+  selectedCardIds: CardId[];
+  selectedLineId: LineId | null;
+  connectingFromCardId: CardId | null; // Active when drawing a new arrow
+  layoutVersion: number;               // Bumped to trigger SVG line re-anchor
+  saveStatus: 'idle' | 'saving' | 'saved' | 'error';
+  hydrated: boolean;
+
+  // Navigation & Viewport
+  navigateToBoard: (boardId: BoardId) => void;
+  setViewport: (boardId: BoardId, viewport: Viewport) => void;
+
+  // Card CRUD & Spatial Ops
+  createCard: (type: CardType, opts: { boardId?: BoardId; columnId?: CardId | null; x?: number; y?: number; initialData?: Partial<Card> }) => CardId;
+  updateCard: (cardId: CardId, patch: Partial<Card>, recordHistory?: boolean) => void;
+  moveCards: (updates: Array<{ id: CardId; x: number; y: number }>, recordHistory?: boolean) => void;
+  moveCardToColumn: (cardId: CardId, columnId: CardId, insertIndex: number) => void;
+  detachCardFromColumn: (cardId: CardId, worldX: number, worldY: number) => void;
+  deleteCards: (cardIds: CardId[]) => void;
+  moveCardsToTrash: (cardIds: CardId[]) => void;
+  restoreFromTrash: (entryId: string) => void;
+  permanentlyDeleteTrash: (entryId: string) => void;
+  emptyTrash: () => void;
+  duplicateCards: (cardIds: CardId[]) => CardId[];
+  bringToFront: (cardId: CardId) => void;
+
+  // Board & Column Ops
+  updateBoard: (boardId: BoardId, patch: Partial<Pick<Board, 'title' | 'icon' | 'iconColor'>>) => void;
+  toggleColumnCollapse: (columnId: CardId) => void;
+
+  // Line Ops
+  startConnecting: (fromCardId: CardId | null) => void;
+  createLine: (fromCardId: CardId, toCardId: CardId, style?: LineStyle) => LineId | null;
+  updateLine: (lineId: LineId, patch: Partial<Pick<ConnectorLine, 'fromCardId' | 'toCardId' | 'style' | 'startMarker' | 'endMarker' | 'color' | 'dashed' | 'strokeWidth' | 'label' | 'curveOffset'>>) => void;
+  deleteLine: (lineId: LineId) => void;
+
+  // Selection & History
+  selectCards: (cardIds: CardId[]) => void;
+  selectLine: (lineId: LineId | null) => void;
+  clearSelection: () => void;
+  bumpLayoutVersion: () => void;
+  undo: () => void;
+  redo: () => void;
+  canUndo: () => boolean;
+  canRedo: () => boolean;
+
+  // Persistence & Backup
+  hydrateFromIDB: () => Promise<void>;
+  exportBackupJSON: () => Promise<string>;
+  importBackupJSON: (jsonText: string) => Promise<{ ok: true } | { ok: false; error: string }>;
+}
+
+type Entities = Pick<WorkspaceState, 'boards' | 'cards' | 'lines'> & { trash?: TrashEntry[] };
+type Cards = Entities['cards'];
+
+function entities(state: Entities): Required<Entities> {
+  return { boards: state.boards, cards: state.cards, lines: state.lines, trash: state.trash ?? [] };
+}
+
+function summarizeCard(card: Card, boards: Record<BoardId, Board>): string {
+  switch (card.type) {
+    case 'board': return boards[card.targetBoardId]?.title || '子看板';
+    case 'column': return card.title || '分栏';
+    case 'link': return card.title || card.hostname || '链接';
+    case 'todo': return card.title || card.items[0]?.text || '待办清单';
+    case 'image': return card.caption || '图片';
+    case 'table': return card.headers.filter(Boolean).join(' / ') || '表格';
+    case 'document': return card.title || '长文档';
+    case 'heading': return card.text || '标题';
+    case 'color': return card.name || card.hex || '色卡';
+    case 'media': return card.title || (card.mediaKind === 'video' ? '视频' : '音频');
+    case 'sketch': return card.caption || '手绘草图';
+    case 'note': {
+      const text = card.html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+      return text.slice(0, 36) || '笔记';
+    }
+  }
+}
+
+export function normalizeURL(raw: string) {
+  const input = raw.trim();
+  if (!input) return { url: '', hostname: '' };
+  try {
+    const url = /^\w[\w+.-]*:\/\//.test(input) ? input : 'https://' + input;
+    return { url, hostname: new URL(url).hostname };
+  } catch {
+    return { url: input, hostname: input };
+  }
+}
+
+function counts(children: Card[]) {
+  const boards = children.filter(card => card.type === 'board').length;
+  return { boards, cards: children.length - boards };
+}
+
+export function getBoardCounts(boardId: BoardId, cards: Cards = useWorkspaceStore.getState().cards) {
+  return counts(Object.values(cards).filter(card => card.boardId === boardId));
+}
+
+export function getColumnCounts(columnId: CardId, cards: Cards = useWorkspaceStore.getState().cards) {
+  return counts(Object.values(cards).filter(card => card.columnId === columnId));
+}
+
+export function formatCounts({ boards, cards }: { boards: number; cards: number }) {
+  const parts = [];
+  if (boards) parts.push(boards + (boards === 1 ? ' board' : ' boards'));
+  if (cards || !boards) parts.push(cards + (cards === 1 ? ' card' : ' cards'));
+  return parts.join(', ');
+}
+
+function columnChildren(cards: Cards, columnId: CardId) {
+  return Object.values(cards).filter(card => card.columnId === columnId).sort((a, b) => a.order - b.order);
+}
+
+function reorder(cards: Cards, children: Card[]) {
+  children.forEach((card, order) => {
+    if (card.order !== order) cards[card.id] = { ...card, order, updatedAt: Date.now() };
+  });
+}
+
+function placeCard(cards: Cards, card: Card, previous: Card | undefined, index: number) {
+  cards[card.id] = card;
+  if (previous?.columnId && previous.columnId !== card.columnId) {
+    reorder(cards, columnChildren(cards, previous.columnId));
+  }
+  if (card.columnId) {
+    const siblings = columnChildren(cards, card.columnId).filter(child => child.id !== card.id);
+    siblings.splice(Math.max(0, index), 0, card);
+    reorder(cards, siblings);
+  }
+}
+
+function accepts(state: Entities, type: CardType, boardId: BoardId, columnId: CardId | null) {
+  if (boardId !== 'unsorted' && !Object.hasOwn(state.boards, boardId)) return false;
+  if (columnId === null) return true;
+  const column = state.cards[columnId];
+  return type !== 'column' && column?.type === 'column' && column.boardId === boardId;
+}
+
+function defaults(type: CardType) {
+  switch (type) {
+    case 'note': return { html: '' };
+    case 'link': return { url: '', hostname: '', faviconUrl: null, title: '' };
+    case 'todo': return { title: '', items: [] };
+    case 'table': return { headers: [''], rows: [[{ text: '' }]] };
+    case 'board': return { targetBoardId: crypto.randomUUID() };
+    case 'column': return { title: 'Column', collapsed: false };
+    case 'image': return { caption: '', naturalWidth: 0, naturalHeight: 0 };
+    case 'document': return { title: '未命名文档', body: '', viewMode: 'card' as const };
+    case 'heading': return { text: '', level: 1 as const, align: 'left' as const };
+    case 'color': return { hex: '#C5A87A', name: '暖沙棕' };
+    case 'media': return { mediaKind: 'audio' as const, url: '', title: '' };
+    case 'sketch': return { strokes: [] };
+  }
+}
+
+function normalizeCard(card: Card): Card {
+  if (card.type === 'link') return { ...card, ...normalizeURL(card.url) };
+  if (card.type === 'note') return { ...card, html: backup.sanitizeNote(card.html) };
+  return card;
+}
+
+function reachableParent(boards: Entities['boards'], boardId: BoardId, child: BoardId) {
+  let next: string | null = boardId;
+  while (next) {
+    if (next === child) return false;
+    next = boards[next]?.parentId ?? null;
+  }
+  return true;
+}
+
+// Moving a Column between the drawer and a board carries its children. Only lines
+// whose endpoints still share a board survive, and nested board ancestry follows.
+function transfer(state: Entities, card: Card, previous: Card, index: number): Entities | null {
+  const cards = { ...state.cards };
+  placeCard(cards, card, previous, index);
+  if (card.boardId === previous.boardId) return { ...entities(state), cards };
+  const boards = { ...state.boards };
+  const lines = { ...state.lines };
+  const children = card.type === 'column' ? columnChildren(cards, card.id) : [];
+  for (const child of [card, ...children]) {
+    cards[child.id] = { ...cards[child.id], boardId: card.boardId, updatedAt: Date.now() };
+    if (child.type === 'board') {
+      if (!reachableParent(boards, card.boardId, child.targetBoardId)) return null;
+      boards[child.targetBoardId] = { ...boards[child.targetBoardId], parentId: card.boardId, updatedAt: Date.now() };
+    }
+  }
+  for (const line of Object.values(lines)) {
+    const owner = cards[line.fromCardId].boardId;
+    if (owner !== cards[line.toCardId].boardId) delete lines[line.id];
+    else if (owner !== line.boardId) lines[line.id] = { ...line, boardId: owner, updatedAt: Date.now() };
+  }
+  return { boards, cards, lines };
+}
+
+function cascade(state: Entities, ids: CardId[]): Entities {
+  const cards = { ...state.cards };
+  const boards = { ...state.boards };
+  const lines = { ...state.lines };
+  const touched = new Set<string>();
+  const queue = [...ids];
+  while (queue.length) {
+    const id = queue.pop()!;
+    const card = cards[id];
+    if (!card) continue;
+    delete cards[id];
+    if (card.columnId) touched.add(card.columnId);
+    if (card.type === 'column') {
+      for (const child of columnChildren(cards, id)) queue.push(child.id);
+    }
+    if (card.type === 'board') {
+      delete boards[card.targetBoardId];
+      for (const child of Object.values(cards)) {
+        if (child.boardId === card.targetBoardId) queue.push(child.id);
+      }
+    }
+  }
+  for (const id of touched) reorder(cards, columnChildren(cards, id));
+  for (const line of Object.values(lines)) {
+    if (!cards[line.fromCardId] || !cards[line.toCardId]) delete lines[line.id];
+  }
+  return { boards, cards, lines };
+}
+
+export function createWorkspaceStore(seedFactory: () => WorkspaceSnapshot = createSeed) {
+  return create<WorkspaceState>((set, get) => {
+    const past: Entities[] = [];
+    const future: Entities[] = [];
+    let group: string | undefined;
+    let hydration: Promise<void> | undefined;
+    let replacing = false;
+    let revision = 0;
+    let persisted = 0;
+    let pendingRemovals = new Set<string>();
+    const archived = new Map<string, StoredAsset>();
+
+    const autosave = db.createAutosave(async () => {
+      if (persisted === revision) return;
+      const version = revision;
+      const snapshot: WorkspaceSnapshot = { ...entities(get()), schemaVersion: 1, updatedAt: Date.now() };
+      const removals = pendingRemovals;
+      pendingRemovals = new Set();
+      try {
+        await db.persistSnapshot(snapshot, removals, archived);
+      } catch (error) {
+        for (const id of removals) pendingRemovals.add(id);
+        throw error;
+      }
+      persisted = version;
+      if (archived.size) {
+        const needed = new Set<string>();
+        for (const frame of [...past, ...future, get()]) {
+          for (const id of db.referencedAssets(frame)) needed.add(id);
+        }
+        for (const id of archived.keys()) if (!needed.has(id)) archived.delete(id);
+      }
+      if (version === revision) set({ saveStatus: 'saved' });
+    }, () => set({ saveStatus: 'error' }));
+
+    function remember(frame: Entities) {
+      past.push(frame);
+      if (past.length > 50) past.shift();
+    }
+
+    function apply(next: Entities) {
+      const state = get();
+      const nextTrash = next.trash ?? state.trash;
+      const fullNext = { boards: next.boards, cards: next.cards, lines: next.lines, trash: nextTrash };
+      if (state.cards !== next.cards || state.boards !== next.boards || state.trash !== nextTrash) {
+        const live = db.referencedAssets(fullNext);
+        for (const id of db.referencedAssets(state)) if (!live.has(id)) pendingRemovals.add(id);
+      }
+      revision++;
+      set({ ...fullNext, layoutVersion: state.layoutVersion + 1, saveStatus: 'saving',
+        activeBoardId: next.boards[state.activeBoardId] ? state.activeBoardId : 'home',
+        selectedCardIds: state.selectedCardIds.filter(id => next.cards[id]),
+        selectedLineId: state.selectedLineId && next.lines[state.selectedLineId] ? state.selectedLineId : null,
+        connectingFromCardId: state.connectingFromCardId && next.cards[state.connectingFromCardId] ? state.connectingFromCardId : null });
+      autosave.schedule();
+    }
+
+    function editable() { return get().hydrated && !replacing; }
+
+    // Preview edits with recordHistory=false share their original frame with the final committed edit.
+    function change(next: Entities, key = '', record = true) {
+      if (!editable()) return;
+      if (group === undefined || group !== key) remember(entities(get()));
+      group = record ? undefined : key;
+      future.length = 0;
+      apply(next);
+    }
+
+    function updateCard(id: CardId, patch: Partial<Card>, record = true) {
+      const state = get();
+      const old = state.cards[id];
+      if (!old || (patch.type && old.type !== patch.type)) return;
+      const boardId = patch.boardId ?? old.boardId;
+      const columnId = patch.columnId === undefined ? old.columnId : patch.columnId;
+      if (!accepts(state, old.type, boardId, columnId)) return;
+      const data = { ...old, ...patch, id, boardId, columnId, createdAt: old.createdAt, updatedAt: Date.now() };
+      if (old.type === 'board') Object.assign(data, { targetBoardId: old.targetBoardId });
+      const parsed = backup.cardSchema.safeParse(data);
+      if (!parsed.success) return;
+      const card = normalizeCard(parsed.data);
+      const index = patch.order ?? (old.columnId === columnId ? old.order : Infinity);
+      const next = transfer(state, card, old, index);
+      if (next) change(next, 'edit:' + id, record);
+    }
+
+    const emptySelection = { selectedCardIds: [], selectedLineId: null, connectingFromCardId: null };
+    return {
+      boards: {}, cards: {}, lines: {}, trash: [], activeBoardId: 'home', ...emptySelection,
+      hydrated: false, saveStatus: 'idle', layoutVersion: 0,
+      navigateToBoard(id) {
+        if (Object.hasOwn(get().boards, id)) set({ activeBoardId: id, ...emptySelection });
+      },
+      setViewport(id, viewport) {
+        const board = get().boards[id];
+        if (!editable() || !board || ![viewport.x, viewport.y, viewport.zoom].every(Number.isFinite)) return;
+        const next = { ...board, viewport: { ...viewport, zoom: clampZoom(viewport.zoom) }, updatedAt: Date.now() };
+        apply({ ...entities(get()), boards: { ...get().boards, [id]: next } });
+      },
+      createCard(type, opts) {
+        if (!editable()) throw new Error('Workspace unavailable');
+        const state = get();
+        const data = opts.initialData;
+        const boardId = opts.boardId ?? data?.boardId ?? state.activeBoardId;
+        const columnId = opts.columnId === undefined ? data?.columnId ?? null : opts.columnId;
+        if (!accepts(state, type, boardId, columnId)) throw new Error('Invalid card parent');
+        const id = crypto.randomUUID();
+        const now = Date.now();
+        const initial = defaults(type);
+        const card = normalizeCard(backup.cardSchema.parse({ ...initial, width: 240, zIndex: 1,
+          ...data, type, id, boardId, columnId, order: 0, x: opts.x ?? data?.x ?? 0, y: opts.y ?? data?.y ?? 0,
+          ...(type === 'board' ? initial : {}), createdAt: now, updatedAt: now }));
+        const boards = card.type === 'board' ? { ...state.boards,
+          [card.targetBoardId]: createBoard(card.targetBoardId, boardId, 'Untitled board') } : state.boards;
+        const cards = { ...state.cards };
+        placeCard(cards, card, undefined, data?.order ?? Infinity);
+        change({ boards, cards, lines: state.lines });
+        return id;
+      },
+      updateCard,
+      moveCards(updates, record = true) {
+        const state = get();
+        const cards = { ...state.cards };
+        const ids = [];
+        for (const { id, x, y } of updates) {
+          const card = cards[id];
+          if (card && card.columnId === null && Number.isFinite(x) && Number.isFinite(y)) {
+            cards[id] = { ...card, x, y, updatedAt: Date.now() };
+            ids.push(id);
+          }
+        }
+        if (ids.length) change({ ...entities(state), cards }, 'move:' + ids.sort().join(','), record);
+      },
+      moveCardToColumn(id, columnId, index) {
+        if (get().cards[id]?.type !== 'column' && get().cards[columnId]?.type === 'column') {
+          updateCard(id, { columnId, boardId: get().cards[columnId].boardId, order: Math.max(0, Math.trunc(index)) });
+        }
+      },
+      detachCardFromColumn(id, x, y) {
+        if (get().cards[id]?.columnId) updateCard(id, { columnId: null, x, y, order: 0 });
+      },
+      deleteCards(ids) {
+        if (ids.some(id => Object.hasOwn(get().cards, id))) change(cascade(get(), ids));
+      },
+      moveCardsToTrash(ids) {
+        const state = get();
+        const validIds = [...new Set(ids)].filter(id => Object.hasOwn(state.cards, id));
+        if (!editable() || !validIds.length) return;
+        const after = cascade(state, validIds);
+        const removedCards: Record<CardId, Card> = {};
+        const removedBoards: Record<BoardId, Board> = {};
+        const removedLines: Record<LineId, ConnectorLine> = {};
+        for (const [id, card] of Object.entries(state.cards)) if (!after.cards[id]) removedCards[id] = card;
+        for (const [id, board] of Object.entries(state.boards)) if (!after.boards[id]) removedBoards[id] = board;
+        for (const [id, line] of Object.entries(state.lines)) if (!after.lines[id]) removedLines[id] = line;
+        const first = state.cards[validIds[0]];
+        const originBoardId = first.boardId;
+        const originBoardTitle = originBoardId === 'unsorted' ? '未整理' : (state.boards[originBoardId]?.title ?? '首页');
+        const summary = validIds.length === 1
+          ? summarizeCard(first, state.boards)
+          : `${summarizeCard(first, state.boards)} 等 ${validIds.length} 项`;
+        const entry: TrashEntry = {
+          id: crypto.randomUUID(),
+          deletedAt: Date.now(),
+          originBoardId,
+          originBoardTitle,
+          summary,
+          rootCardIds: validIds,
+          boards: removedBoards,
+          cards: removedCards,
+          lines: removedLines,
+        };
+        const trash = [entry, ...state.trash].slice(0, 50);
+        change({ ...after, trash });
+      },
+      restoreFromTrash(entryId) {
+        const state = get();
+        const entry = state.trash.find(item => item.id === entryId);
+        if (!editable() || !entry) return;
+        const boards = { ...state.boards, ...entry.boards };
+        const cards = { ...state.cards };
+        const lines = { ...state.lines };
+        const fallbackBoardId = entry.originBoardId === 'unsorted' || boards[entry.originBoardId]
+          ? entry.originBoardId : state.activeBoardId;
+        const rootSet = new Set(entry.rootCardIds);
+        for (const [id, raw] of Object.entries(entry.cards)) {
+          if (rootSet.has(id)) {
+            const targetBoard = raw.boardId === 'unsorted' || boards[raw.boardId] ? raw.boardId : fallbackBoardId;
+            const keepCol = raw.columnId && (cards[raw.columnId]?.type === 'column' && cards[raw.columnId].boardId === targetBoard);
+            const restored: Card = keepCol
+              ? { ...raw, boardId: targetBoard, updatedAt: Date.now() }
+              : { ...raw, boardId: targetBoard, columnId: null, order: 0, updatedAt: Date.now() } as Card;
+            placeCard(cards, restored, undefined, Infinity);
+            if (restored.type === 'board' && boards[restored.targetBoardId]) {
+              boards[restored.targetBoardId] = { ...boards[restored.targetBoardId], parentId: targetBoard, updatedAt: Date.now() };
+            }
+          } else {
+            cards[id] = raw;
+          }
+        }
+        for (const [id, line] of Object.entries(entry.lines)) {
+          if (cards[line.fromCardId] && cards[line.toCardId] && cards[line.fromCardId].boardId === cards[line.toCardId].boardId) {
+            lines[id] = { ...line, boardId: cards[line.fromCardId].boardId };
+          }
+        }
+        const trash = state.trash.filter(item => item.id !== entryId);
+        change({ boards, cards, lines, trash });
+      },
+      permanentlyDeleteTrash(entryId) {
+        const state = get();
+        if (!editable() || !state.trash.some(item => item.id === entryId)) return;
+        change({ ...entities(state), trash: state.trash.filter(item => item.id !== entryId) });
+      },
+      emptyTrash() {
+        const state = get();
+        if (!editable() || !state.trash.length) return;
+        change({ ...entities(state), trash: [] });
+      },
+      bringToFront(id) {
+        const card = get().cards[id];
+        if (!card) return;
+        const highest = Object.values(get().cards).reduce((z, other) => other.boardId === card.boardId ? Math.max(z, other.zIndex) : z, 0);
+        updateCard(id, { zIndex: highest + 1 });
+      },
+      duplicateCards(ids) {
+        const state = get();
+        if (!editable() || !ids.length) return [];
+        const sources = [...new Set(ids)]
+          .map(id => state.cards[id])
+          .filter((c): c is Card => Boolean(c && c.type !== 'board' && c.type !== 'column'));
+        if (!sources.length) return [];
+        const cards = { ...state.cards };
+        const now = Date.now();
+        let nextZ = Object.values(cards).reduce((z, c) => Math.max(z, c.zIndex), 0);
+        const createdIds: CardId[] = [];
+        for (const src of sources) {
+          const newId = crypto.randomUUID();
+          nextZ += 1;
+          const clone: Card = src.type === 'todo'
+            ? { ...src, id: newId, items: src.items.map(it => ({ ...it, id: crypto.randomUUID() })), x: src.x + 24, y: src.y + 24, zIndex: nextZ, createdAt: now, updatedAt: now }
+            : src.type === 'table'
+              ? { ...src, id: newId, headers: [...src.headers], rows: src.rows.map(r => r.map(cell => ({ ...cell }))), x: src.x + 24, y: src.y + 24, zIndex: nextZ, createdAt: now, updatedAt: now }
+              : { ...src, id: newId, x: src.x + 24, y: src.y + 24, zIndex: nextZ, createdAt: now, updatedAt: now };
+          placeCard(cards, clone, undefined, src.columnId ? src.order + 1 : 0);
+          createdIds.push(newId);
+        }
+        change({ ...entities(state), cards });
+        set({ selectedCardIds: createdIds, selectedLineId: null });
+        return createdIds;
+      },
+      updateBoard(id, patch) {
+        const state = get();
+        const old = state.boards[id];
+        if (!old) return;
+        const board = backup.boardSchema.parse({ ...old, title: patch.title ?? old.title, icon: patch.icon ?? old.icon,
+          iconColor: patch.iconColor ?? old.iconColor, updatedAt: Date.now() });
+        change({ ...entities(state), boards: { ...state.boards, [id]: board } });
+      },
+      toggleColumnCollapse(id) {
+        const card = get().cards[id];
+        if (card?.type === 'column') updateCard(id, { collapsed: !card.collapsed });
+      },
+      startConnecting(id) {
+        if (id === null || Object.hasOwn(get().cards, id)) set({ connectingFromCardId: id });
+      },
+      createLine(fromCardId, toCardId, style = 'straight') {
+        const state = get();
+        const from = state.cards[fromCardId];
+        const to = state.cards[toCardId];
+        if (!editable() || !from || !to || from === to || from.boardId !== to.boardId) return null;
+        const id = crypto.randomUUID();
+        const now = Date.now();
+        const line: ConnectorLine = { id, fromCardId, toCardId, boardId: from.boardId,
+          style, endMarker: 'arrow', createdAt: now, updatedAt: now };
+        change({ ...entities(state), lines: { ...state.lines, [id]: line } });
+        set({ connectingFromCardId: null });
+        return id;
+      },
+      updateLine(id, patch) {
+        const state = get();
+        const old = state.lines[id];
+        if (!old) return;
+        const fromCardId = patch.fromCardId ?? old.fromCardId;
+        const toCardId = patch.toCardId ?? old.toCardId;
+        const from = state.cards[fromCardId];
+        const to = state.cards[toCardId];
+        if (!from || !to || fromCardId === toCardId || from.boardId !== old.boardId || to.boardId !== old.boardId) return;
+        const line = backup.lineSchema.parse({ ...old, ...patch, id, boardId: old.boardId,
+          fromCardId, toCardId, createdAt: old.createdAt, updatedAt: Date.now() });
+        change({ ...entities(state), lines: { ...state.lines, [id]: line } });
+      },
+      deleteLine(id) {
+        if (!Object.hasOwn(get().lines, id)) return;
+        const lines = { ...get().lines };
+        delete lines[id];
+        change({ ...entities(get()), lines });
+      },
+      selectCards(ids) { set({ selectedCardIds: [...new Set(ids)].filter(id => Object.hasOwn(get().cards, id)), selectedLineId: null }); },
+      selectLine(id) { if (!id || Object.hasOwn(get().lines, id)) set({ selectedLineId: id, selectedCardIds: [] }); },
+      clearSelection() { set(emptySelection); },
+      bumpLayoutVersion() { set(state => ({ layoutVersion: state.layoutVersion + 1 })); },
+      canUndo: () => past.length > 0,
+      canRedo: () => Boolean(future.length),
+      undo() {
+        if (!editable()) return;
+        const frame = past.pop();
+        group = undefined;
+        if (frame) { future.push(entities(get())); apply(frame); }
+      },
+      redo() {
+        if (!editable()) return;
+        const frame = future.pop();
+        if (frame) { remember(entities(get())); apply(frame); }
+      },
+      async hydrateFromIDB() {
+        if (get().hydrated) return;
+        hydration ??= db.loadOrSeed(seedFactory).then(snapshot => {
+          set({ ...entities({ ...snapshot, trash: snapshot.trash ?? [] }), hydrated: true, saveStatus: 'saved' });
+        }).catch(error => {
+          set({ saveStatus: 'error' });
+          throw error;
+        }).finally(() => { hydration = undefined; });
+        return hydration;
+      },
+      async exportBackupJSON() {
+        await get().hydrateFromIDB();
+        await autosave.flush();
+        return autosave.enqueue(backup.exportBackupJSON);
+      },
+      async importBackupJSON(jsonText) {
+        const result = backup.importBackupJSON(jsonText);
+        if (!result.ok) return result;
+        await get().hydrateFromIDB();
+        return autosave.enqueue(async () => {
+          replacing = true;
+          try {
+            await db.replaceWorkspace(result.snapshot, result.assets);
+            past.length = future.length = 0;
+            group = undefined;
+            pendingRemovals.clear();
+            archived.clear();
+            persisted = ++revision;
+            set({ ...entities({ ...result.snapshot, trash: result.snapshot.trash ?? [] }), ...emptySelection, activeBoardId: 'home',
+              layoutVersion: get().layoutVersion + 1, saveStatus: 'saved' });
+            return { ok: true } as const;
+          } finally { replacing = false; }
+        });
+      },
+    };
+  });
+}
+
+export const useWorkspaceStore = createWorkspaceStore(createStarterShowcase);

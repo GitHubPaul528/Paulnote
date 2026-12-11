@@ -1,0 +1,54 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "预览：启动",
+      "type": "process",
+      "command": "python3",
+      "args": [
+        "-u",
+        "${workspaceFolder}/.vscode/preview.py",
+        "--profile",
+        "default",
+        "--open"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "focus": true,
+        "clear": true
+      },
+      "runOptions": {
+        "instanceLimit": 1
+      },
+      "detail": "启动或复用当前项目；冲突自动换端口并打开实际地址，Ctrl+C 仅停止本次新启动的服务。",
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      }
+    },
+    {
+      "label": "预览：检查配置",
+      "type": "process",
+      "command": "python3",
+      "args": [
+        "-u",
+        "${workspaceFolder}/.vscode/preview.py",
+        "--check"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated"
+      }
+    }
+  ]
+}

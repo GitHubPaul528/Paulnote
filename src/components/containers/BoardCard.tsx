@@ -1,0 +1,65 @@
+import { useState, type PointerEventHandler } from 'react';
+import { CornerRightUp, Pencil } from 'lucide-react';
+import { getBoardCounts, useWorkspaceStore } from '../../store/useWorkspaceStore';
+import { boardDisplayTitle, formatCountLabel } from '../chrome/uiCopy';
+import type { BoardCard as BoardCardEntity } from '../../types/workspace';
+import { BoardIconPicker } from './BoardIconPicker';
+
+export function BoardCard({ card, onDragStart }: { card: BoardCardEntity; onDragStart?: PointerEventHandler<HTMLElement> }) {
+  const board = useWorkspaceStore(s => s.boards[card.targetBoardId]);
+  const counts = useWorkspaceStore(s => formatCountLabel(getBoardCounts(card.targetBoardId, s.cards)));
+  const selected = useWorkspaceStore(s => s.selectedCardIds.includes(card.id));
+  const [editing, setEditing] = useState(false);
+  const nested = card.columnId !== null;
+  if (!board) return null;
+  const enter = () => useWorkspaceStore.getState().navigateToBoard(card.targetBoardId);
+
+  return <article data-card-id={card.id} data-card-type="board" data-board-target-id={card.targetBoardId}
+    tabIndex={0} aria-label={boardDisplayTitle(board)} onPointerDown={onDragStart}
+    onDoubleClick={event => {
+      const target = event.target instanceof Element
+        ? event.target
+        : event.target instanceof Node ? event.target.parentElement : null;
+      if (target?.closest('input, textarea, [contenteditable="true"], [role="dialog"], [data-board-action]')) return;
+      event.stopPropagation();
+      enter();
+    }}
+    onKeyDown={e => { if (e.key === 'Enter' && e.target === e.currentTarget) enter(); }}
+    className={'group/board flex touch-none select-none items-center gap-3 rounded-[var(--radius-card)] border border-[var(--border-card)] bg-[var(--bg-card)] p-3 shadow-[var(--shadow-card)] hover:shadow-[var(--shadow-card-hover)] focus-within:z-50 ' +
+      (nested ? 'relative w-full' : 'absolute min-h-28 flex-col justify-center text-center')}
+    style={{ left: nested ? undefined : card.x, top: nested ? undefined : card.y,
+      width: nested ? undefined : card.width, zIndex: nested ? undefined : card.zIndex,
+      outline: selected ? '2px solid var(--accent-primary)' : undefined }}>
+    <BoardIconPicker board={board} />
+    <div className="min-w-0 max-w-full">
+      {editing ? <input autoFocus aria-label="看板标题" defaultValue={boardDisplayTitle(board)}
+        className="w-full rounded-sm bg-[var(--bg-column-slot)] text-[15px] font-semibold"
+        onFocus={e => e.target.select()}
+        onBlur={e => {
+          const title = e.target.value.trim();
+          const next = board.id === 'home' && board.title === 'Home' && title === '首页' ? board.title : title;
+          if (next && next !== board.title) useWorkspaceStore.getState().updateBoard(board.id, { title: next });
+          setEditing(false);
+        }}
+        onKeyDown={e => {
+          if (e.nativeEvent.isComposing) return;
+          if (e.key === 'Enter') e.currentTarget.blur();
+          if (e.key === 'Escape') { e.currentTarget.value = board.title; e.currentTarget.blur(); }
+        }} /> : <div className="truncate text-[15px] leading-[1.4] font-semibold">{boardDisplayTitle(board)}</div>}
+      <div className="tabular-nums text-xs text-[var(--text-muted)]">{counts}</div>
+    </div>
+    {!editing && <div data-board-action="true"
+      className={'absolute top-1 right-1 flex items-center gap-0.5 rounded-[var(--radius-control)] bg-[var(--bg-card)]/90 ' +
+        (selected ? 'opacity-100' : 'opacity-0 group-hover/board:opacity-100 focus-within:opacity-100')}>
+      <button type="button" aria-label="连接箭头" title="连接箭头"
+        onClick={e => { e.stopPropagation(); useWorkspaceStore.getState().startConnecting(card.id); }}
+        className="grid size-6 cursor-pointer place-items-center rounded-[var(--radius-control)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)]">
+        <CornerRightUp size={13} aria-hidden="true" />
+      </button>
+      <button type="button" aria-label="重命名看板" title="重命名看板" onClick={() => setEditing(true)}
+        className="grid size-6 cursor-pointer place-items-center rounded-[var(--radius-control)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)]">
+        <Pencil size={13} aria-hidden="true" />
+      </button>
+    </div>}
+  </article>;
+}

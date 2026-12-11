@@ -1,0 +1,178 @@
+import { useCallback, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { X } from 'lucide-react';
+import { DotGridCanvas } from '../canvas';
+import { AlignmentBar } from '../canvas/AlignmentBar';
+import { CanvasDrawOverlay } from '../canvas/CanvasDrawOverlay';
+import { ContextMenu, type ContextMenuRequest } from '../canvas/ContextMenu';
+import { Minimap } from '../canvas/Minimap';
+import { LeftToolRail, TopBar } from '../chrome';
+import { ColorCard, DocumentCard, HeadingCard, ImageCard, LinkCard, MediaCard, NoteCard, SketchCard, TableCard, TodoCard } from '../cards';
+import { BoardCard, ColumnCard } from '../containers';
+import { LinesLayer } from '../lines';
+import { UnsortedDrawer } from './UnsortedDrawer';
+import { WelcomeBanner, welcomeBelongsOnHome } from './WelcomeBanner';
+import { useCardDrag } from '../../hooks/useCardDrag';
+import { canvasActions, canvasPoint, type CanvasRef } from '../../hooks/useCanvasViewport';
+import { FitToContentContext } from '../../hooks/useKeyboardShortcuts';
+import { computeContentBounds, type CardRect } from '../../lib/layout';
+import { useWorkspaceStore } from '../../store/useWorkspaceStore';
+import type { Card } from '../../types/workspace';
+
+export const control = 'inline-flex items-center justify-center gap-2 rounded-(--radius-control) border border-(--border-chrome) px-3 py-1.5 text-sm hover:bg-(--bg-hover) focus-visible:outline-(--accent-primary) disabled:opacity-50';
+
+export function WorkspaceDialog({ title, drawer, busy, children, onClose }: {
+  title: string; drawer?: boolean; busy?: boolean; children: ReactNode; onClose: () => void;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useLayoutEffect(() => {
+    const dialog = ref.current!;
+    dialog.showModal();
+    dialog.querySelector<HTMLElement>('[data-dialog-focus]')?.focus();
+    return () => dialog.close();
+  }, []);
+  const placement = drawer
+    ? 'inset-y-0 right-0 left-auto m-0 h-dvh max-h-dvh w-96 motion-safe:transition-transform motion-safe:duration-150 starting:translate-x-full'
+    : 'inset-0 m-auto max-h-[80dvh] w-[30rem] rounded-(--radius-control)';
+  return <dialog ref={ref} aria-label={title}
+    className={placement + ' fixed max-w-[96vw] flex-col overflow-hidden border border-(--border-chrome) bg-(--bg-card) text-(--text-primary) shadow-(--shadow-popover) open:flex backdrop:bg-(--text-primary)/20'}
+    onCancel={e => { e.preventDefault(); if (!busy) onClose(); }}
+    onClick={e => {
+      if (busy || e.target !== e.currentTarget) return;
+      const box = e.currentTarget.getBoundingClientRect();
+      if (e.clientX < box.left || e.clientX >= box.right || e.clientY < box.top || e.clientY >= box.bottom) onClose();
+    }}
+    onKeyDown={e => e.stopPropagation()} onPaste={e => e.stopPropagation()}>
+    <header className="flex shrink-0 items-center justify-between border-b border-(--border-chrome) px-5 py-3">
+      <h2 className="text-[15px] font-semibold">{title}</h2>
+      <button type="button" aria-label="关闭" disabled={busy} onClick={onClose}
+        className="grid size-8 place-items-center rounded-(--radius-control) text-(--text-secondary) hover:bg-(--bg-hover)"><X size={16} /></button>
+    </header>
+    <div className="min-h-0 overflow-y-auto p-5">{children}</div>
+  </dialog>;
+}
+
+function useBoardHistory() {
+  useLayoutEffect(() => {
+    const hashFor = (id: string) => '#board/' + encodeURIComponent(id);
+    function followHash() {
+      const state = useWorkspaceStore.getState();
+      let id = 'home';
+      if (location.hash.startsWith('#board/')) {
+        try {
+          const value = decodeURIComponent(location.hash.slice(7));
+          if (Object.hasOwn(state.boards, value)) id = value;
+        } catch { /* Invalid bookmarks open Home. */ }
+      }
+      if (location.hash !== hashFor(id)) history.replaceState(history.state, '', hashFor(id));
+      if (state.activeBoardId !== id) state.navigateToBoard(id);
+    }
+    followHash();
+    window.addEventListener('hashchange', followHash);
+    const unsubscribe = useWorkspaceStore.subscribe((state, previous) => {
+      if (state.activeBoardId === previous.activeBoardId) return;
+      const hash = hashFor(state.activeBoardId);
+      if (location.hash !== hash) history.pushState(null, '', hash);
+    });
+    return () => { unsubscribe(); window.removeEventListener('hashchange', followHash); };
+  }, []);
+}
+
+export function WorkspaceCanvas({ canvasRef, onOpenSearch, onOpenBackup, onOpenUnsorted, onOpenTrash, unsortedOpen, unsortedSelectedId, onCloseUnsorted }: {
+  canvasRef: CanvasRef;
+  onOpenSearch: () => void;
+  onOpenBackup: () => void;
+  onOpenUnsorted: () => void;
+  onOpenTrash: () => void;
+  unsortedOpen?: boolean;
+  unsortedSelectedId?: string;
+  onCloseUnsorted?: () => void;
+}) {
+  useBoardHistory();
+  const [menu, setMenu] = useState<ContextMenuRequest | null>(null);
+  const closeMenu = useCallback(() => setMenu(null), []);
+  const active = useWorkspaceStore(s => s.activeBoardId);
+  // Draw mode is tied to the board it was opened on, so switching boards resets it to false.
+  const [drawBoardId, setDrawBoardId] = useState<string | null>(null);
+  if (drawBoardId !== null && drawBoardId !== active) setDrawBoardId(null);
+  const drawMode = drawBoardId !== null && drawBoardId === active;
+  const exitDraw = useCallback(() => setDrawBoardId(null), []);
+  const toggleDraw = useCallback(() => setDrawBoardId(current => current === active ? null : active), [active]);
+  const cards = useWorkspaceStore(s => s.cards);
+  const freeCards = useMemo(() => Object.values(cards).filter(card => card.boardId === active && card.columnId === null), [cards, active]);
+  const measure = useCallback((candidates: Card[]) => {
+    const root = canvasRef.current;
+    if (!root) return [];
+    const state = useWorkspaceStore.getState();
+    const zoom = state.boards[state.activeBoardId].viewport.zoom;
+    const wanted = new Map(candidates.map(card => [card.id, card]));
+    const rects: CardRect[] = [];
+    for (const el of root.querySelectorAll<HTMLElement>('[data-canvas-world] > [data-card-id]')) {
+      const card = wanted.get(el.dataset.cardId!);
+      if (!card) continue;
+      const box = el.getBoundingClientRect();
+      rects.push({ id: card.id, x: card.x, y: card.y, width: box.width / zoom, height: box.height / zoom });
+    }
+    return rects;
+  }, [canvasRef]);
+  const fitToContent = useCallback(() => {
+    const bounds = computeContentBounds(measure(freeCards));
+    canvasActions(canvasRef).fitToContent(bounds ? {
+      x: bounds.minX, y: bounds.minY, width: bounds.maxX - bounds.minX, height: bounds.maxY - bounds.minY,
+    } : undefined);
+  }, [canvasRef, freeCards, measure]);
+  const { dragState, onDragStart } = useCardDrag();
+  function openContextMenu(event: MouseEvent<HTMLDivElement>) {
+    const root = canvasRef.current;
+    const target = event.target;
+    if (!root || !(target instanceof Element) || !root.contains(target)) return;
+    if (target.closest('input, textarea, [contenteditable="true"], [data-canvas-overlay]')) return;
+    event.preventDefault();
+    const cardId = target.closest<HTMLElement>('[data-card-id]')?.dataset.cardId ?? null;
+    if (cardId) {
+      const state = useWorkspaceStore.getState();
+      if (state.cards[cardId] && !state.selectedCardIds.includes(cardId)) state.selectCards([cardId]);
+    }
+    setMenu({ x: event.clientX, y: event.clientY, world: canvasPoint(root, event.clientX, event.clientY), cardId });
+  }
+  function renderCard(card: Card): ReactNode {
+    const frame = { onDragStart, dragging: dragState.draggingIds.includes(card.id) };
+    switch (card.type) {
+      case 'column': return <ColumnCard key={card.id} column={card} renderChildCard={renderCard} onDragStart={onDragStart}
+        draggingCardId={dragState.draggingIds[0]} activeInsertIndex={dragState.activeColumnDrop?.columnId === card.id ? dragState.activeColumnDrop.insertIndex : null} />;
+      case 'board': return <BoardCard key={card.id} card={card} onDragStart={onDragStart} />;
+      case 'note': return <NoteCard key={card.id} card={card} {...frame} />;
+      case 'link': return <LinkCard key={card.id} card={card} {...frame} />;
+      case 'todo': return <TodoCard key={card.id} card={card} {...frame} />;
+      case 'image': return <ImageCard key={card.id} card={card} {...frame} />;
+      case 'table': return <TableCard key={card.id} card={card} {...frame} />;
+      case 'document': return <DocumentCard key={card.id} card={card} {...frame} />;
+      case 'heading': return <HeadingCard key={card.id} card={card} {...frame} />;
+      case 'color': return <ColorCard key={card.id} card={card} {...frame} />;
+      case 'media': return <MediaCard key={card.id} card={card} {...frame} />;
+      case 'sketch': return <SketchCard key={card.id} card={card} {...frame} />;
+    }
+  }
+  return <main className="flex h-dvh min-w-0 flex-col overflow-hidden">
+    <TopBar canvasRef={canvasRef} onOpenSearch={onOpenSearch} onOpenBackup={onOpenBackup} />
+    <div className={'flex min-h-0 flex-1 ' + (dragState.overTrash ? '[&_[data-trash-zone]]:bg-(--bg-hover) [&_[data-trash-zone]]:text-(--accent-danger)' : '')}
+      onContextMenu={openContextMenu}>
+      <LeftToolRail canvasRef={canvasRef} onOpenTrash={onOpenTrash} drawMode={drawMode} onToggleDraw={toggleDraw} />
+      <FitToContentContext.Provider value={fitToContent}>
+        <DotGridCanvas canvasRef={canvasRef} onOpenSearch={onOpenSearch} onOpenUnsorted={onOpenUnsorted}
+          overlay={<>
+            <AlignmentBar freeCards={freeCards} measure={measure} />
+            <Minimap canvasRef={canvasRef} freeCards={freeCards} measure={measure} />
+            {welcomeBelongsOnHome(active, freeCards.length) && <WelcomeBanner onOpenBackup={onOpenBackup} />}
+            {drawMode && <CanvasDrawOverlay key={active} canvasRef={canvasRef} onExit={exitDraw} />}
+          </>}>
+          {freeCards.map(renderCard)}
+          <LinesLayer />
+        </DotGridCanvas>
+      </FitToContentContext.Provider>
+      {unsortedOpen && onCloseUnsorted && (
+        <UnsortedDrawer canvasRef={canvasRef} selectedId={unsortedSelectedId} renderCard={renderCard} onClose={onCloseUnsorted} />
+      )}
+    </div>
+    {menu && <ContextMenu request={menu} onClose={closeMenu} onFitToContent={fitToContent} />}
+  </main>;
+}
