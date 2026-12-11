@@ -10,6 +10,8 @@
   3. **Strict Directory Ownership**: Each Worker edits **only** the directories authorized in its active Work Order (`docs/work-orders/<ID>.md`).
   4. **Design System Compliance**: Follow `docs/DESIGN_SYSTEM.md` strictly (use CSS variables/tokens, zero `transition: all`, honor `prefers-reduced-motion`, clean Milanote-inspired dot-grid studio aesthetic).
   5. **Closed-Loop Verification**: Every Worker must run all required verification commands and conclude with the copy-pasteable `发给大统领的验收指令` block.
+  6. **Controlled Release & Git Push Cadence**: **Never** automatically run `git push` after every local fix or accepted work order. Commit verified changes to local `main` only, and **explicitly ask the user when to push to GitHub (`origin/main`)**. Only push after user confirmation (and bump `public/sw.js` cache version when cutting a user-facing release so installed PWAs trigger the update banner).
+  7. **Public Repo Privacy**: Never write absolute local filesystem paths (e.g., `/Users/<name>/...`) or personal real names/emails into tracked files or commits. Use `<repo-root>` in docs and keep git author set to `GitHubPaul528`.
 
 ## 2. Role Protocol (Symmetric)
 - **Lead (Architect / Dispatcher / Reviewer)**:
@@ -33,6 +35,7 @@
 | `docs/ACCEPTANCE_CHECKLIST.md` | Hard pass/fail engineering and per-track acceptance gates | All agents |
 | `docs/BACKLOG_AND_DATA_GAPS.md` | Living ledger of non-blocking gaps & Feature Idea Pool (`IDEA-XX`) | Lead (updated per review) |
 | `docs/work-orders/INDEX.md` | Active & archived work order status ledger | Lead & Workers |
+| `docs/DISTRIBUTION_AND_SHARING.md` | Mac/Windows local distribution, PWA auto-update & local-folder sync plan | Lead & Workers |
 
 ## 4. Directory Ownership
 ```text
