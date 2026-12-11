@@ -19,6 +19,13 @@ describe('workspace shortcuts', () => {
       expect(workspaceShortcut({ ...keyboard, key, ctrlKey: key.length === 1 && key !== ' ', target })).toBeUndefined();
     }
     expect(workspaceShortcut({ ...keyboard, key: 'Escape', target })).toBe('clear');
+    expect(workspaceShortcut({ ...keyboard, key: 'd', metaKey: true, ctrlKey: false, target })).toBeUndefined();
+    const cardTarget = Object.assign(new EventTarget(), {
+      closest: (selectors: string) => selectors === '[data-card-id]' || selectors.split(', ').includes(selector)
+        ? { getAttribute: () => 'true' } : null,
+    });
+    expect(workspaceShortcut({ ...keyboard, key: 'd', metaKey: true, ctrlKey: false, target: cardTarget })).toBe('duplicate');
+    expect(workspaceShortcut({ ...keyboard, key: 'd', ctrlKey: true, target: cardTarget })).toBe('duplicate');
   });
   it('preserves IME composition and maps platform shortcuts', () => {
     expect(workspaceShortcut(keyboard)).toBe('undo');

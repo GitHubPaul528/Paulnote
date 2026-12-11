@@ -78,6 +78,9 @@ it('explains desktop install and local backup inside the shortcuts help', () => 
   const html = renderToStaticMarkup(createElement(ShortcutsModal, { onClose: () => undefined }));
   expect(html).toContain('安装到桌面与本地数据说明');
   expect(html).toContain('快捷键');
+  expect(html).toContain('⌘D / Ctrl+D');
+  expect(html).toContain('⌘K / Ctrl+K');
+  expect(html).toContain('⌘A / Ctrl+A');
   for (const line of DESKTOP_INSTALL_LINES) expect(html).toContain(line);
   expect(html).toContain(LOCAL_DATA_NOTE);
   expect(html).not.toContain('localStorage');

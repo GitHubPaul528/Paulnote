@@ -102,7 +102,7 @@ export function CardFrame({ card, children, actions, onDragStart, dragging = fal
     <div className={((selected || styleOpen) ? 'opacity-100 pointer-events-auto ' : revealTools + ' ') + 'absolute right-0 bottom-full z-10 flex items-center rounded-sm bg-[var(--bg-card)] shadow-[var(--shadow-popover)]'}>
       {actions}
       <CardStylePopover card={card} onOpenChange={setStyleOpen} />
-      <button type="button" className={toolButton} aria-label="复制副本" title="复制副本 (⌘D)"
+      <button type="button" className={toolButton} aria-label="复制副本" title="复制副本 (⌘D / Ctrl+D)"
         onClick={() => useWorkspaceStore.getState().duplicateCards([card.id])}><Copy size={14} /></button>
       <button type="button" className={toolButton} aria-label="连接箭头" title="连接箭头"
         onClick={() => useWorkspaceStore.getState().startConnecting(card.id)}><CornerRightUp size={14} /></button>

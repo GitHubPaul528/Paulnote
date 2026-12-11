@@ -133,9 +133,9 @@ export function ContextMenu({ request, onClose, onFitToContent }: {
 
   const copyable = contentIds(targetIds(), cards);
   const items = card ? <>
-    <Item label="创建副本" shortcut="⌘D" disabled={!copyable.length}
+    <Item label="创建副本" shortcut="⌘D / Ctrl+D" disabled={!copyable.length}
       onSelect={() => choose(() => useWorkspaceStore.getState().duplicateCards(targetIds()))} />
-    <Item label="复制卡片" shortcut="⌘C" disabled={!copyable.length} onSelect={() => choose(() => {
+    <Item label="复制卡片" shortcut="⌘C / Ctrl+C" disabled={!copyable.length} onSelect={() => choose(() => {
       const state = useWorkspaceStore.getState();
       copyCardsToClipboard(targetIds().map(id => state.cards[id]).filter((item): item is Card => Boolean(item)));
     })} />

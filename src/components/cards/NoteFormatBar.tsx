@@ -13,7 +13,7 @@ export function NoteFormatBar({ apply }: { apply: (format: Format) => void }) {
   return <div role="toolbar" aria-label="笔记格式"
     onMouseDown={event => event.preventDefault()}
     className="absolute top-full left-0 z-20 flex items-center rounded-[var(--radius-control)] bg-[var(--bg-chrome)] p-1 shadow-[var(--shadow-popover)]">
-    <button type="button" className={toolButton} title="加粗 (⌘B)" aria-label="加粗" onClick={() => apply({ kind: 'bold' })}><Bold size={14} /></button>
+    <button type="button" className={toolButton} title="加粗 (⌘B / Ctrl+B)" aria-label="加粗" onClick={() => apply({ kind: 'bold' })}><Bold size={14} /></button>
     {(Object.keys(textColors) as TextColor[]).map(value => <button type="button" key={value} className={toolButton}
       aria-label={'文字颜色：' + colorLabels[value]} title={'文字颜色：' + colorLabels[value]}
       onClick={() => apply({ kind: 'color', value })}><span style={{ color: 'var(' + textColors[value] + ')' }} className="font-semibold">A</span></button>)}

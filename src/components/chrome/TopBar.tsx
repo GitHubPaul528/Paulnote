@@ -114,9 +114,9 @@ export function TopBar({ canvasRef, onOpenSearch, onOpenBackup }: {
       <SaveStatus />
       <button type="button" aria-label="撤销" title="撤销" disabled={!canUndo} onClick={s.undo} className={action}><Undo2 size={16} /></button>
       <button type="button" aria-label="重做" title="重做" disabled={!canRedo} onClick={s.redo} className={action}><Redo2 size={16} /></button>
-      <button type="button" aria-label="搜索" title="搜索 (⌘K)" onClick={onOpenSearch} className={action + ' gap-1.5'}>
+      <button type="button" aria-label="搜索" title="搜索 (⌘K / Ctrl+K)" onClick={onOpenSearch} className={action + ' gap-1.5'}>
         <Search size={15} aria-hidden="true" />
-        <kbd className="hidden items-center rounded border border-(--border-chrome) bg-(--bg-column-slot) px-1 py-0.5 font-sans text-[11px] leading-none text-(--text-muted) sm:inline-flex">⌘K</kbd>
+        <kbd className="hidden items-center rounded border border-(--border-chrome) bg-(--bg-column-slot) px-1 py-0.5 font-sans text-[11px] leading-none text-(--text-muted) sm:inline-flex">⌘K / Ctrl+K</kbd>
       </button>
       <button type="button" aria-label="备份" title="备份" onClick={onOpenBackup} className={action}><Archive size={16} /></button>
       <BoardExport key={active} boardId={active} />

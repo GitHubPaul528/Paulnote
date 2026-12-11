@@ -22,13 +22,17 @@ export function workspaceShortcut(event: ShortcutEvent) {
   if (event.isComposing || event.altKey) return;
   const key = event.key.toLowerCase();
   if (key === 'escape') return 'clear';
+  const insideCard = Boolean(event.target && 'closest' in event.target && typeof event.target.closest === 'function'
+    && event.target.closest('[data-card-id]'));
+  if ((event.metaKey || event.ctrlKey) && !event.shiftKey && key === 'd' && (!isTypingTarget(event.target) || insideCard)) {
+    return 'duplicate';
+  }
   if (isTypingTarget(event.target)) return;
   if (event.metaKey || event.ctrlKey) {
     if (key === 'z') return event.shiftKey ? 'redo' : 'undo';
     if (key === 'y' && event.ctrlKey) return 'redo';
     if (key === 'k') return 'search';
     if (key === 'a' && !event.shiftKey) return 'selectAll';
-    if (key === 'd' && !event.shiftKey) return 'duplicate';
     if (key === 'c' && !event.shiftKey) return selectedText() ? undefined : 'copy';
     if (key === 'v' && !event.shiftKey && getCopiedCards().length > 0) return 'paste';
     return;
@@ -52,7 +56,7 @@ export function useKeyboardShortcuts(onOpenSearch: () => void) {
       if (event.defaultPrevented) return;
       const action = workspaceShortcut(event);
       if (!action || (action === 'fit' && !onFitToContent) || action === 'paste') return;
-      if (action === 'selectAll' && document.querySelector('dialog[open]')) return;
+      if ((action === 'selectAll' || action === 'duplicate') && document.querySelector('dialog[open]')) return;
       if (action === 'pan' && event.target instanceof Element &&
           event.target.closest('button, a[href], [role="button"]')) return;
       event.preventDefault();
@@ -71,7 +75,21 @@ export function useKeyboardShortcuts(onOpenSearch: () => void) {
           state.selectCards(ids);
           break;
         }
-        case 'duplicate': if (!event.repeat) state.duplicateCards(state.selectedCardIds); break;
+        case 'duplicate': {
+          if (event.repeat) break;
+          const focusedCardId = event.target instanceof Element
+            ? event.target.closest<HTMLElement>('[data-card-id]')?.dataset.cardId : undefined;
+          const ids = isTypingTarget(event.target) && focusedCardId && !state.selectedCardIds.includes(focusedCardId)
+            ? [focusedCardId]
+            : state.selectedCardIds.length
+              ? state.selectedCardIds
+              : focusedCardId ? [focusedCardId] : [];
+          if (ids.length) {
+            if (isTypingTarget(event.target) && event.target instanceof HTMLElement) event.target.blur();
+            state.duplicateCards(ids);
+          }
+          break;
+        }
         case 'copy': {
           if (event.repeat) break;
           const selected = state.selectedCardIds.map(id => state.cards[id]).filter((card): card is Card => Boolean(card));

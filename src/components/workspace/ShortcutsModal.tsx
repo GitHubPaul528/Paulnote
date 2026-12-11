@@ -7,26 +7,29 @@ const groups = [
     items: [
       { keys: '左键拖拽空白', label: '框选多张卡片（Shift 加选）' },
       { keys: 'Space + 左键', label: '按住拖动画布' },
-      { keys: '⌘ 滚轮', label: '以指针为中心缩放' },
-      { keys: 'Shift 1', label: '适配当前画布' },
+      { keys: '⌘ / Ctrl + 滚轮', label: '以指针为中心缩放' },
+      { keys: 'Shift + 1', label: '适配当前画布' },
     ],
   },
   {
     title: '卡片与编辑',
     items: [
       { keys: '双击空白', label: '新建笔记' },
-      { keys: '⌘Z / ⌘⇧Z', label: '撤销与重做' },
-      { keys: '⌘D', label: '复制副本' },
+      { keys: '⌘Z / Ctrl+Z', label: '撤销' },
+      { keys: '⌘⇧Z / Ctrl+Shift+Z', label: '重做' },
+      { keys: '⌘D / Ctrl+D', label: '复制副本（普通卡片）' },
+      { keys: '⌘A / Ctrl+A', label: '全选当前看板卡片' },
       { keys: '双击图片', label: '全屏看图' },
       { keys: '选中连线', label: '拖动三个控制点' },
-      { keys: 'Delete', label: '删除所选卡片或连线' },
+      { keys: 'Delete / Backspace', label: '删除所选卡片或连线' },
     ],
   },
   {
     title: '效率操作',
     items: [
-      { keys: '⌘K', label: '全局搜索' },
-      { keys: '⌘C / ⌘V', label: '跨板复制与粘贴' },
+      { keys: '⌘K / Ctrl+K', label: '全局搜索' },
+      { keys: '⌘C / Ctrl+C', label: '跨板复制卡片' },
+      { keys: '⌘V / Ctrl+V', label: '跨板粘贴卡片' },
     ],
   },
 ] as const;
