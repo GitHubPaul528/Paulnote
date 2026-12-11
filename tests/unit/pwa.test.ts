@@ -43,7 +43,7 @@ it('ships a scope-relative manifest for root and subpath installs', () => {
 });
 
 it('caches from the service worker scope and skips waiting only on request', () => {
-  expect(sw).toContain("const CACHE = 'paulnote-static-v6'");
+  expect(sw).toContain("const CACHE = 'paulnote-static-v7'");
   expect(sw).not.toContain('paulnote-static-v1');
   expect(sw).toContain('self.registration.scope');
   expect(sw).toContain('paulnote-static-');
