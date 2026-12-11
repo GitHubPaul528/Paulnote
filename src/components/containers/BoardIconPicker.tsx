@@ -59,14 +59,19 @@ function AssetGlyph({ assetId }: { assetId: string }) {
   return null;
 }
 
-function Glyph({ resolved }: { resolved: ResolvedBoardIcon }) {
+function Glyph({ resolved, size }: { resolved: ResolvedBoardIcon; size: 'md' | 'lg' }) {
   if (resolved.kind === 'lucide') {
     const Icon = resolved.Icon;
-    return <Icon size={21} aria-hidden="true" />;
+    return <Icon size={size === 'lg' ? 30 : 22} aria-hidden="true" />;
   }
-  if (resolved.kind === 'emoji') return <span className="text-[18px] leading-none">{resolved.value}</span>;
+  if (resolved.kind === 'emoji') {
+    return <span className={(size === 'lg' ? 'text-[28px]' : 'text-[20px]') + ' leading-none'}>{resolved.value}</span>;
+  }
   if (resolved.kind === 'text') {
-    return <span className={'font-semibold leading-none ' + (resolved.value.length > 1 ? 'text-[11px]' : 'text-[15px]')}>{resolved.value}</span>;
+    const cls = size === 'lg'
+      ? (resolved.value.length > 1 ? 'text-[15px]' : 'text-[22px]')
+      : (resolved.value.length > 1 ? 'text-xs' : 'text-[16px]');
+    return <span className={'font-semibold leading-none ' + cls}>{resolved.value}</span>;
   }
   return <AssetGlyph assetId={resolved.assetId} />;
 }
@@ -84,7 +89,7 @@ function matchesQuery(parts: readonly string[], query: string) {
   return parts.join('\n').toLowerCase().includes(query);
 }
 
-export function BoardIconPicker({ board }: { board: Board }) {
+export function BoardIconPicker({ board, size = 'md' }: { board: Board; size?: 'md' | 'lg' }) {
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<TabId>('featured');
   const [library, setLibrary] = useState<LibraryFilter>('all');
@@ -385,9 +390,12 @@ export function BoardIconPicker({ board }: { board: Board }) {
       aria-controls={open ? panelId : undefined}
       onClick={() => setOpen(value => !value)}
       onDoubleClick={event => { event.preventDefault(); setOpen(false); }}
-      className="relative grid size-9 place-items-center overflow-hidden rounded-[var(--radius-board-icon)] text-[var(--bg-card)]"
+      className={'relative grid place-items-center overflow-hidden text-[var(--bg-card)] motion-safe:transition-shadow motion-safe:duration-150 ' +
+        (size === 'lg'
+          ? 'size-16 rounded-[14px] shadow-[var(--shadow-card)] group-hover/board:shadow-[var(--shadow-card-hover)]'
+          : 'size-11 rounded-[10px]')}
       style={{ backgroundColor: resolveBoardColorStyle(shownColor) }}>
-      <Glyph resolved={resolved} />
+      <Glyph resolved={resolved} size={size} />
     </button>
     {open && typeof document !== 'undefined' && createPortal(dialog, document.body)}
   </div>;

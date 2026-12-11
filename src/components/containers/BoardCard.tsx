@@ -25,15 +25,17 @@ export function BoardCard({ card, onDragStart }: { card: BoardCardEntity; onDrag
       enter();
     }}
     onKeyDown={e => { if (e.key === 'Enter' && e.target === e.currentTarget) enter(); }}
-    className={'group/board flex touch-none select-none items-center gap-3 rounded-[var(--radius-card)] border border-[var(--border-card)] bg-[var(--bg-card)] p-3 shadow-[var(--shadow-card)] hover:shadow-[var(--shadow-card-hover)] focus-within:z-50 ' +
-      (nested ? 'relative w-full' : 'absolute min-h-28 flex-col justify-center text-center')}
+    className={'group/board flex touch-none select-none items-center rounded-[var(--radius-card)] focus-within:z-50 motion-safe:transition-[background-color,border-color,box-shadow] motion-safe:duration-150 ' +
+      (nested
+        ? 'relative w-full gap-3 border border-transparent bg-[var(--bg-column-slot)] p-2.5 text-left hover:border-[var(--border-card)] hover:bg-[var(--bg-card)] hover:shadow-[var(--shadow-card)]'
+        : 'absolute w-[144px] flex-col justify-center gap-1.5 px-2 pt-2.5 pb-2 text-center hover:bg-[var(--bg-hover)]/60')}
     style={{ left: nested ? undefined : card.x, top: nested ? undefined : card.y,
-      width: nested ? undefined : card.width, zIndex: nested ? undefined : card.zIndex,
+      zIndex: nested ? undefined : card.zIndex,
       outline: selected ? '2px solid var(--accent-primary)' : undefined }}>
-    <BoardIconPicker board={board} />
+    <BoardIconPicker board={board} size={nested ? 'md' : 'lg'} />
     <div className="min-w-0 max-w-full">
       {editing ? <input autoFocus aria-label="看板标题" defaultValue={boardDisplayTitle(board)}
-        className="w-full rounded-sm bg-[var(--bg-column-slot)] text-[15px] font-semibold"
+        className={'w-full rounded-sm bg-[var(--bg-card)] px-1 text-[14px] font-semibold outline-1 outline-[var(--accent-primary)] ' + (nested ? '' : 'text-center')}
         onFocus={e => e.target.select()}
         onBlur={e => {
           const title = e.target.value.trim();
@@ -45,11 +47,13 @@ export function BoardCard({ card, onDragStart }: { card: BoardCardEntity; onDrag
           if (e.nativeEvent.isComposing) return;
           if (e.key === 'Enter') e.currentTarget.blur();
           if (e.key === 'Escape') { e.currentTarget.value = board.title; e.currentTarget.blur(); }
-        }} /> : <div className="truncate text-[15px] leading-[1.4] font-semibold">{boardDisplayTitle(board)}</div>}
-      <div className="tabular-nums text-xs text-[var(--text-muted)]">{counts}</div>
+        }} /> : <div className={nested
+          ? 'truncate text-[14px] leading-[1.35] font-semibold text-[var(--text-primary)]'
+          : 'break-words text-[13.5px] leading-[1.35] font-semibold text-[var(--text-primary)]'}>{boardDisplayTitle(board)}</div>}
+      <div className="mt-0.5 tabular-nums text-[11.5px] leading-[1.3] text-[var(--text-muted)]">{counts}</div>
     </div>
     {!editing && <div data-board-action="true"
-      className={'absolute top-1 right-1 flex items-center gap-0.5 rounded-[var(--radius-control)] bg-[var(--bg-card)]/90 ' +
+      className={'absolute top-1 right-1 flex items-center gap-0.5 rounded-[var(--radius-control)] bg-[var(--bg-card)]/95 shadow-[var(--shadow-card)] ' +
         (selected ? 'opacity-100' : 'opacity-0 group-hover/board:opacity-100 focus-within:opacity-100')}>
       <button type="button" aria-label="连接箭头" title="连接箭头"
         onClick={e => { e.stopPropagation(); useWorkspaceStore.getState().startConnecting(card.id); }}
