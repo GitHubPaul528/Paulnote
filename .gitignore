@@ -23,3 +23,8 @@ test-results/
 npm-debug.log*
 pnpm-debug.log*
 yarn-debug.log*
+
+# Internal local-only agent workflow & work orders (kept locally, not published)
+AGENTS.md
+docs/*.md
+docs/work-orders/
