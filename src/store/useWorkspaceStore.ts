@@ -159,7 +159,15 @@ function defaults(type: CardType) {
     case 'note': return { html: '' };
     case 'link': return { url: '', hostname: '', faviconUrl: null, title: '' };
     case 'todo': return { title: '', items: [] };
-    case 'table': return { headers: [''], rows: [[{ text: '' }]] };
+    case 'table': return {
+      width: 324,
+      headers: ['', '', ''],
+      rows: [
+        [{ text: '' }, { text: '' }, { text: '' }],
+        [{ text: '' }, { text: '' }, { text: '' }],
+        [{ text: '' }, { text: '' }, { text: '' }],
+      ],
+    };
     case 'board': return { targetBoardId: crypto.randomUUID() };
     case 'column': return { title: 'Column', collapsed: false };
     case 'image': return { caption: '', naturalWidth: 0, naturalHeight: 0 };
@@ -348,7 +356,7 @@ export function createWorkspaceStore(seedFactory: () => WorkspaceSnapshot = crea
         const now = Date.now();
         const initial = defaults(type);
         const highest = Object.values(state.cards).reduce((z, other) => other.boardId === boardId ? Math.max(z, other.zIndex) : z, 0);
-        const card = normalizeCard(backup.cardSchema.parse({ ...initial, width: 240, zIndex: highest + 1,
+        const card = normalizeCard(backup.cardSchema.parse({ width: 240, ...initial, zIndex: highest + 1,
           ...data, type, id, boardId, columnId, order: 0, x: opts.x ?? data?.x ?? 0, y: opts.y ?? data?.y ?? 0,
           ...(type === 'board' ? initial : {}), createdAt: now, updatedAt: now }));
         const boards = card.type === 'board' ? { ...state.boards,
