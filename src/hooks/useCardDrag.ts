@@ -57,7 +57,7 @@ export function useCardDrag() {
   function onDragStart(event: ReactPointerEvent<HTMLElement>, cardId?: CardId) {
     if (event.defaultPrevented || !event.isPrimary || event.button !== 0 || cancel.current) return;
     const target = event.target;
-    if (!(target instanceof Element) || target.closest(controls)) return;
+    if (!(target instanceof Element) || (target.closest(controls) && !target.closest('[data-drag-handle="true"]'))) return;
     const element = target.closest<HTMLElement>('[data-card-id]');
     const canvas = element?.closest<HTMLElement>('[data-canvas-root="true"]');
     if (!element || !canvas || (cardId && element.dataset.cardId !== cardId)) return;
@@ -177,7 +177,13 @@ export function useCardDrag() {
       const client = { x: e.clientX, y: e.clientY };
       if (!valid() || (!started && !moved(client))) return finish();
       const { ghostPos, activeColumnDrop, overTrash, overUnsorted } = preview(client, e.altKey);
+      const wasDragging = started;
       finish();
+      if (wasDragging) {
+        const suppressClick = (clickEvent: MouseEvent) => { clickEvent.preventDefault(); clickEvent.stopPropagation(); };
+        window.addEventListener('click', suppressClick, true);
+        setTimeout(() => window.removeEventListener('click', suppressClick, true), 0);
+      }
       const store = useWorkspaceStore.getState();
       if (overTrash) store.deleteCards(group);
       else if (overUnsorted) {

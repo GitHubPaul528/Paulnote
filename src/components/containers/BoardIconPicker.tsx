@@ -104,6 +104,8 @@ export function BoardIconPicker({ board, size = 'md' }: { board: Board; size?: '
   const [uploading, setUploading] = useState(false);
   const anchor = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
+  const downPos = useRef<{ x: number; y: number } | null>(null);
+  const dragged = useRef(false);
   const panel = useRef<HTMLDivElement>(null);
   const search = useRef<HTMLInputElement>(null);
   const colorInput = useRef<HTMLInputElement>(null);
@@ -386,9 +388,19 @@ export function BoardIconPicker({ board, size = 'md' }: { board: Board; size?: '
       if (next instanceof Node && (event.currentTarget.contains(next) || panel.current?.contains(next))) return;
       setOpen(false);
     }}>
-    <button ref={trigger} type="button" aria-label="更换图标与颜色" aria-haspopup="dialog" aria-expanded={open}
+    <button ref={trigger} type="button" data-drag-handle="true" aria-label="更换图标与颜色" aria-haspopup="dialog" aria-expanded={open}
       aria-controls={open ? panelId : undefined}
-      onClick={() => setOpen(value => !value)}
+      onPointerDown={event => { downPos.current = { x: event.clientX, y: event.clientY }; dragged.current = false; }}
+      onPointerMove={event => {
+        if (downPos.current && Math.hypot(event.clientX - downPos.current.x, event.clientY - downPos.current.y) >= 4) {
+          dragged.current = true;
+        }
+      }}
+      onClick={() => {
+        if (dragged.current) { dragged.current = false; downPos.current = null; return; }
+        downPos.current = null;
+        setOpen(value => !value);
+      }}
       onDoubleClick={event => { event.preventDefault(); setOpen(false); }}
       className={'relative grid place-items-center overflow-hidden text-[var(--bg-card)] motion-safe:transition-shadow motion-safe:duration-150 ' +
         (size === 'lg'
