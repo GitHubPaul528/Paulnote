@@ -33,7 +33,7 @@ export function BoardCard({ card, onDragStart }: { card: BoardCardEntity; onDrag
       zIndex: nested ? undefined : card.zIndex,
       outline: selected ? '2px solid var(--accent-primary)' : undefined }}>
     <BoardIconPicker board={board} size={nested ? 'md' : 'lg'} />
-    <div className="min-w-0 max-w-full">
+    <div className={'min-w-0 ' + (nested ? 'flex-1' : 'max-w-full')}>
       {editing ? <input autoFocus aria-label="看板标题" defaultValue={boardDisplayTitle(board)}
         className={'w-full rounded-sm bg-[var(--bg-card)] px-1 text-[14px] font-semibold outline-1 outline-[var(--accent-primary)] ' + (nested ? '' : 'text-center')}
         onFocus={e => e.target.select()}
@@ -53,8 +53,11 @@ export function BoardCard({ card, onDragStart }: { card: BoardCardEntity; onDrag
       <div className="mt-0.5 tabular-nums text-[11.5px] leading-[1.3] text-[var(--text-muted)]">{counts}</div>
     </div>
     {!editing && <div data-board-action="true"
-      className={'absolute top-1 right-1 flex items-center gap-0.5 rounded-[var(--radius-control)] bg-[var(--bg-card)]/95 shadow-[var(--shadow-card)] ' +
-        (selected ? 'opacity-100' : 'opacity-0 group-hover/board:opacity-100 focus-within:opacity-100')}>
+      className={'flex shrink-0 items-center gap-0.5 rounded-[var(--radius-control)] ' +
+        (nested
+          ? (selected ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none group-hover/board:opacity-100 group-hover/board:pointer-events-auto focus-within:opacity-100 focus-within:pointer-events-auto')
+          : 'absolute right-0 bottom-full z-20 bg-[var(--bg-card)] p-0.5 shadow-[var(--shadow-popover)] ' +
+            (selected ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none group-hover/board:opacity-100 group-hover/board:pointer-events-auto focus-within:opacity-100 focus-within:pointer-events-auto'))}>
       <button type="button" aria-label="连接箭头" title="连接箭头"
         onClick={e => { e.stopPropagation(); useWorkspaceStore.getState().startConnecting(card.id); }}
         className="grid size-6 cursor-pointer place-items-center rounded-[var(--radius-control)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)]">

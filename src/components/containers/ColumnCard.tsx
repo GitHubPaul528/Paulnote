@@ -42,6 +42,20 @@ export function ColumnCard({ column, renderChildCard, onDragStart, activeInsertI
       backgroundColor: tintFill(column.tint) }}>
     {strip && <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 z-[1] h-[3px] rounded-t-[var(--radius-column)]"
       style={{ backgroundColor: strip }} />}
+    <div className={'absolute right-0 bottom-full z-20 flex items-center gap-0.5 rounded-[var(--radius-control)] bg-[var(--bg-card)] p-0.5 shadow-[var(--shadow-popover)] ' +
+      (selected || styleOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none group-hover/column:opacity-100 group-hover/column:pointer-events-auto focus-within:opacity-100 focus-within:pointer-events-auto')}>
+      <CardStylePopover card={column} variant="icon" onOpenChange={setStyleOpen} />
+      <button type="button" aria-label="连接箭头" title="连接箭头"
+        onClick={e => { e.stopPropagation(); useWorkspaceStore.getState().startConnecting(column.id); }}
+        className="grid size-6 cursor-pointer place-items-center rounded-[var(--radius-control)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)]">
+        <CornerRightUp size={13} aria-hidden="true" />
+      </button>
+      <button type="button" aria-expanded={!column.collapsed} aria-label={column.collapsed ? '展开分栏' : '折叠分栏'}
+        onClick={() => toggleColumnCollapse(column.id)}
+        className="grid size-6 cursor-pointer place-items-center rounded-[var(--radius-control)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)]">
+        {column.collapsed ? <ChevronRight size={15} /> : <ChevronDown size={15} />}
+      </button>
+    </div>
     <header className="relative cursor-grab touch-none select-none text-center" onPointerDown={onDragStart}
       onDoubleClick={e => {
         if ((e.target as Element).closest('button, input')) return;
@@ -49,7 +63,7 @@ export function ColumnCard({ column, renderChildCard, onDragStart, activeInsertI
         setEditingTitle(true);
       }}>
       {editingTitle ? <input autoFocus key={column.title} aria-label="分栏标题" defaultValue={column.title}
-        className="max-w-[calc(100%-4.75rem)] truncate rounded-sm bg-[var(--bg-column-slot)] text-center text-[15px] leading-[1.4] font-semibold outline-1 outline-[var(--accent-primary)]"
+        className="max-w-full truncate rounded-sm bg-[var(--bg-column-slot)] text-center text-[15px] leading-[1.4] font-semibold outline-1 outline-[var(--accent-primary)]"
         style={{ width: Math.max(6, Array.from(column.title).length + 2) + 'em' }}
         onFocus={e => e.target.select()}
         onBlur={e => {
@@ -62,23 +76,9 @@ export function ColumnCard({ column, renderChildCard, onDragStart, activeInsertI
           if (e.key === 'Enter') e.currentTarget.blur();
           if (e.key === 'Escape') { e.currentTarget.value = column.title; setEditingTitle(false); }
         }} />
-      : <div title="双击重命名分栏" className="mx-auto max-w-[calc(100%-4.75rem)] truncate text-[15px] leading-[1.4] font-semibold">{column.title}</div>}
+      : <div title="双击重命名分栏" className="mx-auto max-w-full truncate text-[15px] leading-[1.4] font-semibold">{column.title}</div>}
       <div className="tabular-nums text-xs text-[var(--text-muted)]">{formatCountLabel(getColumnCounts(column.id, cards))}</div>
       <CardLabelRow labels={column.labels} className="justify-center px-0" />
-      <div className={'absolute top-0 right-0 z-20 flex items-center gap-0.5 ' +
-        (selected || styleOpen ? 'opacity-100' : 'opacity-0 group-hover/column:opacity-100 focus-within:opacity-100')}>
-        <CardStylePopover card={column} variant="icon" onOpenChange={setStyleOpen} />
-        <button type="button" aria-label="连接箭头" title="连接箭头"
-          onClick={e => { e.stopPropagation(); useWorkspaceStore.getState().startConnecting(column.id); }}
-          className="grid size-6 cursor-pointer place-items-center rounded-[var(--radius-control)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)]">
-          <CornerRightUp size={13} aria-hidden="true" />
-        </button>
-        <button type="button" aria-expanded={!column.collapsed} aria-label={column.collapsed ? '展开分栏' : '折叠分栏'}
-          onClick={() => toggleColumnCollapse(column.id)}
-          className="grid size-6 cursor-pointer place-items-center rounded-[var(--radius-control)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)]">
-          {column.collapsed ? <ChevronRight size={15} /> : <ChevronDown size={15} />}
-        </button>
-      </div>
     </header>
     {!column.collapsed && <div className="relative mt-3 flex flex-col gap-2">
       {children.length === 0 && <div className="h-12 rounded-[var(--radius-card)] border border-dashed border-[var(--border-card)] bg-[var(--bg-column-slot)]" />}
