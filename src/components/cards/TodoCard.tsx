@@ -98,11 +98,18 @@ function DueDateControl({ item, index, open, setEditingId, onCommit }: {
 }
 
 export function TodoCard({ card, ...frame }: CardProps<Todo>) {
-  const inputs = useRef(new Map<string, HTMLInputElement>());
+  const inputs = useRef(new Map<string, HTMLTextAreaElement>());
   const addButton = useRef<HTMLButtonElement>(null);
   const pendingFocus = useRef<string | null | undefined>(undefined);
   const update = useWorkspaceStore(state => state.updateCard);
   const [editingDueId, setEditingDueId] = useState<string | null>(null);
+
+  useLayoutEffect(() => {
+    for (const el of inputs.current.values()) {
+      el.style.height = '0px';
+      el.style.height = el.scrollHeight + 'px';
+    }
+  }, [card.items, card.width]);
 
   useLayoutEffect(() => {
     const id = pendingFocus.current;
@@ -128,12 +135,13 @@ export function TodoCard({ card, ...frame }: CardProps<Todo>) {
     <div className="p-3">
       <input className={field + ' mb-1 text-[15px] leading-snug font-semibold'} aria-label="清单标题" placeholder="清单标题"
         value={card.title} onChange={e => update(card.id, { title: e.target.value })} />
-      <ul>{card.items.map((item, index) => <li key={item.id} className="group/item flex items-center gap-2">
+      <ul className="space-y-0.5">{card.items.map((item, index) => <li key={item.id} className="group/item flex items-start gap-2 py-0.5">
         <input type="checkbox" aria-label={'完成第 ' + (index + 1) + ' 项'} checked={item.done}
-          className="size-3.5 shrink-0 cursor-pointer accent-[var(--accent-primary)]"
+          className="mt-1 size-3.5 shrink-0 cursor-pointer accent-[var(--accent-primary)]"
           onChange={e => update(card.id, { items: editItem(card.items, item.id, { done: e.target.checked }) })} />
-        <input aria-label={'第 ' + (index + 1) + ' 项'} placeholder="添加待办..." ref={el => { if (el) inputs.current.set(item.id, el); else inputs.current.delete(item.id); }}
-          className={field + (item.bold ? ' font-bold' : '') + (item.done ? ' text-[var(--text-muted)] line-through' : '')}
+        <textarea rows={1} aria-label={'第 ' + (index + 1) + ' 项'} placeholder="添加待办..."
+          ref={el => { if (el) inputs.current.set(item.id, el); else inputs.current.delete(item.id); }}
+          className={field + ' flex-1 resize-none overflow-hidden break-words leading-[1.55] [overflow-wrap:anywhere]' + (item.bold ? ' font-bold' : '') + (item.done ? ' text-[var(--text-muted)] line-through' : '')}
           value={item.text} onChange={e => update(card.id, { items: editItem(card.items, item.id, { text: e.target.value }) })}
           onKeyDown={event => {
             if (event.nativeEvent.isComposing || event.keyCode === 229) return;
