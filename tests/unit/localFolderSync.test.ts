@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
-import { beforeEach, expect, it, vi } from 'vitest';
-import { getWorkspaceMeta } from '../../src/lib/idb';
+import { beforeEach, expect, it, onTestFinished, vi } from 'vitest';
+import { getWorkspaceMeta, putAsset } from '../../src/lib/idb';
 import {
   SYNC_FILE_NAME, SYNC_HANDLE_KEY, SYNC_LAST_AT_KEY,
   connectLocalFolder, disconnectLocalFolder, getLocalFolderSyncSnapshot,
@@ -80,6 +80,32 @@ async function prepare(title: string) {
   return store.exportBackupJSON();
 }
 
+function watchAutoSync() {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  const stop = startLocalFolderAutoSync();
+  onTestFinished(() => {
+    stop();
+    vi.useRealTimers();
+  });
+}
+
+async function waitForAutoSync() {
+  await vi.advanceTimersByTimeAsync(3500);
+  await vi.waitFor(() => expect(getLocalFolderSyncSnapshot().syncing).toBe(false));
+}
+
+async function linkedFolders() {
+  const previous = new MockDirectory('原目录');
+  const candidate = new MockDirectory('候选目录');
+  const a = await prepare('文件 A');
+  const candidateFile = candidate.seed(a);
+  const b = await prepare('本机 B');
+  await connectLocalFolder(async () => previous);
+  const original = previous.files.get(SYNC_FILE_NAME)!;
+  watchAutoSync();
+  return { previous, original, candidate, candidateFile, a, b };
+}
+
 beforeEach(async () => {
   await disconnectLocalFolder();
   await useWorkspaceStore.getState().hydrateFromIDB();
@@ -156,27 +182,129 @@ it('ignores a cancelled directory picker', async () => {
   expect(await getWorkspaceMeta(SYNC_HANDLE_KEY)).toBeUndefined();
 });
 
-it('cancels a candidate without changing its bytes, workspace entities or the previous binding', async () => {
-  const previous = new MockDirectory('原目录');
-  const next = new MockDirectory('候选目录');
-  const a = await prepare('文件 A');
-  const b = await prepare('本机 B');
-  const file = next.seed(a);
-  await connectLocalFolder(async () => previous);
+it('keeps both files and the previous binding untouched when cancelling without edits', async () => {
+  const { previous, original, candidate, candidateFile, a, b } = await linkedFolders();
   const oldBinding = await getWorkspaceMeta(SYNC_HANDLE_KEY);
-  await connectLocalFolder(async () => next);
+  const originalBytes = original.text;
+  await connectLocalFolder(async () => candidate);
   const { boards, cards } = JSON.parse(a).snapshot;
-  expect(choice()).toMatchObject({ folderName: next.name, modifiedAt: 123,
+  expect(choice()).toMatchObject({ folderName: candidate.name, modifiedAt: 123,
     boardCount: Object.keys(boards).length, cardCount: Object.keys(cards).length });
   await syncNow();
   expect(await getWorkspaceMeta(SYNC_HANDLE_KEY)).toEqual(oldBinding);
   await cancelLocalFolderChoice();
+  await waitForAutoSync();
   expect(getLocalFolderSyncSnapshot()).toMatchObject({ folderName: previous.name, pending: null });
-  expect(file.text).toBe(a);
-  expect(file.commits).toBe(0);
+  expect(original.text).toBe(originalBytes);
+  expect(original.commits).toBe(1);
+  expect(candidateFile.text).toBe(a);
+  expect(candidateFile.commits).toBe(0);
   expect(JSON.parse(await useWorkspaceStore.getState().exportBackupJSON()).snapshot).toEqual(JSON.parse(b).snapshot);
+});
+
+it('backs up edits and attachment bytes made while choosing a different folder after cancellation', async () => {
+  const { original, candidate, candidateFile, a } = await linkedFolders();
+  await connectLocalFolder(async () => candidate);
+  await putAsset({ id: 'pending-photo', mimeType: 'image/png', width: 1, height: 1, createdAt: 1,
+    blob: new Blob([Uint8Array.of(0, 255, 1)]) });
+  const store = useWorkspaceStore.getState();
+  store.createCard('image', { initialData: { assetId: 'pending-photo' } });
+  store.createCard('note', { initialData: { html: '等待期间' } });
+  await waitForAutoSync();
+  expect(original.commits).toBe(1);
+  expect(candidateFile.commits).toBe(0);
+
+  await cancelLocalFolderChoice();
+  await waitForAutoSync();
+  const expected = JSON.parse(await store.exportBackupJSON());
+  expect(original.commits).toBe(2);
+  const saved = JSON.parse(original.text);
+  expect(saved.snapshot).toEqual(expected.snapshot);
+  expect(saved.assets).toEqual(expected.assets);
+  expect(expected.assets).toContainEqual(expect.objectContaining({ id: 'pending-photo', dataUrl: 'data:image/png;base64,AP8B' }));
+  expect(candidateFile.text).toBe(a);
+  expect(candidateFile.commits).toBe(0);
+});
+
+it('retains an edit queued just before switching folders and cancelling', async () => {
+  const { original, candidate, candidateFile, a } = await linkedFolders();
+  useWorkspaceStore.getState().updateBoard('home', { title: '定时器尚未触发' });
+  await connectLocalFolder(async () => candidate);
+  await cancelLocalFolderChoice();
+  await waitForAutoSync();
+  expect(JSON.parse(original.text).snapshot.boards.home.title).toBe('定时器尚未触发');
+  expect(original.commits).toBe(2);
+  expect(candidateFile.text).toBe(a);
+  expect(candidateFile.commits).toBe(0);
+});
+
+it('does not replay an edit that was already written before switching folders', async () => {
+  const { original, candidate, candidateFile, a } = await linkedFolders();
+  useWorkspaceStore.getState().updateBoard('home', { title: '已同步的编辑' });
   await syncNow();
-  expect(previous.files.get(SYNC_FILE_NAME)?.commits).toBe(2);
+  const saved = original.text;
+  expect(JSON.parse(saved).snapshot.boards.home.title).toBe('已同步的编辑');
+  await connectLocalFolder(async () => candidate);
+  await cancelLocalFolderChoice();
+  await waitForAutoSync();
+  expect(original.text).toBe(saved);
+  expect(original.commits).toBe(2);
+  expect(candidateFile.text).toBe(a);
+});
+
+it.each([false, true])('reviews external changes to the original folder on cancel (pending local edit: %s)', async edited => {
+  const { previous, original, candidate, candidateFile, a } = await linkedFolders();
+  await connectLocalFolder(async () => candidate);
+  if (edited) useWorkspaceStore.getState().updateBoard('home', { title: '挂起的编辑' });
+  const external = original.text.replace('本机 B', '外部 C');
+  expect(external).not.toBe(original.text);
+  original.text = external;
+  await cancelLocalFolderChoice();
+  await waitForAutoSync();
+  expect(choice().folderName).toBe(previous.name);
+  expect(original.text).toBe(external);
+  expect(original.commits).toBe(1);
+  expect(candidateFile.text).toBe(a);
+  expect(candidateFile.commits).toBe(0);
+  expect(useWorkspaceStore.getState().boards.home.title).toBe(edited ? '挂起的编辑' : '本机 B');
+});
+
+it.each(['restore', 'replace'] as const)('consumes deferred edits on confirmed %s without writing to the old binding', async action => {
+  const { previous, original, candidate, candidateFile, a } = await linkedFolders();
+  const oldBytes = original.text;
+  await connectLocalFolder(async () => candidate);
+  useWorkspaceStore.getState().updateBoard('home', { title: '待选时修改的本机标题' });
+  expect(await resolveLocalFolderChoice(choice().token, action)).toBe(true);
+  await connectLocalFolder(async () => previous);
+  await cancelLocalFolderChoice();
+  await waitForAutoSync();
+  expect(original.text).toBe(oldBytes);
+  expect(original.commits).toBe(1);
+  expect(candidateFile.commits).toBe(action === 'replace' ? 1 : 0);
+  if (action === 'restore') {
+    expect(candidateFile.text).toBe(a);
+    expect(useWorkspaceStore.getState().boards.home.title).toBe('文件 A');
+  } else {
+    expect(JSON.parse(candidateFile.text).snapshot.boards.home.title).toBe('待选时修改的本机标题');
+  }
+});
+
+it('auto-syncs a newer edit made while a confirmed replacement is being written', async () => {
+  const { original, candidate, candidateFile } = await linkedFolders();
+  const oldBytes = original.text;
+  await connectLocalFolder(async () => candidate);
+  const store = useWorkspaceStore.getState();
+  store.updateBoard('home', { title: '选择覆盖时的本机版本' });
+  candidateFile.beforeCloseCheck = () => {
+    delete candidateFile.beforeCloseCheck;
+    store.updateBoard('home', { title: '写入期间的本机版本' });
+  };
+  expect(await resolveLocalFolderChoice(choice().token, 'replace')).toBe(true);
+  await waitForAutoSync();
+  expect(original.text).toBe(oldBytes);
+  expect(original.commits).toBe(1);
+  expect(candidateFile.commits).toBe(2);
+  expect(JSON.parse(candidateFile.text).snapshot.boards.home.title).toBe('写入期间的本机版本');
 });
 
 it('requires a new choice after a same-size external edit and consumes each decision once', async () => {
@@ -335,13 +463,14 @@ it.each([false, true])('cancels a re-pick of the same directory, checking for in
   await prepare('内容A');
   await connectLocalFolder(async () => dir);
   const file = dir.files.get(SYNC_FILE_NAME)!;
+  watchAutoSync();
   await connectLocalFolder(async () => dir);
   expect(choice().folderName).toBe(dir.name);
   expect(await getWorkspaceMeta(SYNC_HANDLE_KEY)).toMatchObject({ fingerprint: null });
   if (changed) file.text = file.text.replace('内容A', '内容C');
+  useWorkspaceStore.getState().updateBoard('home', { title: '本机B' });
   await cancelLocalFolderChoice();
-  await prepare('本机B');
-  await syncNow();
+  await waitForAutoSync();
   if (changed) {
     expect(choice().folderName).toBe(dir.name);
     expect(JSON.parse(file.text).snapshot.boards.home.title).toBe('内容C');

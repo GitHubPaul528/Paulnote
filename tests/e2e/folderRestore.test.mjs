@@ -21,6 +21,7 @@ function installPicker(fileName) {
   }
   window.showDirectoryPicker = () => directory(sessionStorage.pickedFolder);
   window.folderFixture = {
+    openedWriters: 0,
     async write(name, text) {
       const dir = await directory(name);
       const file = await dir.getFileHandle(fileName, { create: true });
@@ -46,6 +47,7 @@ function installPicker(fileName) {
   const create = FileSystemFileHandle.prototype.createWritable;
   FileSystemFileHandle.prototype.createWritable = async function (...args) {
     const stream = await create.apply(this, args);
+    window.folderFixture.openedWriters++;
     if (window.failWrite) {
       window.failWrite = false;
       const write = stream.write.bind(stream);
@@ -122,6 +124,7 @@ const jsonA = JSON.stringify(a);
 const folderRead = name => page.evaluate(name => window.folderFixture.read(name), name);
 const folderWrite = (name, text) => page.evaluate((name, text) => window.folderFixture.write(name, text), name, text);
 const folderText = () => page.evaluate(selector => document.querySelector(selector)?.innerText ?? '', folderPanel);
+const openedWriters = () => page.evaluate(() => window.folderFixture.openedWriters);
 
 async function button(name, scope = panel, clicks = 1) {
   await expect.poll(() => page.evaluate((name, scope, clicks) => {
@@ -181,14 +184,20 @@ async function reload() {
   await openBackup();
 }
 
-it('keeps both projects through close, autosave, cancellation and reload', async () => {
+async function previewArchiveWithCurrentBound() {
   await loadLocalProject();
   await pick(current);
   await expect.poll(folderText).toContain('立即同步');
-  checkContent(JSON.parse(await folderRead(current)), b);
+  const original = await folderRead(current);
+  checkContent(JSON.parse(original), b);
   await folderWrite(archive, jsonA);
   await pick(archive, '更换文件夹');
   await expect.poll(folderText).toContain('从文件恢复');
+  return original;
+}
+
+it('resumes paused edits automatically after cancellation and preserves both projects through reload', async () => {
+  const original = await previewArchiveWithCurrentBound();
   const preview = await folderText();
   expect(preview).toMatch(/1\s*个看板/);
   expect(preview).toMatch(/4\s*张卡片/);
@@ -198,17 +207,55 @@ it('keeps both projects through close, autosave, cancellation and reload', async
   await button('笔记', 'aside');
   await new Promise(resolve => setTimeout(resolve, 2900)); // Let the production debounce elapse.
   expect(await folderRead(archive)).toBe(jsonA);
+  expect(await folderRead(current)).toBe(original);
   await openBackup();
   await button('取消', folderPanel);
   await expect.poll(folderText).toContain(current);
-  await button('立即同步', folderPanel);
-  await expect.poll(async () => Object.keys(JSON.parse(await folderRead(current)).snapshot.cards).length).toBe(5);
+  await expect.poll(async () => Object.keys(JSON.parse(await folderRead(current)).snapshot.cards).length,
+    { timeout: 7000, message: '取消后自动补写等待期间新增的笔记' }).toBe(5);
+  const edited = await download();
+  checkContent(JSON.parse(await folderRead(current)), edited);
+  expect(await folderRead(archive)).toBe(jsonA);
   await pick(archive, '更换文件夹');
   await expect.poll(folderText).toContain('从文件恢复');
   await reload();
   expect(await folderRead(archive)).toBe(jsonA);
-  expect(Object.keys((await download()).snapshot.cards)).toHaveLength(5);
+  checkContent(await download(), edited);
+}, 30000);
+
+it('opens no writer on cancellation when there were no edits', async () => {
+  const original = await previewArchiveWithCurrentBound();
+  const before = await openedWriters();
+  await button('取消', folderPanel);
+  await expect.poll(folderText).toContain('立即同步');
+  await new Promise(resolve => setTimeout(resolve, 3500));
+  expect(await openedWriters()).toBe(before);
+  expect(await folderRead(current)).toBe(original);
+  expect(await folderRead(archive)).toBe(jsonA);
 }, 20000);
+
+it('previews the externally changed original folder on cancellation without overwriting either file', async () => {
+  const original = await previewArchiveWithCurrentBound();
+  await closeBackup();
+  await button('笔记', 'aside');
+  const external = original.replace('"title":"B"', '"title":"C"');
+  expect(external).not.toBe(original);
+  expect(Buffer.byteLength(external)).toBe(Buffer.byteLength(original));
+  await folderWrite(current, external);
+  const before = await openedWriters();
+  await openBackup();
+  const edited = await download();
+  expect(Object.keys(edited.snapshot.cards)).toHaveLength(5);
+  await button('取消', folderPanel);
+  await expect.poll(folderText, { timeout: 7000 }).toContain(current + ' / ' + syncFile);
+  expect(await folderText()).toContain('从文件恢复');
+  expect(await folderText()).toContain('用当前工作区替换文件');
+  await new Promise(resolve => setTimeout(resolve, 3500));
+  expect(await openedWriters()).toBe(before);
+  expect(await folderRead(current)).toBe(external);
+  expect(await folderRead(archive)).toBe(jsonA);
+  checkContent(await download(), edited);
+}, 30000);
 
 it('restores the selected project with its live and deleted attachments after confirming', async () => {
   await loadLocalProject();

@@ -71,6 +71,10 @@ let previousBinding: Binding | null = null;
 // Only retry a zero-byte placeholder if this session created that exact handle.
 const unfinishedFiles = new WeakMap<SyncDirectoryHandle, SyncFileHandle>();
 let epoch = 0;
+// Count entity edits even while the user is choosing a folder. A successful
+// write acknowledges only the revision it exported, including on cancellation.
+let workspaceRevision = 0;
+let syncedRevision = 0;
 let tail: Promise<void> = Promise.resolve();
 const serverSnapshot: LocalFolderSyncState = {
   supported: false, status: 'disconnected', folderName: null, candidateName: null,
@@ -226,10 +230,11 @@ async function guarded(task: () => Promise<void>) {
   }
 }
 
-async function acceptFile(directory: SyncDirectoryHandle, fingerprint: string, lastSyncedAt: number | null) {
+async function acceptFile(directory: SyncDirectoryHandle, fingerprint: string, lastSyncedAt: number | null, revision: number) {
   const binding = { directory, fingerprint, lastSyncedAt };
   await setWorkspaceMeta(SYNC_HANDLE_KEY, binding);
   active = binding;
+  syncedRevision = revision;
   previousBinding = null;
   candidate = null;
   clearChoice();
@@ -246,6 +251,7 @@ async function matches(dir: SyncDirectoryHandle, expected: FileIdentity | null) 
 }
 
 async function writeCurrent(dir: SyncDirectoryHandle, original: DiskFile | null) {
+  const revision = workspaceRevision;
   const json = await useWorkspaceStore.getState().exportBackupJSON();
   const fingerprint = await sha256(new TextEncoder().encode(json).buffer);
   if (!await matches(dir, original)) return false;
@@ -264,7 +270,7 @@ async function writeCurrent(dir: SyncDirectoryHandle, original: DiskFile | null)
     if (!committed) await writable.abort?.().catch(() => {});
   }
   unfinishedFiles.delete(dir);
-  await acceptFile(dir, fingerprint, Date.now());
+  await acceptFile(dir, fingerprint, Date.now(), revision);
   return true;
 }
 
@@ -389,7 +395,7 @@ export function resolveLocalFolderChoice(token: string, action: 'restore' | 'rep
       if (!result.ok) throw new Error(restoreErrors[result.error] ?? '无法恢复工作区。');
       completed = true;
       try {
-        await acceptFile(dir, file.fingerprint, candidate ? null : active?.lastSyncedAt ?? null);
+        await acceptFile(dir, file.fingerprint, candidate ? null : active?.lastSyncedAt ?? null, workspaceRevision);
       } catch {
         throw new Error('工作区已恢复，但文件夹关联未保存，请重新关联。');
       }
@@ -401,17 +407,26 @@ export function resolveLocalFolderChoice(token: string, action: 'restore' | 'rep
 export function cancelLocalFolderChoice() {
   return enqueue(() => guarded(async () => {
     epoch++;
+    const wasChoosingFolder = candidate !== null;
     const prior = previousBinding;
     previousBinding = null;
     candidate = null;
     clearChoice();
     patch({ candidateName: null, folderName: active?.directory.name ?? null,
       lastSyncedAt: active?.lastSyncedAt ?? null, status: 'disconnected' });
-    if (!active || !await checkPermission(active.directory)) return;
-    if (prior && (await readCurrent(prior.directory))?.fingerprint === prior.fingerprint) {
+    if (!active || !await checkPermission(active.directory) || !wasChoosingFolder) return;
+    const dir = active.directory;
+    const file = await readCurrent(dir);
+    if (!file) throw new Error('原目录中的同步文件已移除，请重新选择文件夹。');
+    if (file.fingerprint !== (prior ?? active).fingerprint) {
+      await showChoice(dir, file);
+      return;
+    }
+    if (prior) {
       await setWorkspaceMeta(SYNC_HANDLE_KEY, prior);
       active = prior;
     }
+    if (workspaceRevision !== syncedRevision) await writeCurrent(dir, file);
   }));
 }
 
@@ -434,13 +449,16 @@ function mayAutoSync() {
 export function startLocalFolderAutoSync() {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const unsubscribe = useWorkspaceStore.subscribe((state, previous) => {
-    if (!previous.hydrated || !mayAutoSync()) return;
+    if (!previous.hydrated || (!active && !candidate)) return;
     if (state.boards === previous.boards && state.cards === previous.cards && state.lines === previous.lines && state.trash === previous.trash) return;
+    workspaceRevision++;
     clearTimeout(timer);
     const scheduledEpoch = epoch;
     timer = setTimeout(() => {
       void enqueue(async () => {
-        if (scheduledEpoch === epoch && mayAutoSync()) await guarded(() => inspect('sync'));
+        if (scheduledEpoch === epoch && workspaceRevision !== syncedRevision && mayAutoSync()) {
+          await guarded(() => inspect('sync'));
+        }
       });
     }, AUTOSYNC_DELAY);
   });
