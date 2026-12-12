@@ -93,7 +93,7 @@ function markdownTable(table: TableCard) {
     })))].join('\n');
 }
 
-export function exportBoardToMarkdown(boardId: BoardId, entities: Entities) {
+export function exportBoardToMarkdown(boardId: BoardId, entities: Entities, attachmentPaths?: ReadonlyMap<string, string>) {
   const { board, roots, children } = boardContents(boardId, entities);
   function serialize(card: Card): string {
     switch (card.type) {
@@ -103,18 +103,34 @@ export function exportBoardToMarkdown(boardId: BoardId, entities: Entities) {
         return '- 📁 **' + inline(title) + '** (' + formatCounts(getBoardCounts(card.targetBoardId, entities.cards)) + ')';
       }
       case 'note': return noteText(card.html, true);
-      case 'link': return '- ' + link(inline(card.title.trim() || card.hostname || normalizeURL(card.url).hostname), card.url);
+      case 'link': {
+        const entry = '- ' + link(inline(card.title.trim() || card.hostname || normalizeURL(card.url).hostname), card.url);
+        return attachmentPaths && card.description?.trim() ? entry + '  \n  ' + inline(card.description) : entry;
+      }
       case 'todo': return [card.title && '### ' + inline(card.title), ...card.items.map(item => {
         const text = inline(item.text);
-        return (item.done ? '- [x] ' : '- [ ] ') + (item.bold && text ? '**' + text + '**' : text);
+        const date = attachmentPaths && item.dueDate ? '（截止 ' + inline(item.dueDate) + '）' : '';
+        return (item.done ? '- [x] ' : '- [ ] ') + (item.bold && text ? '**' + text + '**' : text) + date;
       })].filter(Boolean).join('\n');
       case 'table': return markdownTable(card);
       case 'document': return `### ${card.title || '未命名文档'}\n\n${card.body}`.trim();
       case 'heading': return `${'#'.repeat(card.level + 1)} ${card.text}`.trim();
       case 'color': return `- 色卡：${card.name ? card.name + ' ' : ''}\`${card.hex}\``;
-      case 'media': return card.url ? `- [${card.title || card.url}](${card.url})` : `- ${card.title || (card.mediaKind === 'video' ? '视频' : '音频')}`;
+      case 'media': {
+        const fallback = card.mediaKind === 'video' ? '视频' : '音频';
+        if (!attachmentPaths) return card.url ? `- [${card.title || card.url}](${card.url})` : `- ${card.title || fallback}`;
+        const title = inline(card.title.trim() || card.url || fallback);
+        const entry = card.assetId ? '[' + title + '](' + attachmentPaths.get(card.assetId) + ')'
+          : card.url ? link(title, card.url) : title;
+        return '- ' + entry + (card.caption?.trim() ? '  \n  ' + inline(card.caption) : '');
+      }
       case 'sketch': return card.caption ? `- 手绘草图：${card.caption}` : '- 手绘草图';
-      case 'image': return '![' + inline(card.caption) + '](image:' + destination(card.assetId) + ')';
+      case 'image': {
+        const caption = inline(card.caption);
+        if (!attachmentPaths) return '![' + caption + '](image:' + destination(card.assetId) + ')';
+        const image = '![' + caption + '](' + attachmentPaths.get(card.assetId) + ')';
+        return caption.trim() ? image + '\n\n' + caption : image;
+      }
     }
   }
   roots.sort((a, b) => a.y - b.y || a.x - b.x);

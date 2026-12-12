@@ -1,14 +1,17 @@
 import { useMemo, useState } from 'react';
 import { downloadBlob, exportBoardToMarkdown, exportBoardToPng } from '../../lib/exportBoard';
+import { exportMarkdownBundle } from '../../lib/exportMarkdownBundle';
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
 import type { BoardId } from '../../types/workspace';
 import { control, WorkspaceDialog } from './WorkspaceCanvas';
+
+const formats = ['Markdown', 'Markdown 与附件 (.zip)', '高清 PNG 图片'] as const;
 
 export function ExportModal({ boardId, onClose }: { boardId: BoardId; onClose: () => void }) {
   const boards = useWorkspaceStore(s => s.boards);
   const cards = useWorkspaceStore(s => s.cards);
   const lines = useWorkspaceStore(s => s.lines);
-  const [format, setFormat] = useState<'Markdown' | '高清 PNG 图片'>('Markdown');
+  const [format, setFormat] = useState<typeof formats[number]>('Markdown');
   const [copied, setCopied] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -29,9 +32,18 @@ export function ExportModal({ boardId, onClose }: { boardId: BoardId; onClose: (
     setError('');
     setBusy(true);
     try {
-      const png = format === '高清 PNG 图片';
-      const blob = png ? await exportBoardToPng(boardId, entities) : new Blob([markdown], { type: 'text/markdown;charset=utf-8' });
-      downloadBlob(blob, boards[boardId].title + (png ? '.png' : '.md'));
+      const title = boards[boardId].title;
+      switch (format) {
+        case 'Markdown':
+          downloadBlob(new Blob([markdown], { type: 'text/markdown;charset=utf-8' }), title + '.md');
+          break;
+        case 'Markdown 与附件 (.zip)':
+          downloadBlob(await exportMarkdownBundle(boardId, entities), (title.trim() || '看板') + '.zip');
+          break;
+        case '高清 PNG 图片':
+          downloadBlob(await exportBoardToPng(boardId, entities), title + '.png');
+          break;
+      }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : '下载失败，请重试。');
     } finally {
@@ -40,9 +52,9 @@ export function ExportModal({ boardId, onClose }: { boardId: BoardId; onClose: (
   }
 
   return <WorkspaceDialog title="导出看板" busy={busy} onClose={onClose}>
-    <fieldset disabled={busy} className="mb-4 flex gap-1 border-b border-(--border-chrome)">
+    <fieldset disabled={busy} className="mb-4 flex flex-wrap gap-1 border-b border-(--border-chrome)">
       <legend className="sr-only">导出格式</legend>
-      {(['Markdown', '高清 PNG 图片'] as const).map(option =>
+      {formats.map(option =>
         <label key={option} className="cursor-pointer">
           <input type="radio" name="export-format" className="peer sr-only" checked={format === option}
             data-dialog-focus={format === option ? true : undefined}
@@ -50,14 +62,26 @@ export function ExportModal({ boardId, onClose }: { boardId: BoardId; onClose: (
           <span className="block border-b-2 border-transparent px-3 py-2 text-sm text-(--text-secondary) peer-checked:border-(--accent-primary) peer-checked:text-(--text-primary) peer-focus-visible:outline-2 peer-focus-visible:outline-(--accent-primary)">{option}</span>
         </label>)}
     </fieldset>
-    {format === 'Markdown' ? <>
+    {format === 'Markdown' && <>
       <textarea aria-label="Markdown 预览" readOnly value={markdown} spellCheck={false}
         className="block h-56 w-full resize-y rounded-(--radius-control) border border-(--border-card) bg-(--bg-column-slot) p-3 font-mono text-sm" />
       <div className="mt-4 flex flex-wrap justify-end gap-2">
         <button type="button" className={control} onClick={copy} aria-live="polite">{copied === markdown ? '已复制' : '复制 Markdown'}</button>
         <button type="button" className={control} onClick={download}>下载 .md</button>
       </div>
-    </> : <>
+    </>}
+    {format === 'Markdown 与附件 (.zip)' && <>
+      <details className="text-sm text-(--text-secondary)">
+        <summary className="cursor-pointer focus-visible:outline-(--accent-primary)">附件包包含什么？</summary>
+        <p className="mt-2">解压后打开 Markdown 文件即可阅读。assets 文件夹保存原图和本地音视频。需要保留看板布局、连线和图片上的笔迹时，请选择高清 PNG 图片。</p>
+      </details>
+      <div className="mt-4 flex justify-end">
+        <button type="button" className={control} disabled={busy} aria-live="polite" onClick={download}>
+          {busy ? '正在打包附件…' : '下载附件包 (.zip)'}
+        </button>
+      </div>
+    </>}
+    {format === '高清 PNG 图片' && <>
       <p className="text-sm text-(--text-secondary)">保存完整看板版式，包括图片和连线。</p>
       <div className="mt-4 flex justify-end">
         <button type="button" className={control} disabled={busy} aria-live="polite" onClick={download}>
@@ -65,6 +89,6 @@ export function ExportModal({ boardId, onClose }: { boardId: BoardId; onClose: (
         </button>
       </div>
     </>}
-    {error && <p role="alert" className="mt-3 text-sm text-(--accent-danger)">{error}</p>}
+    {error && <p role="alert" className="mt-3 wrap-anywhere text-sm text-(--accent-danger)">{error}</p>}
   </WorkspaceDialog>;
 }
