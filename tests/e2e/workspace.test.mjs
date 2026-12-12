@@ -386,6 +386,77 @@ describe('Paulnote in Chrome', () => {
     }
   });
 
+  it.each(['keyboard', 'menu'])('pastes a whole column into the current panned, zoomed view via %s', async mode => {
+    const header = await point(card(ids.left) + ' header', 0.1, 5);
+    async function choose(position, label) {
+      for (const type of ['mousePressed', 'mouseReleased']) {
+        await page.command('Input.dispatchMouseEvent', { type, ...position, button: 'right', clickCount: 1 });
+      }
+      await expect.poll(() => page.evaluate(label => {
+        const action = [...document.querySelectorAll('[role=menuitem]')].find(el => el.textContent.startsWith(label));
+        if (!action || action.disabled) return false;
+        action.click();
+        return true;
+      }, label)).toBe(true);
+    }
+    if (mode === 'keyboard') {
+      await drag(header, header);
+      expect(await page.evaluate(() => window.fixture.selectedCards())).toEqual([ids.left]);
+      await key('c', 4);
+    } else await choose(header, '复制卡片');
+
+    await doubleClick(await point(card(ids.board), 0.12, 10));
+    await expect.poll(() => find(card(ids.folder))).toBe(true);
+    await page.evaluate(`import('/src/store/useWorkspaceStore.ts').then(({ useWorkspaceStore }) => {
+      const s = useWorkspaceStore.getState();
+      s.setViewport(s.activeBoardId, { x: -5800, y: 2400, zoom: 1.5 });
+    })`);
+    await expect.poll(() => page.evaluate(() => {
+      const transform = new DOMMatrix(getComputedStyle(document.querySelector('[data-canvas-world]')).transform);
+      return [transform.a, transform.e, transform.f];
+    })).toEqual([1.5, -5800, 2400]);
+    const canvas = await page.evaluate(() => document.querySelector('[data-canvas-root]').getBoundingClientRect().toJSON());
+    if (mode === 'keyboard') {
+      await key('v', 4);
+      await page.evaluate(() => {
+        const data = new DataTransfer();
+        document.body.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
+      });
+    } else await choose({ x: canvas.right - 30, y: canvas.top + canvas.height / 2 }, '粘贴卡片');
+
+    const [id] = await page.evaluate(() => window.fixture.selectedCards());
+    expect(id).toBeTruthy();
+    const rect = () => page.evaluate(selector => document.querySelector(selector)?.getBoundingClientRect().toJSON(), card(id));
+    await expect.poll(() => find(card(id) + ' [data-column-child] [data-card-type=note]')).toBe(true);
+    const box = await rect();
+    expect(box.left).toBeGreaterThan(canvas.left);
+    expect(box.right).toBeLessThan(canvas.right);
+    expect(box.top).toBeGreaterThan(canvas.top);
+    expect(box.bottom).toBeLessThan(canvas.bottom);
+    if (mode === 'keyboard') {
+      expect(Math.abs(box.left + box.width / 2 - canvas.left - canvas.width / 2)).toBeLessThan(1);
+      expect(Math.abs(box.top + box.height / 2 - canvas.top - canvas.height / 2)).toBeLessThan(1);
+    } else {
+      expect(canvas.right - box.right).toBeCloseTo(32, 0);
+      expect(Math.abs(box.top - canvas.top - canvas.height / 2)).toBeLessThan(1);
+    }
+    const after = await persisted();
+    expect(after.cards[id]).toMatchObject({ boardId: ids.nested, type: 'column', title: 'Reading' });
+    expect(Object.values(after.cards).filter(c => c.columnId === id)).toMatchObject([
+      { type: 'note', boardId: ids.nested, html: after.cards[ids.note].html },
+    ]);
+    expect(after.cards[ids.note].columnId).toBe(ids.left);
+    expect(Object.values(after.lines)).toHaveLength(1);
+    await key('z', 2);
+    await expect.poll(() => find(card(id))).toBe(false);
+    expect(Object.values((await persisted()).cards).some(c => c.columnId === id)).toBe(false);
+    await key('z', 10);
+    await expect.poll(() => find(card(id))).toBe(true);
+    await persisted();
+    await reloadWorkspace();
+    await expect.poll(() => find(card(id) + ' [data-column-child]')).toBe(true);
+  }, browserHookTimeout);
+
   it('navigates nested boards, bookmarks and both directions of browser history', async () => {
     const position = await point(card(ids.board), 0.12, 10);
     expect(await page.evaluate(p => document.elementFromPoint(p.x, p.y)?.closest('[data-card-id]')?.dataset.cardId, position)).toBe(ids.board);

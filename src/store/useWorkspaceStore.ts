@@ -2,7 +2,8 @@ import { create } from 'zustand';
 import type { Board, BoardId, Card, CardId, CardType, ConnectorLine, LineId, LineStyle, TrashEntry, Viewport, WorkspaceSnapshot, StoredAsset } from '../types/workspace';
 import { createBoard, createSeed } from './seed';
 import { createStarterShowcase } from './starterBoard';
-import { clampZoom } from '../lib/geometry';
+import { clampZoom, type Point } from '../lib/geometry';
+import { cloneSelection, type CardSelection } from '../lib/cardCopies';
 import { separateOverlaps, type CardRect } from '../lib/layout';
 import * as db from '../lib/idb';
 import * as backup from '../lib/backup';
@@ -39,6 +40,7 @@ export interface WorkspaceState {
   restoreFromTrash: (entryId: string) => void;
   permanentlyDeleteTrash: (entryId: string) => void;
   emptyTrash: () => void;
+  pasteCardSelection: (selection: CardSelection, boardId: BoardId, offset: Point) => CardId[];
   duplicateCards: (cardIds: CardId[]) => CardId[];
   bringToFront: (cardId: CardId) => void;
   sendToBack: (cardId: CardId) => void;
@@ -532,6 +534,22 @@ export function createWorkspaceStore(seedFactory: () => WorkspaceSnapshot = crea
         for (const other of siblings) cards[other.id] = { ...other, zIndex: other.zIndex + shift };
         cards[id] = { ...card, zIndex: 1, updatedAt: now };
         change({ ...entities(state), cards });
+      },
+      pasteCardSelection(selection, boardId, offset) {
+        const state = get();
+        if (!editable() || !selection.roots.length || !Number.isFinite(offset.x) || !Number.isFinite(offset.y) ||
+            (boardId !== 'unsorted' && !Object.hasOwn(state.boards, boardId))) return [];
+        const highest = Object.values(state.cards).reduce((z, card) => Math.max(z, card.zIndex), 0);
+        const copies = cloneSelection(selection, boardId, offset, highest);
+        const cards = { ...state.cards };
+        const boards = { ...state.boards };
+        const lines = { ...state.lines };
+        for (const board of copies.boards) boards[board.id] = board;
+        for (const card of copies.cards) cards[card.id] = card;
+        for (const line of copies.lines) lines[line.id] = line;
+        change({ boards, cards, lines });
+        set({ selectedCardIds: copies.rootIds, selectedLineId: null });
+        return copies.rootIds;
       },
       duplicateCards(ids) {
         const state = get();

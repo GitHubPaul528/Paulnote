@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react';
-import { copyCardsToClipboard, getCopiedCards, osClipboardHasPayload, pasteCardsToBoard } from '../lib/cardClipboard';
+import { copyCardsToClipboard, hasCopiedCards, osClipboardHasPayload, pasteCardsToBoard } from '../lib/cardClipboard';
+import { canCopyCard } from '../lib/cardCopies';
 import { useWorkspaceStore } from '../store/useWorkspaceStore';
 import type { Card } from '../types/workspace';
 
@@ -34,7 +35,7 @@ export function workspaceShortcut(event: ShortcutEvent) {
     if (key === 'k') return 'search';
     if (key === 'a' && !event.shiftKey) return 'selectAll';
     if (key === 'c' && !event.shiftKey) return selectedText() ? undefined : 'copy';
-    if (key === 'v' && !event.shiftKey && getCopiedCards().length > 0) return 'paste';
+    if (key === 'v' && !event.shiftKey && hasCopiedCards()) return 'paste';
     return;
   }
   if (event.shiftKey && (event.code === 'Digit1' || key === '1' || key === '!')) return 'fit';
@@ -93,7 +94,7 @@ export function useKeyboardShortcuts(onOpenSearch: () => void) {
         case 'copy': {
           if (event.repeat) break;
           const selected = state.selectedCardIds.map(id => state.cards[id]).filter((card): card is Card => Boolean(card));
-          if (selected.some(card => card.type !== 'board' && card.type !== 'column')) copyCardsToClipboard(selected);
+          if (selected.some(canCopyCard)) copyCardsToClipboard(selected);
           break;
         }
         case 'fit': if (!event.repeat) onFitToContent?.(); break;
@@ -107,7 +108,7 @@ export function useKeyboardShortcuts(onOpenSearch: () => void) {
       const fileTypes = [...data.files].map(file => file.type);
       for (const item of data.items) if (item.kind === 'file') fileTypes.push(item.type);
       const text = data.getData('text/plain') || data.getData('text/uri-list');
-      if (!getCopiedCards().length || osClipboardHasPayload(fileTypes, text)) return;
+      if (!hasCopiedCards() || osClipboardHasPayload(fileTypes, text)) return;
       event.preventDefault();
       pasteCardsToBoard(useWorkspaceStore.getState().activeBoardId);
     }

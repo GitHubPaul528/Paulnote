@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import {
   copyCardsToClipboard, hasCopiedCards, pasteCardsToBoard, subscribeCardClipboard,
 } from '../../lib/cardClipboard';
+import { canCopyCard } from '../../lib/cardCopies';
 import { snapToGrid, type Point } from '../../lib/geometry';
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
 import type { Card, CardId, CardType } from '../../types/workspace';
@@ -132,11 +133,11 @@ export function ContextMenu({ request, onClose, onFitToContent }: {
     state.selectCards([id]);
   }
 
-  const copyable = contentIds(targetIds(), cards);
+  const duplicable = contentIds(targetIds(), cards);
   const items = card ? <>
-    <Item label="创建副本" shortcut="⌘D / Ctrl+D" disabled={!copyable.length}
+    <Item label="创建副本" shortcut="⌘D / Ctrl+D" disabled={!duplicable.length}
       onSelect={() => choose(() => useWorkspaceStore.getState().duplicateCards(targetIds()))} />
-    <Item label="复制卡片" shortcut="⌘C / Ctrl+C" disabled={!copyable.length} onSelect={() => choose(() => {
+    <Item label="复制卡片" shortcut="⌘C / Ctrl+C" disabled={!targetIds().some(id => canCopyCard(cards[id]))} onSelect={() => choose(() => {
       const state = useWorkspaceStore.getState();
       copyCardsToClipboard(targetIds().map(id => state.cards[id]).filter((item): item is Card => Boolean(item)));
     })} />

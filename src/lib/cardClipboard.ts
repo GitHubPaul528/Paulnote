@@ -1,16 +1,14 @@
-import type { Point } from './geometry';
+import { screenToWorld, type Point, type Rect } from './geometry';
+import { computeContentBounds, type CardRect } from './layout';
 import { useWorkspaceStore } from '../store/useWorkspaceStore';
 import type { BoardId, Card, CardId } from '../types/workspace';
+import { captureSelection, type CardSelection } from './cardCopies';
 
-let clipboard: Card[] = [];
+let clipboard: (CardSelection & { rects: CardRect[] }) | undefined;
 const listeners = new Set<() => void>();
 
 function publish() {
   for (const listener of listeners) listener();
-}
-
-function isContentCard(card: Card) {
-  return card.type !== 'board' && card.type !== 'column';
 }
 
 export function subscribeCardClipboard(listener: () => void) {
@@ -19,23 +17,36 @@ export function subscribeCardClipboard(listener: () => void) {
 }
 
 export function hasCopiedCards() {
-  return clipboard.length > 0;
+  return !!clipboard?.roots.length;
 }
 
 export function copyCardsToClipboard(cards: readonly Card[]) {
-  clipboard = cards.filter(isContentCard).map(card => structuredClone(card));
+  const selection = captureSelection(cards, useWorkspaceStore.getState());
+  // Capture the rendered heights before navigation unmounts the source board.
+  const rects = selection.roots.map(card => {
+    const node = typeof document !== 'undefined'
+      ? document.querySelector<HTMLElement>('[data-card-id="' + CSS.escape(card.id) + '"]') : null;
+    return { id: card.id, x: card.x, y: card.y, width: card.width,
+      height: node?.offsetHeight || card.minHeight || 0 };
+  });
+  clipboard = { ...selection, rects };
   publish();
 }
 
 export function getCopiedCards(): Card[] {
-  return clipboard.map(card => structuredClone(card));
+  return structuredClone(clipboard?.roots ?? []);
 }
 
 export function clearCardClipboard() {
-  if (!clipboard.length) return;
-  clipboard = [];
+  if (!clipboard) return;
+  clipboard = undefined;
   publish();
 }
+
+// A restored workspace may use the same asset IDs for different files.
+useWorkspaceStore.subscribe((state, previous) => {
+  if (state.cards !== previous.cards && state.saveStatus === 'saved') clearCardClipboard();
+});
 
 /** System image files or a single http(s) URL should keep the normal paste path. */
 export function osClipboardHasPayload(fileTypes: readonly string[], text: string) {
@@ -44,6 +55,23 @@ export function osClipboardHasPayload(fileTypes: readonly string[], text: string
   if (!/^https?:\/\//i.test(trimmed) || /\s/.test(trimmed)) return false;
   try { return new URL(trimmed).hostname.length > 0; }
   catch { return false; }
+}
+
+export function visiblePasteOffset(rects: readonly CardRect[], view: Rect, anchor?: Point): Point {
+  const bounds = computeContentBounds(rects);
+  if (!bounds) return { x: 0, y: 0 };
+  // When the selection cannot fit, keep the first card's top-left visible.
+  const width = bounds.maxX - bounds.minX, height = bounds.maxY - bounds.minY;
+  const group = width > view.width || height > view.height
+    ? rects[0] : { x: bounds.minX, y: bounds.minY, width, height };
+  function position(start: number, span: number, size: number, click?: number) {
+    const desired = click ?? start + (span - size) / 2;
+    return Math.max(start, Math.min(desired, start + span - size));
+  }
+  return {
+    x: position(view.x, view.width, group.width, anchor?.x) - group.x,
+    y: position(view.y, view.height, group.height, anchor?.y) - group.y,
+  };
 }
 
 function shiftFor(cards: readonly Card[], targetBoardId: BoardId, anchor?: Point): Point {
@@ -61,83 +89,22 @@ function shiftFor(cards: readonly Card[], targetBoardId: BoardId, anchor?: Point
   return { x: 0, y: 0 };
 }
 
-function cloneFields(card: Card, zIndex: number): Partial<Card> {
-  const shared = {
-    width: card.width,
-    zIndex,
-    ...(card.minHeight !== undefined ? { minHeight: card.minHeight } : {}),
-    ...(card.tint ? { tint: card.tint } : {}),
-    ...(card.topStripColor ? { topStripColor: card.topStripColor } : {}),
-    ...(card.labels?.length ? { labels: card.labels.map(label => ({ ...label, id: crypto.randomUUID() })) } : {}),
-  };
-  switch (card.type) {
-    case 'note':
-      return { ...shared, html: card.html, ...(card.transparent !== undefined ? { transparent: card.transparent } : {}) } as Partial<Card>;
-    case 'link':
-      return {
-        ...shared, url: card.url, title: card.title, hostname: card.hostname, faviconUrl: card.faviconUrl,
-        ...(card.description !== undefined ? { description: card.description } : {}),
-      } as Partial<Card>;
-    case 'todo':
-      return {
-        ...shared, title: card.title,
-        items: card.items.map(item => ({ ...item, id: crypto.randomUUID() })),
-      } as Partial<Card>;
-    case 'image':
-      return {
-        ...shared, assetId: card.assetId, caption: card.caption,
-        naturalWidth: card.naturalWidth, naturalHeight: card.naturalHeight,
-        ...(card.annotations?.length ? { annotations: card.annotations.map(s => ({ ...s, id: crypto.randomUUID(), points: s.points.map(p => ({ ...p })) })) } : {}),
-      } as Partial<Card>;
-    case 'table':
-      return {
-        ...shared, headers: [...card.headers],
-        rows: card.rows.map(row => row.map(cell => ({ ...cell }))),
-        ...(card.columnWidths ? { columnWidths: [...card.columnWidths] } : {}),
-      } as Partial<Card>;
-    case 'document':
-      return {
-        ...shared, title: card.title, body: card.body, viewMode: card.viewMode,
-        ...(card.caption !== undefined ? { caption: card.caption } : {}),
-      } as Partial<Card>;
-    case 'heading':
-      return { ...shared, text: card.text, level: card.level, align: card.align } as Partial<Card>;
-    case 'color':
-      return { ...shared, hex: card.hex, name: card.name } as Partial<Card>;
-    case 'media':
-      return {
-        ...shared, mediaKind: card.mediaKind, url: card.url, title: card.title,
-        ...(card.assetId !== undefined ? { assetId: card.assetId } : {}),
-        ...(card.caption !== undefined ? { caption: card.caption } : {}),
-      } as Partial<Card>;
-    case 'sketch':
-      return {
-        ...shared,
-        strokes: card.strokes.map(s => ({ ...s, id: crypto.randomUUID(), points: s.points.map(p => ({ ...p })) })),
-        ...(card.caption !== undefined ? { caption: card.caption } : {}),
-        ...(card.transparent !== undefined ? { transparent: card.transparent } : {}),
-      } as Partial<Card>;
-    default:
-      return shared;
-  }
-}
-
 export function pasteCardsToBoard(targetBoardId: BoardId, anchorWorldPoint?: Point): CardId[] {
-  const sources = getCopiedCards().filter(isContentCard);
+  if (!clipboard?.roots.length) return [];
   const state = useWorkspaceStore.getState();
-  if (!sources.length || (targetBoardId !== 'unsorted' && !state.boards[targetBoardId])) return [];
-  const delta = shiftFor(sources, targetBoardId, anchorWorldPoint);
-  let zIndex = Object.values(state.cards).reduce((highest, card) => Math.max(highest, card.zIndex), 0);
-  const created: CardId[] = [];
-  for (const source of sources) {
-    created.push(state.createCard(source.type, {
-      boardId: targetBoardId,
-      columnId: null,
-      x: source.x + delta.x,
-      y: source.y + delta.y,
-      initialData: cloneFields(source, ++zIndex),
-    }));
+  const canvas = typeof document !== 'undefined' && targetBoardId === state.activeBoardId
+    ? document.querySelector<HTMLElement>('[data-canvas-root="true"]') : null;
+  let delta: Point;
+  if (canvas && canvas.clientWidth && canvas.clientHeight) {
+    const viewport = state.boards[targetBoardId].viewport;
+    const margin = Math.min(32, canvas.clientWidth / 4, canvas.clientHeight / 4);
+    delta = visiblePasteOffset(clipboard.rects, {
+      ...screenToWorld(margin, margin, viewport),
+      width: (canvas.clientWidth - 2 * margin) / viewport.zoom,
+      height: (canvas.clientHeight - 2 * margin) / viewport.zoom,
+    }, anchorWorldPoint);
+  } else {
+    delta = shiftFor(clipboard.roots, targetBoardId, anchorWorldPoint);
   }
-  useWorkspaceStore.getState().selectCards(created);
-  return created;
+  return state.pasteCardSelection(clipboard, targetBoardId, delta);
 }
