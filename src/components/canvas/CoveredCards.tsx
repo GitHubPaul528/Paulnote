@@ -35,7 +35,7 @@ function LayerList({ canvasRef, ids, close }: { canvasRef: CanvasRef; ids: strin
         cardFields(card).find(text => text?.trim())?.trim().replace(/\s+/g, ' ');
       const type = cardTypeLabel[card.type];
       return <button key={id} type="button" title={name || type}
-        className="flex min-h-9 min-w-0 cursor-pointer items-center gap-2 rounded-sm px-2 text-left text-[13px] text-(--text-primary) hover:bg-(--bg-hover) focus-visible:outline-2 focus-visible:outline-(--accent-primary)"
+        className="flex min-h-9 min-w-0 cursor-pointer items-center gap-2 rounded-sm px-2 text-left text-ui text-(--text-primary) hover:bg-(--bg-hover) focus-visible:outline-2 focus-visible:outline-(--accent-primary)"
         onPointerEnter={() => setPreview(id)} onPointerLeave={() => setPreview(null)}
         onFocus={() => setPreview(id)} onBlur={() => setPreview(null)}
         onClick={() => {
@@ -45,9 +45,9 @@ function LayerList({ canvasRef, ids, close }: { canvasRef: CanvasRef; ids: strin
           close();
           canvasRef.current?.focus({ preventScroll: true });
         }}>
-        <span className="shrink-0 text-xs text-(--text-muted)">{type}</span>
+        <span className="shrink-0 text-meta text-(--text-muted)">{type}</span>
         <span className="min-w-0 flex-1 truncate">{name || '未命名'}</span>
-        <span className="flex shrink-0 items-center gap-1 text-xs text-(--text-secondary)"><ArrowUpToLine size={12} />置顶</span>
+        <span className="flex shrink-0 items-center gap-1 text-meta text-(--text-secondary)"><ArrowUpToLine size={12} />置顶</span>
       </button>;
     })}
   </div>;
@@ -105,7 +105,7 @@ export function CoveredCards({ canvasRef, groups, openId, setOpenId }: Props) {
         if (open && event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpenId(null);
       }}>
       <button type="button" aria-expanded={open}
-        className="flex h-7 cursor-pointer items-center gap-1 whitespace-nowrap rounded-(--radius-control) border border-(--border-chrome) bg-(--bg-chrome) px-2 text-xs text-(--text-secondary) tabular-nums shadow-(--shadow-card) hover:bg-(--bg-hover) focus-visible:outline-2 focus-visible:outline-(--accent-primary)"
+        className="flex h-7 cursor-pointer items-center gap-1 whitespace-nowrap rounded-(--radius-control) border border-(--border-chrome) bg-(--bg-chrome) px-2 text-meta text-(--text-secondary) tabular-nums shadow-(--shadow-card) hover:bg-(--bg-hover) focus-visible:outline-2 focus-visible:outline-(--accent-primary)"
         onClick={() => setOpenId(open ? null : id)}>
         <Layers size={14} aria-hidden="true" />下方 {ids.length} 张
       </button>

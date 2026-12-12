@@ -1,3 +1,18 @@
+/* Use unitless leading so nested inline text and zoom share the same rhythm. */
+@theme {
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Inter", sans-serif;
+  --text-meta: 0.75rem;
+  --text-meta--line-height: calc(16 / 12);
+  --text-ui: 0.875rem;
+  --text-ui--line-height: calc(20 / 14);
+  --text-body: var(--text-ui);
+  --text-body--line-height: calc(22 / 14);
+  --text-heading: 1rem;
+  --text-heading--line-height: calc(22 / 16);
+  --text-panel: 1.125rem;
+  --text-panel--line-height: calc(26 / 18);
+}
+
 :root {
   color-scheme: light;
   /* Surfaces */

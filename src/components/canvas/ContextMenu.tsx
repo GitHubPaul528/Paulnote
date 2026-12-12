@@ -12,6 +12,7 @@ import { canCopyCard } from '../../lib/cardCopies';
 import { snapToGrid, type Point } from '../../lib/geometry';
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
 import type { Card, CardId, CardType } from '../../types/workspace';
+import { appleShortcuts, shortcutModifier } from '../chrome/uiCopy';
 
 export interface ContextMenuRequest {
   x: number;
@@ -42,12 +43,12 @@ function Item({ icon: Icon, label, shortcut, layout = 'row', danger, disabled, o
       'group-data-[keyboard]/menu:focus:outline-solid outline-2 -outline-offset-2 outline-(--accent-primary) ' +
       (danger ? 'text-(--accent-danger) enabled:hover:bg-(--accent-danger)/10 active:bg-(--accent-danger)/15 ' :
         'text-(--text-primary) enabled:hover:bg-(--bg-hover) enabled:active:bg-(--accent-primary-soft) ') +
-      (tile ? 'h-15 flex-col justify-center gap-1 text-xs' :
-        'h-10 gap-2.5 px-3 text-[13.5px] ' + (layout === 'pair' ? 'justify-center' : 'text-left'))}>
+      (tile ? 'h-15 flex-col justify-center gap-1 text-meta' :
+        'h-10 gap-2.5 px-3 text-ui ' + (layout === 'pair' ? 'justify-center' : 'text-left'))}>
     <Icon aria-hidden="true" size={tile ? 19 : 16} strokeWidth={1.7}
       className={danger ? 'shrink-0' : 'shrink-0 text-(--text-secondary) group-enabled/item:group-hover/item:text-(--accent-primary)'} />
     <span>{label}</span>
-    {shortcut && <kbd className="ml-auto shrink-0 font-sans text-xs tracking-wide text-(--text-muted)">{shortcut}</kbd>}
+    {shortcut && <kbd className="ml-auto shrink-0 font-sans text-meta tracking-wide text-(--text-muted)">{shortcut}</kbd>}
   </button>;
 }
 
@@ -86,8 +87,6 @@ export function ContextMenu({ request, onClose, onFitToContent, coveredCount, on
   const selectedIds = useWorkspaceStore(state => state.selectedCardIds);
   const canPaste = useSyncExternalStore(subscribeCardClipboard, hasCopiedCards, () => false);
   const card = request.cardId ? cards[request.cardId] : undefined;
-  const apple = /Mac|iPhone|iPad|iPod/.test(navigator.platform);
-  const modifier = apple ? '⌘' : 'Ctrl+';
 
   useLayoutEffect(() => {
     const menu = ref.current;
@@ -171,9 +170,9 @@ export function ContextMenu({ request, onClose, onFitToContent, coveredCount, on
 
   const copyable = targetIds().some(id => canCopyCard(cards[id]));
   const items = card ? <>
-    <Item icon={CopyPlus} label="创建副本" shortcut={modifier + 'D'} disabled={!copyable}
+    <Item icon={CopyPlus} label="创建副本" shortcut={shortcutModifier + 'D'} disabled={!copyable}
       onSelect={() => choose(() => useWorkspaceStore.getState().duplicateCards(targetIds()))} />
-    <Item icon={Copy} label="复制卡片" shortcut={modifier + 'C'} disabled={!copyable} onSelect={() => choose(() => {
+    <Item icon={Copy} label="复制卡片" shortcut={shortcutModifier + 'C'} disabled={!copyable} onSelect={() => choose(() => {
       const state = useWorkspaceStore.getState();
       copyCardsToClipboard(targetIds().map(id => state.cards[id]).filter((item): item is Card => Boolean(item)));
     })} />
@@ -186,7 +185,7 @@ export function ContextMenu({ request, onClose, onFitToContent, coveredCount, on
       useWorkspaceStore.getState().updateCard(card.id, { boardId: 'unsorted', columnId: null });
     })} />
     <Divider />
-    <Item icon={Trash2} label="删除" shortcut={apple ? '⌫' : 'Del'} danger
+    <Item icon={Trash2} label="删除" shortcut={appleShortcuts ? '⌫' : 'Del'} danger
       onSelect={() => choose(() => useWorkspaceStore.getState().moveCardsToTrash(targetIds()))} />
   </> : <>
     <div role="group" aria-label="新建卡片" className="grid grid-cols-3 gap-0.5">
@@ -199,10 +198,10 @@ export function ContextMenu({ request, onClose, onFitToContent, coveredCount, on
       <Item icon={Folder} layout="pair" label="子看板" onSelect={() => choose(() => create('board'))} />
     </div>
     <Divider />
-    <Item icon={ClipboardPaste} label="粘贴卡片" shortcut={modifier + 'V'} disabled={!canPaste} onSelect={() => choose(() => {
+    <Item icon={ClipboardPaste} label="粘贴卡片" shortcut={shortcutModifier + 'V'} disabled={!canPaste} onSelect={() => choose(() => {
       pasteCardsToBoard(useWorkspaceStore.getState().activeBoardId, request.world);
     })} />
-    <Item icon={Maximize} label="适配画布" shortcut={apple ? '⇧1' : 'Shift+1'} onSelect={() => choose(onFitToContent)} />
+    <Item icon={Maximize} label="适配画布" shortcut={appleShortcuts ? '⇧1' : 'Shift+1'} onSelect={() => choose(onFitToContent)} />
   </>;
 
   return createPortal(<div ref={ref} role="menu" aria-label={card ? '卡片菜单' : '画布菜单'} data-context-menu

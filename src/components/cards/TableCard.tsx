@@ -76,8 +76,8 @@ function CellEditor({ cell, label, save, close }: { cell: TableCell; label: stri
     <CellText autoFocus label={label + '文字'} value={text} change={setText} />
     <input aria-label={label + '网址'} className={field} placeholder="输入或粘贴网址..." value={url} inputMode="url"
       onChange={e => { setURL(e.target.value); setError(false); }} />
-    {error && <span role="alert" className="text-xs text-[var(--accent-danger)]">请输入网址</span>}
-    <div className="flex flex-wrap gap-1 text-xs"><button className={toolButton}>保存</button>
+    {error && <span role="alert" className="text-ui text-[var(--accent-danger)]">请输入网址</span>}
+    <div className="flex flex-wrap gap-1 text-ui"><button className={toolButton}>保存</button>
       <button type="button" className={toolButton} onClick={close}>取消</button></div>
   </form>;
 }
@@ -220,9 +220,9 @@ const TableContent = memo(function TableContent({ card, headers, setLiveWidths }
         </tr>)}</tbody>
       </table>
     </div>
-    <button type="button" className={revealTools + ' ' + toolButton + ' absolute top-full left-0 bg-[var(--bg-card)] px-1 text-xs'}
+    <button type="button" className={revealTools + ' ' + toolButton + ' absolute top-full left-0 bg-[var(--bg-card)] px-1 text-ui'}
       onClick={() => update(card.id, addRow(card))}>+ 行</button>
-    <button type="button" className={revealTools + ' ' + toolButton + ' absolute top-0 left-full bg-[var(--bg-card)] px-1 text-xs whitespace-nowrap'}
+    <button type="button" className={revealTools + ' ' + toolButton + ' absolute top-0 left-full bg-[var(--bg-card)] px-1 text-ui whitespace-nowrap'}
       onClick={() => update(card.id, addColumn(card))}>+ 列</button>
   </>;
 });

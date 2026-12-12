@@ -67,7 +67,7 @@ export function ColumnCard({ column, renderChildCard, onDragStart, activeInsertI
         setEditingTitle(true);
       }}>
       {editingTitle ? <input autoFocus key={column.title} aria-label="分栏标题" defaultValue={column.title}
-        className="max-w-full truncate rounded-sm bg-[var(--bg-column-slot)] text-center text-[15px] leading-[1.4] font-semibold outline-1 outline-[var(--accent-primary)]"
+        className="max-w-full truncate rounded-sm bg-[var(--bg-column-slot)] text-center text-heading font-semibold outline-1 outline-[var(--accent-primary)]"
         style={{ width: Math.max(6, Array.from(column.title).length + 2) + 'em' }}
         onFocus={e => e.target.select()}
         onBlur={e => {
@@ -80,8 +80,8 @@ export function ColumnCard({ column, renderChildCard, onDragStart, activeInsertI
           if (e.key === 'Enter') e.currentTarget.blur();
           if (e.key === 'Escape') { e.currentTarget.value = column.title; setEditingTitle(false); }
         }} />
-      : <div title="双击重命名分栏" className="mx-auto max-w-full truncate text-[15px] leading-[1.4] font-semibold">{column.title}</div>}
-      <div className="tabular-nums text-xs text-[var(--text-muted)]">{formatCountLabel(getColumnCounts(column.id, cards))}</div>
+      : <div title="双击重命名分栏" className="mx-auto max-w-full truncate text-heading font-semibold">{column.title}</div>}
+      <div className="tabular-nums text-meta text-[var(--text-muted)]">{formatCountLabel(getColumnCounts(column.id, cards))}</div>
       <CardLabelRow labels={column.labels} className="justify-center px-0" />
     </header>
     {!column.collapsed && <div className="relative mt-3 flex flex-col gap-2">

@@ -99,7 +99,7 @@ export function CardFrame({ card, children, actions, onDragStart, dragging = fal
 
   return <div ref={frame} data-card-id={card.id} data-card-type={card.type} data-dragging={dragging}
     data-transparent={transparent ? 'true' : undefined}
-    className={'group/card box-border min-w-0 rounded-[var(--radius-card)] text-[13.5px] leading-[1.55] text-[var(--text-primary)] motion-safe:duration-150 motion-safe:ease-[cubic-bezier(0.22,1,0.36,1)] ' +
+    className={'group/card box-border min-w-0 rounded-[var(--radius-card)] text-body text-[var(--text-primary)] motion-safe:duration-150 motion-safe:ease-[cubic-bezier(0.22,1,0.36,1)] ' +
       (card.type === 'table' ? 'flex flex-col ' : '') + chrome}
     style={{ backgroundColor: transparent ? 'transparent' : cardSurface(card.tint), ...(free
       ? { position: 'absolute', left: card.x, top: card.y, width: card.width, minHeight: card.minHeight, zIndex: card.zIndex }

@@ -18,7 +18,7 @@ interface CanvasProps {
   marqueeMode?: boolean;
 }
 
-const pill = 'absolute z-10 flex items-center gap-2 rounded-full border border-(--border-chrome) bg-(--bg-chrome) px-3 py-1 text-xs tabular-nums shadow-(--shadow-card)';
+const pill = 'absolute z-10 flex items-center gap-2 rounded-full border border-(--border-chrome) bg-(--bg-chrome) px-3 py-1 text-ui tabular-nums shadow-(--shadow-card)';
 
 export function DotGridCanvas({ canvasRef, children, overlay, onOpenUnsorted, onOpenSearch, marqueeMode }: CanvasProps) {
   const spaceHeld = useKeyboardShortcuts(onOpenSearch);
@@ -63,7 +63,7 @@ export function DotGridCanvas({ canvasRef, children, overlay, onOpenUnsorted, on
       </button>
       <output className={pill + ' pointer-events-none bottom-4 left-1/2 -translate-x-1/2'} aria-live="off">{Math.round(zoom * 100)}%</output>
       {showTemplates && <BoardTemplateStrip boardId={activeBoardId} />}
-      {error && <p role="alert" data-canvas-overlay className="absolute bottom-4 left-4 rounded bg-(--bg-card) px-3 py-2 text-xs text-(--accent-danger)">{localizeImageError(error)}</p>}
+      {error && <p role="alert" data-canvas-overlay className="absolute bottom-4 left-4 rounded bg-(--bg-card) px-3 py-2 text-meta text-(--accent-danger)">{localizeImageError(error)}</p>}
       {overlay && <div data-canvas-overlay className="pointer-events-none absolute inset-0 [&>*]:pointer-events-auto">{overlay}</div>}
     </div>
   );

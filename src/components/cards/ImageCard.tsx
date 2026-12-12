@@ -38,7 +38,7 @@ function AssetImage({ card }: { card: ImageData }) {
       onClick={() => setExpanded(true)}><Expand size={14} /></button>
     {expanded && <ImageLightbox key={url} card={card} src={url} onClose={() => setExpanded(false)} />}
   </div> :
-    <div role="status" style={{ aspectRatio: ratio ?? '4 / 3' }} className="flex flex-col items-center justify-center gap-2 bg-[var(--bg-column-slot)] text-xs text-[var(--text-secondary)]">
+    <div role="status" style={{ aspectRatio: ratio ?? '4 / 3' }} className="flex flex-col items-center justify-center gap-2 bg-[var(--bg-column-slot)] text-meta text-[var(--text-secondary)]">
       {url === null && <ImageOff size={18} />}{url === null ? '图片无法显示' : '正在加载图片…'}
     </div>;
 }
@@ -46,7 +46,7 @@ function AssetImage({ card }: { card: ImageData }) {
 export function ImageCard({ card, ...frame }: CardProps<ImageData>) {
   return <CardFrame card={card} {...frame}>
     <AssetImage key={card.assetId} card={card} />
-    <input aria-label="图片说明" placeholder="添加图片说明..." className={field + ' px-3 py-1.5 text-xs text-[var(--text-secondary)]'}
+    <input aria-label="图片说明" placeholder="添加图片说明..." className={field + ' px-3 py-1.5 text-body text-[var(--text-secondary)]'}
       value={card.caption} onChange={event => useWorkspaceStore.getState().updateCard(card.id, { caption: event.target.value })} />
   </CardFrame>;
 }

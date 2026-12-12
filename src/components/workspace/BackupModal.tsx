@@ -94,16 +94,16 @@ export function BackupModal({ onClose }: { onClose: () => void }) {
           setTab(next);
           document.getElementById('tab-' + next)?.focus();
         }}
-        className={'border-b-2 px-3 py-2 text-sm focus-visible:outline-(--accent-primary) ' +
+        className={'border-b-2 px-3 py-2 text-ui focus-visible:outline-(--accent-primary) ' +
           (tab === id ? 'border-(--accent-primary) font-semibold' : 'border-transparent text-(--text-secondary) hover:bg-(--bg-hover)')}>
         {id === 'backup' ? '本地备份' : '从 Milanote 导入'}
       </button>)}
     </div>
     <div hidden={tab !== 'backup'} id="panel-backup" role="tabpanel" aria-labelledby="tab-backup">
-      {stats && <p className="mb-4 text-xs text-(--text-muted) tabular-nums">
+      {stats && <p className="mb-4 text-meta text-(--text-muted) tabular-nums">
         本地占用：{stats.boardCount} 个看板 · {stats.cardCount} 张卡片 · {stats.imageCount} 张图片 ({formatBytes(stats.totalAssetBytes)})
       </p>}
-      {manualBackupStale && <p className="mb-3 text-xs text-(--text-muted)">距上次手动导出备份已超过 7 天，建议尽快再导出一份。</p>}
+      {manualBackupStale && <p className="mb-3 text-meta text-(--text-muted)">距上次手动导出备份已超过 7 天，建议尽快再导出一份。</p>}
       <div className="flex gap-2">
         <button className={control} disabled={busy} onClick={() => void run(download)}><Download size={15} />导出备份文件 (.paulnote.json)</button>
         <button className={control} disabled={busy} onClick={() => input.current?.click()}><Upload size={15} />导入备份文件</button>
@@ -112,19 +112,19 @@ export function BackupModal({ onClose }: { onClose: () => void }) {
         }} />
       </div>
       {file && <section className="mt-4 border-t border-(--border-chrome) pt-4">
-        <p className="text-sm break-words">要用 <strong>{file.name}</strong> 替换本机整个工作区吗？看板、卡片、回收站和附件都会被替换。你可以先导出备份。</p>
+        <p className="text-ui break-words">要用 <strong>{file.name}</strong> 替换本机整个工作区吗？看板、卡片、回收站和附件都会被替换。你可以先导出备份。</p>
         <div className="mt-3 flex justify-end gap-2"><button className={control} disabled={busy} onClick={() => setFile(null)}>取消</button>
           <button className={control + ' text-(--accent-danger)'} disabled={busy} onClick={() => void run(restore)}>替换工作区</button></div>
       </section>}
-      {error && <p role="alert" className="mt-4 text-sm text-(--accent-danger)">{error}</p>}
-      {(busy || status) && <p role="status" className="mt-4 text-sm text-(--text-secondary)">{busy ? '处理中…' : status}</p>}
+      {error && <p role="alert" className="mt-4 text-ui text-(--accent-danger)">{error}</p>}
+      {(busy || status) && <p role="status" className="mt-4 text-ui text-(--text-secondary)">{busy ? '处理中…' : status}</p>}
       <section className="mt-4 border-t border-(--border-chrome) pt-4" aria-labelledby="local-folder-sync-title">
-        <h3 id="local-folder-sync-title" className="text-sm font-semibold">本地文件夹自动同步</h3>
+        <h3 id="local-folder-sync-title" className="text-ui font-semibold">本地文件夹自动同步</h3>
         <FolderControls sync={sync} disabled={busy || sync.syncing || !!file} run={run} onComplete={action => {
           setStatus(action === 'restore' ? '工作区已恢复。' : '文件夹中的备份已替换。');
           if (action === 'restore') void getLocalStorageStats().then(setStats, () => setStats(null));
         }} />
-        {sync.error && <p role="alert" className="mt-3 text-sm text-(--accent-danger)">{sync.error}</p>}
+        {sync.error && <p role="alert" className="mt-3 text-ui text-(--accent-danger)">{sync.error}</p>}
       </section>
     </div>
     <div hidden={tab !== 'milanote'} id="panel-milanote" role="tabpanel" aria-labelledby="tab-milanote">
@@ -141,7 +141,7 @@ function FolderControls({ sync, disabled, run, onComplete }: {
 }) {
   const [confirmation, setConfirmation] = useState<{ token: string; action: FolderChoice } | null>(null);
   const pending = sync.pending;
-  if (!sync.supported) return <p className="mt-2 text-xs leading-normal text-(--text-muted)">
+  if (!sync.supported) return <p className="mt-2 text-meta leading-normal text-(--text-muted)">
     当前浏览器不支持文件夹自动同步（推荐使用 Chrome / Edge），请定期手动导出备份文件。
   </p>;
 
@@ -154,12 +154,12 @@ function FolderControls({ sync, disabled, run, onComplete }: {
       if (completed) onComplete(action);
     };
     return <fieldset disabled={disabled} className="mt-3 space-y-2">
-      <legend className="break-all text-sm font-medium">{pending.folderName} / {SYNC_FILE_NAME}</legend>
-      <p className="text-xs text-(--text-secondary) tabular-nums">
+      <legend className="break-all text-ui font-medium">{pending.folderName} / {SYNC_FILE_NAME}</legend>
+      <p className="text-meta text-(--text-secondary) tabular-nums">
         文件修改时间 {formatSynced(pending.modifiedAt)} · {pending.boardCount} 个看板 · {pending.cardCount} 张卡片
       </p>
       {action ? <>
-        <p className="text-sm break-words">{action === 'restore'
+        <p className="text-ui break-words">{action === 'restore'
           ? '文件中的看板、卡片、回收站和附件将替换本机整个工作区。你可以先导出备份。'
           : <>要用当前工作区覆盖 <strong>{pending.folderName} / {SYNC_FILE_NAME}</strong> 吗？该文件中的原备份将被替换。</>}</p>
         <div className="flex flex-wrap gap-2">
@@ -180,8 +180,8 @@ function FolderControls({ sync, disabled, run, onComplete }: {
   const connected = sync.status === 'connected';
   const folder = candidate ?? sync.folderName;
   return <fieldset disabled={disabled} className="mt-3">
-    {folder && <p className="mb-1 break-words text-sm">{candidate ? '所选文件夹' : '已关联'}：{folder}</p>}
-    {connected && !candidate && <p className="mb-2 text-xs text-(--text-muted) tabular-nums">
+    {folder && <p className="mb-1 break-words text-ui">{candidate ? '所选文件夹' : '已关联'}：{folder}</p>}
+    {connected && !candidate && <p className="mb-2 text-meta text-(--text-muted) tabular-nums">
       {sync.syncing ? '正在同步…' : sync.lastSyncedAt ? '最近同步 ' + formatSynced(sync.lastSyncedAt) : '尚未同步'}
     </p>}
     <div className="flex flex-wrap gap-2">

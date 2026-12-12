@@ -103,13 +103,13 @@ function MarkdownPreview({ source }: { source: string }) {
       if (block.kind === 'ul') return <ul key={id} className="list-disc space-y-1 pl-5">{block.items.map((item, itemIndex) => <li key={itemIndex}>{inlineNodes(item, id + itemIndex)}</li>)}</ul>;
       if (block.kind === 'ol') return <ol key={id} className="list-decimal space-y-1 pl-5">{block.items.map((item, itemIndex) => <li key={itemIndex}>{inlineNodes(item, id + itemIndex)}</li>)}</ol>;
       if (block.kind === 'quote') return <blockquote key={id} className="border-l-2 border-(--border-card) pl-3 text-(--text-secondary)"><Lines lines={block.lines} id={id} /></blockquote>;
-      if (block.kind === 'code') return <pre key={id} className="overflow-x-auto rounded-(--radius-control) bg-(--bg-column-slot) px-3 py-2 font-mono text-[13px] leading-[1.6] whitespace-pre">{block.text}</pre>;
+      if (block.kind === 'code') return <pre key={id} className="overflow-x-auto rounded-(--radius-control) bg-(--bg-column-slot) px-3 py-2 font-mono text-body leading-[1.6] whitespace-pre">{block.text}</pre>;
       return <p key={id}><Lines lines={block.lines} id={id} /></p>;
     })}
   </div>;
 }
 
-const modeButton = 'cursor-pointer rounded-(--radius-control) px-2.5 py-1 text-xs text-(--text-secondary) hover:text-(--text-primary) focus-visible:outline-2 focus-visible:outline-(--accent-primary) aria-pressed:bg-(--bg-card) aria-pressed:font-medium aria-pressed:text-(--text-primary)';
+const modeButton = 'cursor-pointer rounded-(--radius-control) px-2.5 py-1 text-ui text-(--text-secondary) hover:text-(--text-primary) focus-visible:outline-2 focus-visible:outline-(--accent-primary) aria-pressed:bg-(--bg-card) aria-pressed:font-medium aria-pressed:text-(--text-primary)';
 
 export function DocumentEditorModal({ card, onClose }: { card: DocumentCard; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -176,7 +176,7 @@ export function DocumentEditorModal({ card, onClose }: { card: DocumentCard; onC
         <input data-dialog-focus aria-label="文档标题" placeholder="未命名文档" autoComplete="off" value={card.title}
           className="w-full min-w-0 bg-transparent text-[1.75rem] font-semibold leading-[1.25] tracking-[-0.02em] outline-none placeholder:text-(--text-muted) focus-visible:shadow-[inset_0_-1px_var(--accent-primary)]"
           onChange={event => save({ title: event.target.value })} />
-        <p className="mt-1 text-xs text-(--text-muted) tabular-nums">{words} 字 · {chars} 字符</p>
+        <p className="mt-1 text-meta text-(--text-muted) tabular-nums">{words} 字 · {chars} 字符</p>
       </div>
       <div className="flex shrink-0 items-center gap-1.5 pt-1">
         <div role="group" aria-label="写作模式" className="flex rounded-(--radius-control) bg-(--bg-hover) p-0.5">
@@ -187,9 +187,9 @@ export function DocumentEditorModal({ card, onClose }: { card: DocumentCard; onC
       </div>
     </header>
     {preview
-      ? <div className="min-h-0 flex-1 overflow-y-auto px-8 py-6 text-[16px] leading-[1.75]"><MarkdownPreview source={card.body} /></div>
+      ? <div className="min-h-0 flex-1 overflow-y-auto px-8 py-6 text-heading leading-[1.75]"><MarkdownPreview source={card.body} /></div>
       : <textarea aria-label="正文" placeholder="从这里开始写作" value={card.body}
-        className="min-h-0 w-full flex-1 resize-none bg-transparent px-8 py-6 text-[16px] leading-[1.75] outline-none placeholder:text-(--text-muted)"
+        className="min-h-0 w-full flex-1 resize-none bg-transparent px-8 py-6 text-heading leading-[1.75] outline-none placeholder:text-(--text-muted)"
         onChange={event => save({ body: event.target.value })} />}
   </dialog>;
 

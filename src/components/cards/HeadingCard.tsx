@@ -100,7 +100,7 @@ export const headingChromeCss = `
 `;
 
 function headingActionClass(active: boolean) {
-  return toolButton + ' shrink-0 px-1 text-[11px] font-semibold tracking-normal' +
+  return toolButton + ' shrink-0 px-1 text-meta font-semibold tracking-normal' +
     (active ? ' text-[var(--accent-primary)] shadow-[inset_0_-2px_0_var(--accent-primary)]' : '');
 }
 

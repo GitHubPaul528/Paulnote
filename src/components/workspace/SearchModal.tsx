@@ -101,7 +101,7 @@ export function SearchModal({ canvasRef, onClose, onUnsorted }: {
           setActiveIndex(0);
         }} onKeyDown={navigate} onCompositionStart={() => { composing.current = true; }}
         onCompositionEnd={() => { composing.current = false; }}
-        className="w-full bg-transparent text-sm outline-none" />
+        className="w-full bg-transparent text-ui outline-none" />
     </div>
     <div role="group" aria-label="搜索范围" className="my-2 flex gap-1">
       {[false, true].map(local => {
@@ -110,12 +110,12 @@ export function SearchModal({ canvasRef, onClose, onUnsorted }: {
           setCurrentBoardOnly(local);
           setActiveIndex(0);
           inputRef.current?.focus();
-        }} className="cursor-pointer rounded-(--radius-control) px-2 py-1 text-xs text-(--text-secondary) hover:bg-(--bg-hover) focus-visible:outline-(--accent-primary) aria-pressed:bg-(--accent-primary-soft) aria-pressed:text-(--accent-primary)">
+        }} className="cursor-pointer rounded-(--radius-control) px-2 py-1 text-meta text-(--text-secondary) hover:bg-(--bg-hover) focus-visible:outline-(--accent-primary) aria-pressed:bg-(--accent-primary-soft) aria-pressed:text-(--accent-primary)">
           {label}
         </button>;
       })}
     </div>
-    {query.trim() && !results.length && <p role="status" className="mt-4 text-sm text-(--text-secondary)">未找到匹配内容</p>}
+    {query.trim() && !results.length && <p role="status" className="mt-4 text-ui text-(--text-secondary)">未找到匹配内容</p>}
     <ul id={listId} role="listbox" aria-label="搜索结果" hidden={!results.length}
       className="max-h-[48dvh] overflow-y-auto overscroll-contain">
       {results.map((result, i) => <li key={result.cardId ? 'card-' + result.cardId : 'board-' + result.boardId}
@@ -124,9 +124,9 @@ export function SearchModal({ canvasRef, onClose, onUnsorted }: {
         onPointerMove={e => { if (e.pointerType === 'mouse') setActiveIndex(i); }}
         onMouseDown={e => e.preventDefault()} onClick={() => open(result)}
         className="cursor-pointer rounded-(--radius-control) px-2 py-2 aria-selected:bg-(--accent-primary-soft)">
-        <span className="block truncate text-sm font-medium">{result.title}</span>
-        {result.snippet && <span className="block wrap-anywhere text-sm">{result.snippet}</span>}
-        <span className="block wrap-anywhere text-xs text-(--text-secondary)">{result.context}</span>
+        <span className="block truncate text-ui font-medium">{result.title}</span>
+        {result.snippet && <span className="block wrap-anywhere text-ui">{result.snippet}</span>}
+        <span className="block wrap-anywhere text-meta text-(--text-secondary)">{result.context}</span>
       </li>)}
     </ul>
   </WorkspaceDialog>;

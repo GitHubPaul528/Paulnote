@@ -6,7 +6,7 @@ export function ZoomControls({ canvasRef }: { canvasRef: CanvasRef }) {
   const zoom = useWorkspaceStore(s => s.boards[s.activeBoardId]?.viewport.zoom ?? 1);
   const standard = zoomPresets.some(preset => preset === zoom);
   const actions = canvasActions(canvasRef);
-  return <label className="relative inline-flex items-center text-xs tabular-nums">
+  return <label className="relative inline-flex items-center text-ui tabular-nums">
     <select aria-label="缩放" value={zoom}
       className="h-7 appearance-none rounded-(--radius-control) pl-2 pr-6 hover:bg-(--bg-hover) focus-visible:outline-(--accent-primary)"
       onChange={event => {

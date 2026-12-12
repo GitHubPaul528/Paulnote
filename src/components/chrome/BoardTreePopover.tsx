@@ -64,7 +64,7 @@ function BoardDirectory({ onSelect }: { onSelect: (id: BoardId) => void }) {
           className="flex min-w-0 flex-1 items-center gap-2 rounded-(--radius-control) py-1.5 pr-2 text-left">
           <span aria-hidden="true" className="size-2 shrink-0 rounded-full" style={{ backgroundColor: resolveBoardColorStyle(board.iconColor) }} />
           <span className={'truncate ' + (current ? 'font-semibold' : '')}>{boardDisplayTitle(board)}</span>
-          <span className="ml-auto shrink-0 text-xs text-(--text-muted) tabular-nums">{formatCountLabel(getBoardCounts(board.id, cards))}</span>
+          <span className="ml-auto shrink-0 text-meta text-(--text-muted) tabular-nums">{formatCountLabel(getBoardCounts(board.id, cards))}</span>
         </button>
       </div>
       {expanded && children.length > 0 && <ul className="ml-3">{children.map(row)}</ul>}

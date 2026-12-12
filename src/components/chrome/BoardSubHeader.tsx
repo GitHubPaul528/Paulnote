@@ -27,7 +27,7 @@ function BoardTitle({ board }: { board: Board }) {
 export function BoardSubHeader() {
   const board = useWorkspaceStore(s => s.boards[s.activeBoardId]);
   return <div className="flex h-(--subbar-height) shrink-0 items-center justify-center border-b border-(--border-chrome) bg-(--bg-chrome) px-4">
-    <div className="flex min-w-0 max-w-[320px] items-center justify-center text-[18px] font-semibold tracking-[-0.015em]">
+    <div className="flex min-w-0 max-w-[320px] items-center justify-center text-panel font-semibold tracking-[-0.015em]">
       {board && <BoardTitle key={board.id} board={board} />}
     </div>
   </div>;

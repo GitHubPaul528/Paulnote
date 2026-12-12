@@ -19,7 +19,7 @@ import { computeContentBounds, coveredCards, type CardLayer, type CardRect } fro
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
 import type { Card } from '../../types/workspace';
 
-export const control = 'inline-flex items-center justify-center gap-2 rounded-(--radius-control) border border-(--border-chrome) px-3 py-1.5 text-sm hover:bg-(--bg-hover) focus-visible:outline-(--accent-primary) disabled:opacity-50';
+export const control = 'inline-flex items-center justify-center gap-2 rounded-(--radius-control) border border-(--border-chrome) px-3 py-1.5 text-ui hover:bg-(--bg-hover) focus-visible:outline-(--accent-primary) disabled:opacity-50';
 
 export function WorkspaceDialog({ title, drawer, busy, children, onClose }: {
   title: string; drawer?: boolean; busy?: boolean; children: ReactNode; onClose: () => void;
@@ -35,7 +35,7 @@ export function WorkspaceDialog({ title, drawer, busy, children, onClose }: {
     ? 'inset-y-0 right-0 left-auto m-0 h-dvh max-h-dvh w-96 motion-safe:transition-transform motion-safe:duration-150 starting:translate-x-full'
     : 'inset-0 m-auto max-h-[80dvh] w-[30rem] rounded-(--radius-control)';
   return <dialog ref={ref} aria-label={title}
-    className={placement + ' fixed max-w-[96vw] flex-col overflow-hidden border border-(--border-chrome) bg-(--bg-card) text-(--text-primary) shadow-(--shadow-popover) open:flex backdrop:bg-(--text-primary)/20'}
+    className={placement + ' fixed max-w-[96vw] flex-col overflow-hidden border border-(--border-chrome) bg-(--bg-card) text-ui text-(--text-primary) shadow-(--shadow-popover) open:flex backdrop:bg-(--text-primary)/20'}
     onCancel={e => { e.preventDefault(); if (!busy) onClose(); }}
     onClick={e => {
       if (busy || e.target !== e.currentTarget) return;
@@ -44,7 +44,7 @@ export function WorkspaceDialog({ title, drawer, busy, children, onClose }: {
     }}
     onKeyDown={e => e.stopPropagation()} onPaste={e => e.stopPropagation()}>
     <header className="flex shrink-0 items-center justify-between border-b border-(--border-chrome) px-5 py-3">
-      <h2 className="text-[15px] font-semibold">{title}</h2>
+      <h2 className="text-panel font-semibold">{title}</h2>
       <button type="button" aria-label="关闭" disabled={busy} onClick={onClose}
         className="grid size-8 place-items-center rounded-(--radius-control) text-(--text-secondary) hover:bg-(--bg-hover)"><X size={16} /></button>
     </header>
@@ -195,7 +195,7 @@ export function WorkspaceCanvas({ canvasRef, onOpenSearch, onOpenBackup, onOpenU
       case 'sketch': return <SketchCard key={card.id} card={card} {...frame} />;
     }
   }
-  return <main className="flex h-dvh min-w-0 flex-col overflow-hidden">
+  return <main className="flex h-dvh min-w-0 flex-col overflow-hidden text-ui">
     <TopBar canvasRef={canvasRef} onOpenSearch={onOpenSearch} onOpenBackup={onOpenBackup} />
     <div className={'flex min-h-0 flex-1 ' + (dragState.overTrash ? '[&_[data-trash-zone]]:bg-(--bg-hover) [&_[data-trash-zone]]:text-(--accent-danger)' : '')}
       onContextMenu={openContextMenu}>

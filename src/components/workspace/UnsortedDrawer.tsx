@@ -92,20 +92,20 @@ export function UnsortedDrawer({ canvasRef, selectedId, renderCard, dropHighligh
     onKeyDown={e => e.stopPropagation()}
     onPaste={e => e.stopPropagation()}>
     <header className="relative flex h-11 shrink-0 items-center justify-center border-b border-(--border-chrome) px-4">
-      <h2 className="text-[13.5px] font-semibold text-(--text-primary)">
-        未整理{items.length > 0 && <span className="ml-1.5 font-normal tabular-nums text-(--text-muted)">{items.length}</span>}
+      <h2 className="text-heading font-semibold text-(--text-primary)">
+        未整理{items.length > 0 && <span className="ml-1.5 text-meta font-normal tabular-nums text-(--text-muted)">{items.length}</span>}
       </h2>
       <button type="button" onClick={onClose}
-        className="absolute right-3 cursor-pointer rounded-(--radius-control) px-2 py-1 text-xs text-(--text-secondary) hover:bg-(--bg-hover) hover:text-(--text-primary) focus-visible:outline-2 focus-visible:outline-(--accent-primary)">
+        className="absolute right-3 cursor-pointer rounded-(--radius-control) px-2 py-1 text-ui text-(--text-secondary) hover:bg-(--bg-hover) hover:text-(--text-primary) focus-visible:outline-2 focus-visible:outline-(--accent-primary)">
         关闭
       </button>
     </header>
     <div className="flex min-h-0 flex-1 scroll-pt-9 flex-col overflow-y-auto px-3.5 pb-3.5" onDoubleClick={handleDoubleClick}>
-      {message && <p role="status" className="mt-3.5 text-center text-xs text-(--accent-danger)">{message}</p>}
+      {message && <p role="status" className="mt-3.5 text-center text-meta text-(--accent-danger)">{message}</p>}
       {items.length === 0 ? (
         <div className="flex flex-1 flex-col items-center justify-center px-6 text-center select-none">
-          <p className="text-[13.5px] leading-[1.6] text-(--text-muted)">先把想法暂存在这里，决定好去处再放到画布</p>
-          <p className="mt-2 text-xs leading-[1.6] text-(--text-muted)/80">支持从左侧拖入任意元素、拖入画布卡片，或双击空白新建笔记</p>
+          <p className="text-ui text-(--text-muted)">先把想法暂存在这里，决定好去处再放到画布</p>
+          <p className="mt-2 text-meta leading-[1.6] text-(--text-muted)/80">支持从左侧拖入任意元素、拖入画布卡片，或双击空白新建笔记</p>
         </div>
       ) : (
         <ul ref={list} className="flex flex-col gap-9 pt-9">

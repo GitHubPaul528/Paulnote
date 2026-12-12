@@ -95,7 +95,7 @@ function Swatch({ label, color, pressed, onClick }: { label: string; color: stri
 export function CardLabelRow({ labels, className = '' }: { labels?: readonly CardLabel[]; className?: string }) {
   if (!labels?.length) return null;
   return <div className={'flex flex-wrap gap-1 px-2.5 pt-2 ' + className}>
-    {labels.map(label => <span key={label.id} className="max-w-full truncate rounded-full px-1.5 py-px text-xs leading-4 text-[var(--text-primary)]"
+    {labels.map(label => <span key={label.id} className="max-w-full truncate rounded-full px-1.5 py-px text-meta leading-4 text-[var(--text-primary)]"
       style={{ backgroundColor: labelSurface(label.color) }}>{label.text}</span>)}
   </div>;
 }
@@ -208,7 +208,7 @@ export function CardStylePopover({ card, variant = 'toolbar', onOpenChange }: {
       style={pos ? { top: pos.top, left: pos.left } : { top: -9999, left: -9999 }}>
       <div className="grid gap-2.5">
         <div role="group" aria-label="背景底色" className="grid gap-1">
-          <p className="text-xs text-[var(--text-secondary)]">背景底色</p>
+          <p className="text-meta text-[var(--text-secondary)]">背景底色</p>
           <div className="flex flex-wrap gap-0.5">
             {card.type === 'note' && <button type="button" aria-label="背景底色：透明无框底" title="透明无框底" aria-pressed={transparent} className={swatchButton}
               onClick={() => { if (!transparent) commit({ transparent: true }); }}>
@@ -225,7 +225,7 @@ export function CardStylePopover({ card, variant = 'toolbar', onOpenChange }: {
           </div>
         </div>
         <div role="group" aria-label="顶部色条" className="grid gap-1">
-          <p className="text-xs text-[var(--text-secondary)]">顶部色条</p>
+          <p className="text-meta text-[var(--text-secondary)]">顶部色条</p>
           <div className="flex flex-wrap items-center gap-0.5">
             <button type="button" aria-label="无顶部色条" title="无" aria-pressed={!accentValue(card.topStripColor)} className={swatchButton}
               onClick={() => { if (card.topStripColor && card.topStripColor !== clearedStrip) commitStrip(clearedStrip, true); }}>
@@ -252,29 +252,29 @@ export function CardStylePopover({ card, variant = 'toolbar', onOpenChange }: {
           commit({ labels: next });
           setDraft('');
         }}>
-        <p className="text-xs text-[var(--text-muted)]">卡片标签</p>
+        <p className="text-meta text-[var(--text-muted)]">卡片标签</p>
         <div className="flex flex-wrap gap-1">
           {labelPresets.map(preset => {
             const on = card.labels?.some(label => label.text === preset.text) ?? false;
             return <button key={preset.text} type="button" aria-pressed={on}
               aria-label={(on ? '移除标签：' : '添加标签：') + preset.text}
-              className={'rounded-full px-2 py-0.5 text-xs text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)] ' +
+              className={'rounded-full px-2 py-0.5 text-ui text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)] ' +
                 (on ? 'outline outline-offset-1 outline-[var(--accent-primary)]' : '')}
               style={{ backgroundColor: labelSurface(preset.color) }}
               onClick={() => toggleLabel(preset.text, preset.color)}>{preset.text}</button>;
           })}
         </div>
         {customLabels.length > 0 && <div className="flex flex-wrap gap-1">
-          {customLabels.map(label => <button key={label.id} type="button" className="rounded-full px-2 py-0.5 text-xs text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)]"
+          {customLabels.map(label => <button key={label.id} type="button" className="rounded-full px-2 py-0.5 text-ui text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)]"
             style={{ backgroundColor: labelSurface(label.color) }} aria-label={'移除标签：' + label.text}
             onClick={() => commit({ labels: removeCardLabel(card.labels, label.id) })}>{label.text}</button>)}
         </div>}
         <div className="flex items-center gap-1">
           <input aria-label="标签文字" placeholder="自定义标签" maxLength={40} value={draft} autoComplete="off"
-            className="min-w-0 flex-1 bg-transparent text-xs outline-none focus-visible:shadow-[inset_0_-1px_var(--accent-primary)]"
+            className="min-w-0 flex-1 bg-transparent text-ui outline-none focus-visible:shadow-[inset_0_-1px_var(--accent-primary)]"
             onChange={event => setDraft(event.target.value)}
             onKeyDown={event => { if (event.key === 'Enter' && event.nativeEvent.isComposing) event.preventDefault(); }} />
-          <button type="submit" className={barButton + ' px-1.5 text-xs disabled:cursor-default disabled:opacity-40'} disabled={!draft.trim()}>添加</button>
+          <button type="submit" className={barButton + ' px-1.5 text-ui disabled:cursor-default disabled:opacity-40'} disabled={!draft.trim()}>添加</button>
         </div>
         <div className="flex flex-wrap items-center gap-0.5" role="group" aria-label="标签颜色">
           {stripPresets.map(preset => <Swatch key={preset} label={'标签颜色：' + stripLabel[preset]}

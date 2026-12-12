@@ -23,8 +23,8 @@ const tabs: { id: TabId; label: string }[] = [
 ];
 
 const option = 'grid size-7 place-items-center rounded-[var(--radius-control)] text-[var(--text-primary)] hover:bg-[var(--bg-hover)] focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)] aria-pressed:outline-2 aria-pressed:outline-[var(--accent-primary)]';
-const field = 'min-w-0 flex-1 rounded-[var(--radius-control)] border border-[var(--border-card)] bg-[var(--bg-column-slot)] px-2 py-1 text-[13px] text-[var(--text-primary)] outline-none focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)]';
-const quietButton = 'shrink-0 rounded-[var(--radius-control)] px-2 py-1 text-xs text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)]';
+const field = 'min-w-0 flex-1 rounded-[var(--radius-control)] border border-[var(--border-card)] bg-[var(--bg-column-slot)] px-2 py-1 text-ui text-[var(--text-primary)] outline-none focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)]';
+const quietButton = 'shrink-0 rounded-[var(--radius-control)] px-2 py-1 text-ui text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)]';
 
 function readColorInputValue(iconColor: string): string | null {
   const resolved = resolveBoardColorStyle(iconColor);
@@ -295,7 +295,7 @@ export function BoardIconPicker({ board, size = 'md' }: { board: Board; size?: '
     <div className="flex min-h-0 flex-1 gap-2">
       <div role="tablist" aria-label="图标分类" className="flex w-24 shrink-0 flex-col gap-0.5 border-r border-[var(--border-card)] pr-1">
         {tabs.map(item => <button key={item.id} type="button" role="tab" aria-selected={tab === item.id} aria-controls={panelId + '-panel'}
-          className="rounded-[var(--radius-control)] px-2 py-1.5 text-left text-xs text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)] aria-selected:bg-[var(--accent-primary-soft)] aria-selected:text-[var(--text-primary)]"
+          className="rounded-[var(--radius-control)] px-2 py-1.5 text-left text-ui text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)] aria-selected:bg-[var(--accent-primary-soft)] aria-selected:text-[var(--text-primary)]"
           onClick={() => setTab(item.id)}>{item.label}</button>)}
       </div>
       <div id={panelId + '-panel'} role="tabpanel" className="flex min-w-0 flex-1 flex-col">
@@ -309,7 +309,7 @@ export function BoardIconPicker({ board, size = 'md' }: { board: Board; size?: '
         <div className="max-h-56 overflow-y-auto overscroll-contain">
           {(tab === 'featured' || tab === 'library') && (icons.length ? <div role="group" aria-label="图标" className="grid grid-cols-6 gap-1">
             {icons.map(entry => <IconChoice key={entry.name} entry={entry} pressed={resolved.kind === 'lucide' && resolved.name === entry.name} onPick={pickIcon} />)}
-          </div> : <p className="px-1 py-6 text-center text-xs text-[var(--text-muted)]">没有匹配的图标</p>)}
+          </div> : <p className="px-1 py-6 text-center text-meta text-[var(--text-muted)]">没有匹配的图标</p>)}
           {tab === 'text' && <div className="flex flex-col gap-2">
             <div className="flex gap-1">
               <input aria-label="自定义字母或数字" placeholder="1 到 2 个字符" value={textDraft}
@@ -318,23 +318,23 @@ export function BoardIconPicker({ board, size = 'md' }: { board: Board; size?: '
                 className={field} />
               <button type="button" className={quietButton} onClick={applyText}>使用</button>
             </div>
-            {textError && <p role="alert" className="text-xs text-[var(--accent-danger)]">{textError}</p>}
+            {textError && <p role="alert" className="text-meta text-[var(--accent-danger)]">{textError}</p>}
             {shortcuts.length > 0 && <div>
-              <div className="mb-1 text-xs text-[var(--text-muted)]">快捷</div>
+              <div className="mb-1 text-meta text-[var(--text-muted)]">快捷</div>
               <div className="flex flex-wrap gap-1">{shortcuts.map(preset => <TextChoice key={preset} value={preset} color={shownColor}
                 pressed={resolved.kind === 'text' && resolved.value === preset} onPick={pickText} />)}</div>
             </div>}
             {digits.length > 0 && <div>
-              <div className="mb-1 text-xs text-[var(--text-muted)]">数字</div>
+              <div className="mb-1 text-meta text-[var(--text-muted)]">数字</div>
               <div className="grid grid-cols-6 gap-1">{digits.map(digit => <TextChoice key={digit} value={digit} color={shownColor}
                 pressed={resolved.kind === 'text' && resolved.value === digit} onPick={pickText} />)}</div>
             </div>}
             {letters.length > 0 && <div>
-              <div className="mb-1 text-xs text-[var(--text-muted)]">字母</div>
+              <div className="mb-1 text-meta text-[var(--text-muted)]">字母</div>
               <div className="grid grid-cols-6 gap-1">{letters.map(letter => <TextChoice key={letter} value={letter} color={shownColor}
                 pressed={resolved.kind === 'text' && resolved.value === letter} onPick={pickText} />)}</div>
             </div>}
-            {shortcuts.length + digits.length + letters.length === 0 && <p className="px-1 py-6 text-center text-xs text-[var(--text-muted)]">没有匹配的图标</p>}
+            {shortcuts.length + digits.length + letters.length === 0 && <p className="px-1 py-6 text-center text-meta text-[var(--text-muted)]">没有匹配的图标</p>}
           </div>}
           {tab === 'emoji' && <div className="flex flex-col gap-2">
             <div className="flex gap-1">
@@ -344,15 +344,15 @@ export function BoardIconPicker({ board, size = 'md' }: { board: Board; size?: '
                 className={field} />
               <button type="button" className={quietButton} onClick={applyEmoji}>使用</button>
             </div>
-            {emojiError && <p role="alert" className="text-xs text-[var(--accent-danger)]">{emojiError}</p>}
+            {emojiError && <p role="alert" className="text-meta text-[var(--accent-danger)]">{emojiError}</p>}
             {emojis.length ? <div role="group" aria-label="表情" className="grid grid-cols-6 gap-1">
               {emojis.map(preset => <button key={preset.value} type="button" title={preset.label} aria-label={preset.label}
                 aria-pressed={resolved.kind === 'emoji' && resolved.value === preset.value} className={option + ' text-[16px]'}
                 onClick={() => pickEmoji(preset)}>{preset.value}</button>)}
-            </div> : <p className="px-1 py-6 text-center text-xs text-[var(--text-muted)]">没有匹配的图标</p>}
+            </div> : <p className="px-1 py-6 text-center text-meta text-[var(--text-muted)]">没有匹配的图标</p>}
           </div>}
           {tab === 'upload' && <div className="flex flex-col items-start gap-2 p-1">
-            <label className="inline-flex cursor-pointer items-center rounded-[var(--radius-control)] border border-[var(--border-card)] px-3 py-2 text-xs text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]">
+            <label className="inline-flex cursor-pointer items-center rounded-[var(--radius-control)] border border-[var(--border-card)] px-3 py-2 text-ui text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]">
               {uploading ? '正在处理…' : '选择图片'}
               <input type="file" accept="image/*" disabled={uploading} className="sr-only"
                 onChange={event => {
@@ -361,7 +361,7 @@ export function BoardIconPicker({ board, size = 'md' }: { board: Board; size?: '
                   if (file) void upload(file);
                 }} />
             </label>
-            {uploadError && <p role="alert" className="text-xs text-[var(--accent-danger)]">{uploadError}</p>}
+            {uploadError && <p role="alert" className="text-meta text-[var(--accent-danger)]">{uploadError}</p>}
           </div>}
         </div>
       </div>
@@ -373,7 +373,7 @@ export function BoardIconPicker({ board, size = 'md' }: { board: Board; size?: '
         onClick={() => { setDraftColor(null); updateBoard(board.id, { iconColor: color }); }}>
         <span className="size-4 rounded-full" style={{ backgroundColor: 'var(--icon-' + color + ')' }} />
       </button>)}
-      <label className="ml-auto flex items-center gap-1 text-xs text-[var(--text-secondary)]">
+      <label className="ml-auto flex items-center gap-1 text-ui text-[var(--text-secondary)]">
         自定义颜色
         {pickerHex && <input ref={colorInput} type="color" aria-label="自定义颜色" value={pickerHex}
           onInput={onColorInput} onBlur={event => commitColor(event.currentTarget.value)}
@@ -415,7 +415,7 @@ export function BoardIconPicker({ board, size = 'md' }: { board: Board; size?: '
 
 function TextChoice({ value, color, pressed, onPick }: { value: string; color: string; pressed: boolean; onPick: (value: string) => void }) {
   return <button type="button" aria-label={value} aria-pressed={pressed}
-    className="grid size-7 place-items-center rounded-[var(--radius-board-icon)] text-[11px] font-semibold text-[var(--bg-card)] focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)] aria-pressed:outline-2 aria-pressed:outline-[var(--bg-card)]"
+    className="grid size-7 place-items-center rounded-[var(--radius-board-icon)] text-meta font-semibold text-[var(--bg-card)] focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)] aria-pressed:outline-2 aria-pressed:outline-[var(--bg-card)]"
     style={{ backgroundColor: resolveBoardColorStyle(color) }}
     onClick={() => onPick(value)}>{value}</button>;
 }

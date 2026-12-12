@@ -28,7 +28,7 @@ const dueTone: Record<DueDateStatus, string> = {
   upcoming: 'text-[var(--text-muted)]',
   done: 'text-[var(--text-muted)] line-through',
 };
-const quickAction = toolButton + ' h-6 px-1.5 text-xs';
+const quickAction = toolButton + ' h-6 px-1.5 text-ui';
 
 function tomorrowDateString() {
   const now = new Date();
@@ -73,21 +73,19 @@ function DueDateControl({ item, index, open, setEditingId, onCommit }: {
       trigger.current?.focus();
     }}>
     <button ref={trigger} type="button" title="设置截止日期"
-      aria-label={'设置第 ' + (index + 1) + ' 项截止日期'}
+      aria-label={item.dueDate ? '编辑第 ' + (index + 1) + ' 项截止日期，当前 ' + label : '设置第 ' + (index + 1) + ' 项截止日期'}
       aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? panelId : undefined}
-      className={toolButton + (open ? ' opacity-100' : ' opacity-0 group-hover/item:opacity-100 group-focus-within/item:opacity-100')}
+      className={item.dueDate
+        ? 'min-h-6 cursor-pointer rounded-sm px-0.5 text-meta whitespace-nowrap tabular-nums hover:bg-[var(--bg-hover)] focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)] ' + tone
+        : toolButton + (open ? ' opacity-100' : ' opacity-0 group-hover/item:opacity-100 group-focus-within/item:opacity-100')}
       onClick={() => setEditingId(open ? null : item.id)}>
-      <Calendar size={12} aria-hidden="true" />
+      {item.dueDate ? label : <Calendar size={12} aria-hidden="true" />}
     </button>
-    {item.dueDate && <button type="button"
-      className={'cursor-pointer rounded-sm px-0.5 text-xs whitespace-nowrap tabular-nums hover:bg-[var(--bg-hover)] focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)] ' + tone}
-      aria-label={'编辑第 ' + (index + 1) + ' 项截止日期，当前 ' + label}
-      onClick={() => setEditingId(item.id)}>{label}</button>}
     {open && <div id={panelId} role="dialog" aria-label="设置截止日期"
       className="absolute top-full right-0 z-30 mt-1 flex w-max flex-col gap-1.5 rounded-[var(--radius-control)] border border-[var(--border-card)] bg-[var(--bg-card)] p-2 shadow-[var(--shadow-popover)]"
       onPointerDown={event => event.stopPropagation()}>
       <input ref={dateInput} type="date" aria-label="截止日期" value={item.dueDate ?? ''}
-        className="h-7 rounded-[var(--radius-control)] border border-[var(--border-card)] bg-[var(--bg-card)] px-1.5 text-xs text-[var(--text-primary)] tabular-nums outline-none focus-visible:border-[var(--accent-primary)]"
+        className="h-7 rounded-[var(--radius-control)] border border-[var(--border-card)] bg-[var(--bg-card)] px-1.5 text-ui text-[var(--text-primary)] tabular-nums outline-none focus-visible:border-[var(--accent-primary)]"
         onChange={event => commit(event.target.value)} />
       <div className="flex gap-1">
         <button type="button" className={quickAction} onClick={() => commit(today)}>今天</button>
@@ -141,7 +139,7 @@ const TodoContent = memo(function TodoContent({ card }: { card: Todo }) {
 
   return <div className="cursor-grab p-3 active:cursor-grabbing">
     <DragFirstField className="mb-1">
-      <input className={dragField + ' text-[15px] leading-snug font-semibold'} aria-label="清单标题" placeholder="清单标题"
+      <input className={dragField + ' text-heading font-semibold'} aria-label="清单标题" placeholder="清单标题"
         value={card.title} onChange={e => update(card.id, { title: e.target.value })} />
     </DragFirstField>
     <ul className="space-y-0.5">{card.items.map((item, index) => <li key={item.id} className="group/item flex items-start gap-2 py-0.5">
@@ -151,7 +149,7 @@ const TodoContent = memo(function TodoContent({ card }: { card: Todo }) {
       <DragFirstField className="min-w-0 flex-1">
         <textarea rows={1} aria-label={'第 ' + (index + 1) + ' 项'} placeholder="添加待办..."
           ref={el => { if (el) inputs.current.set(item.id, el); else inputs.current.delete(item.id); }}
-          className={dragField + ' resize-none overflow-hidden break-words leading-[1.55] [overflow-wrap:anywhere]' + (item.bold ? ' font-bold' : '') + (item.done ? ' text-[var(--text-muted)] line-through' : '')}
+          className={dragField + ' resize-none overflow-hidden break-words [overflow-wrap:anywhere]' + (item.bold ? ' font-bold' : '') + (item.done ? ' text-[var(--text-muted)] line-through' : '')}
           value={item.text} onChange={e => update(card.id, { items: editItem(card.items, item.id, { text: e.target.value }) })}
           onKeyDown={event => {
             if (event.nativeEvent.isComposing || event.keyCode === 229) return;
@@ -180,7 +178,7 @@ const TodoContent = memo(function TodoContent({ card }: { card: Todo }) {
       <DueDateControl item={item} index={index} open={editingDueId === item.id} setEditingId={setEditingDueId}
         onCommit={dueDate => setDueDate(item.id, dueDate)} />
     </li>)}</ul>
-    <button ref={addButton} type="button" className={toolButton + ' mt-1 gap-1 text-xs'} onClick={() => insert(card.items.length - 1)}>
+    <button ref={addButton} type="button" className={toolButton + ' mt-1 gap-1 text-ui'} onClick={() => insert(card.items.length - 1)}>
       <Plus size={13} /> 添加项目
     </button>
   </div>;

@@ -36,7 +36,7 @@ export function LineItem({ line, path, selected, markerId }: LineItemProps) {
       {line.label && (
         <foreignObject x={path.midpoint.x - 96} y={path.midpoint.y - 13} width={192} height={26}>
           <div className="flex h-full items-center justify-center">
-            <span className="pointer-events-auto cursor-pointer truncate rounded-full border border-(--border-card) bg-(--bg-card) px-2 text-xs text-(--text-secondary)"
+            <span className="pointer-events-auto cursor-pointer truncate rounded-full border border-(--border-card) bg-(--bg-card) px-2 text-meta text-(--text-secondary)"
               title={line.label}>{line.label}</span>
           </div>
         </foreignObject>

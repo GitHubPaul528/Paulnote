@@ -39,7 +39,7 @@ export function BoardCard({ card, onDragStart }: { card: BoardCardEntity; onDrag
     <BoardIconPicker board={board} size={inFlow ? 'md' : 'lg'} />
     <div className={'min-w-0 ' + (inFlow ? 'flex-1' : 'max-w-full')}>
       {editing ? <input autoFocus aria-label="看板标题" defaultValue={boardDisplayTitle(board)}
-        className={'w-full rounded-sm bg-[var(--bg-card)] px-1 text-[14px] font-semibold outline-1 outline-[var(--accent-primary)] ' + (inFlow ? '' : 'text-center')}
+        className={'w-full rounded-sm bg-[var(--bg-card)] px-1 text-heading font-semibold outline-1 outline-[var(--accent-primary)] ' + (inFlow ? '' : 'text-center')}
         onFocus={e => e.target.select()}
         onBlur={e => {
           const title = e.target.value.trim();
@@ -52,9 +52,9 @@ export function BoardCard({ card, onDragStart }: { card: BoardCardEntity; onDrag
           if (e.key === 'Enter') e.currentTarget.blur();
           if (e.key === 'Escape') { e.currentTarget.value = board.title; e.currentTarget.blur(); }
         }} /> : <div className={inFlow
-          ? 'truncate text-[14px] leading-[1.35] font-semibold text-[var(--text-primary)]'
-          : 'break-words text-[13.5px] leading-[1.35] font-semibold text-[var(--text-primary)]'}>{boardDisplayTitle(board)}</div>}
-      <div className="mt-0.5 tabular-nums text-[11.5px] leading-[1.3] text-[var(--text-muted)]">{counts}</div>
+          ? 'truncate text-heading font-semibold text-[var(--text-primary)]'
+          : 'break-words text-heading font-semibold text-[var(--text-primary)]'}>{boardDisplayTitle(board)}</div>}
+      <div className="mt-0.5 tabular-nums text-meta text-[var(--text-muted)]">{counts}</div>
     </div>
     {!editing && <div data-board-action="true"
       className={'flex shrink-0 items-center gap-0.5 rounded-[var(--radius-control)] ' +

@@ -33,7 +33,7 @@ function EmptyTrashControl({ confirming, onAsk, onCancel, onConfirm }: {
   confirming: boolean; onAsk: () => void; onCancel: () => void; onConfirm: () => void;
 }) {
   if (confirming) return <div className="flex flex-wrap items-center gap-2" role="group" aria-label="确认清空回收站">
-    <span className="text-sm">确认清空？</span>
+    <span className="text-ui">确认清空？</span>
     <button type="button" className={danger} onClick={onConfirm}>清空</button>
     <button type="button" className={control} onClick={onCancel}>取消</button>
   </div>;
@@ -59,12 +59,12 @@ export function TrashDrawer({ onClose }: { onClose: () => void }) {
   return <WorkspaceDialog title="回收站" drawer onClose={onClose}>
     {emptyControl()}
     {entries.length === 0
-      ? <p className="mt-5 text-sm text-(--text-secondary)">回收站为空，拖拽卡片到左下角回收站即可暂存删除。</p>
+      ? <p className="mt-5 text-ui text-(--text-secondary)">回收站为空，拖拽卡片到左下角回收站即可暂存删除。</p>
       : <ul className="mt-4 divide-y divide-(--border-chrome)">{entries.map(entry =>
         <li key={entry.id} className="flex items-start gap-2 py-3">
           <div className="min-w-0 flex-1">
-            <p className="line-clamp-2 break-words text-sm">{entry.summary}</p>
-            <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-(--text-muted)">
+            <p className="line-clamp-2 break-words text-ui">{entry.summary}</p>
+            <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-meta text-(--text-muted)">
               <span className="max-w-full truncate rounded-(--radius-control) bg-(--bg-hover) px-1.5 py-0.5">{originLabel(entry)}</span>
               <time dateTime={new Date(entry.deletedAt).toISOString()} title={absoluteDeletedAt(entry.deletedAt)} className="tabular-nums">
                 {formatDeletedAt(entry.deletedAt)}

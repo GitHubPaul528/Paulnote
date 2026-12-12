@@ -1,5 +1,8 @@
 import type { CardType } from '../../types/workspace';
 
+export const appleShortcuts = /Mac|iPhone|iPad|iPod/.test(globalThis.navigator?.platform ?? '');
+export const shortcutModifier = appleShortcuts ? '⌘' : 'Ctrl+';
+
 export function boardDisplayTitle(board: { id: string; title: string }) {
   return board.id === 'home' && board.title === 'Home' ? '首页' : board.title;
 }

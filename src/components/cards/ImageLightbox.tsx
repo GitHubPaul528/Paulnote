@@ -68,7 +68,7 @@ function AnnotationShape({ stroke }: { stroke: ImageStroke }) {
 
 function PillButton({ label, onClick, disabled, pressed }: { label: string; onClick: () => void; disabled?: boolean; pressed?: boolean }) {
   return <button type="button" aria-label={label} aria-pressed={pressed} disabled={disabled} onClick={onClick}
-    className="shrink-0 cursor-pointer rounded-full px-2.5 py-1 text-xs whitespace-nowrap text-(--text-secondary) hover:bg-(--bg-hover) focus-visible:outline-2 focus-visible:outline-(--accent-primary) aria-pressed:bg-(--accent-primary-soft) aria-pressed:text-(--accent-primary) disabled:cursor-default disabled:opacity-40">
+    className="shrink-0 cursor-pointer rounded-full px-2.5 py-1 text-ui whitespace-nowrap text-(--text-secondary) hover:bg-(--bg-hover) focus-visible:outline-2 focus-visible:outline-(--accent-primary) aria-pressed:bg-(--accent-primary-soft) aria-pressed:text-(--accent-primary) disabled:cursor-default disabled:opacity-40">
     {label}
   </button>;
 }
@@ -331,11 +331,11 @@ export function ImageLightbox({ card, src, onClose }: { card: ImageData; src: st
         {mode === 'draw' && <div aria-label="标注区域" className={'absolute inset-0 touch-none ' + (tool === 'pen' ? 'cursor-crosshair' : 'cursor-pointer')}
           onPointerDown={onDrawPointerDown} onPointerMove={onDrawPointerMove} onPointerUp={finishStroke} onPointerCancel={finishStroke} />}
       </div>
-      <figcaption className="flex max-w-full flex-wrap items-baseline justify-center gap-x-3 px-2 text-center text-sm">
+      <figcaption className="flex max-w-full flex-wrap items-baseline justify-center gap-x-3 px-2 text-center text-ui">
         {mode === 'view' && card.caption && <span className="break-words [overflow-wrap:anywhere]">{card.caption}</span>}
-        <span className="text-xs whitespace-nowrap text-(--text-secondary) tabular-nums">{sizeLabel}</span>
+        <span className="text-meta whitespace-nowrap text-(--text-secondary) tabular-nums">{sizeLabel}</span>
       </figcaption>
-      {status === 'error' && <p role="alert" className="text-center text-xs text-(--accent-danger)">{errorText}</p>}
+      {status === 'error' && <p role="alert" className="text-center text-meta text-(--accent-danger)">{errorText}</p>}
     </figure>
     <div role="toolbar" aria-label={mode === 'edit' ? '编辑图片' : mode === 'draw' ? '图上标注' : '图片'}
       className="fixed bottom-4 left-1/2 z-20 flex max-w-[calc(100vw-1.5rem)] -translate-x-1/2 items-center gap-1 overflow-x-auto rounded-full border border-(--border-chrome) bg-(--bg-chrome) px-2 py-1 text-(--text-primary) shadow-(--shadow-popover) [scrollbar-width:none]">

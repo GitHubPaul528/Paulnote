@@ -190,7 +190,7 @@ function PillButton({ label, onClick, disabled, pressed, primary }: {
   label: string; onClick: () => void; disabled?: boolean; pressed?: boolean; primary?: boolean;
 }) {
   return <button type="button" aria-label={label} title={label} aria-pressed={pressed} disabled={disabled} onClick={onClick}
-    className={'shrink-0 cursor-pointer rounded-full px-2.5 py-1 text-xs whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-(--accent-primary) disabled:cursor-default disabled:opacity-40 motion-safe:transition-[background-color,color] motion-safe:duration-150 ' +
+    className={'shrink-0 cursor-pointer rounded-full px-2.5 py-1 text-ui whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-(--accent-primary) disabled:cursor-default disabled:opacity-40 motion-safe:transition-[background-color,color] motion-safe:duration-150 ' +
       (primary
         ? 'bg-(--accent-primary) font-medium text-(--bg-card) hover:opacity-90'
         : 'text-(--text-secondary) hover:bg-(--bg-hover) aria-pressed:bg-(--accent-primary-soft) aria-pressed:text-(--accent-primary)')}>
@@ -404,7 +404,7 @@ export function SketchModal({ card, aspect, onClose }: SketchModalProps) {
         </button>
       </div>
     </div>
-    {error && <p role="alert" className="rounded-full bg-(--bg-chrome) px-3 py-1 text-xs text-(--accent-danger)">{error}</p>}
+    {error && <p role="alert" className="rounded-full bg-(--bg-chrome) px-3 py-1 text-meta text-(--accent-danger)">{error}</p>}
     <div role="toolbar" aria-label="绘制工具"
       className="flex max-w-[calc(100vw-1.5rem)] items-center gap-1 overflow-x-auto rounded-full border border-(--border-chrome) bg-(--bg-chrome) px-2 py-1 shadow-(--shadow-popover) [scrollbar-width:none]">
       <PillButton label="画笔" pressed={tool === 'pen'} onClick={() => { setTool('pen'); setSelectedId(null); }} />

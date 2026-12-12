@@ -10,7 +10,7 @@ import { ExportModal } from '../workspace/ExportModal';
 import { ShortcutsModal } from '../workspace/ShortcutsModal';
 import type { Board, BoardId } from '../../types/workspace';
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
-import { boardDisplayTitle } from './uiCopy';
+import { boardDisplayTitle, shortcutModifier } from './uiCopy';
 
 export function boardAncestry(boards: Record<BoardId, Board>, active: BoardId): Board[] {
   const path = [];
@@ -30,7 +30,7 @@ function SaveStatus() {
   const status = useWorkspaceStore(s => s.saveStatus);
   const Icon = status === 'error' ? CircleAlert : status === 'saved' ? Check : Ellipsis;
   const text = { error: '保存失败', saving: '保存中...', saved: '已保存', idle: '正在打开...' }[status];
-  return <span role="status" title={text} className="inline-flex shrink-0 items-center gap-1 px-1 text-xs text-(--text-secondary)">
+  return <span role="status" title={text} className="inline-flex shrink-0 items-center gap-1 px-1 text-meta text-(--text-secondary)">
     <Icon size={14} aria-hidden="true" /><span className="max-lg:sr-only">{text}</span>
   </span>;
 }
@@ -59,7 +59,7 @@ function ActiveBreadcrumb({ board }: { board: Board }) {
   if (draft !== null) {
     return <input autoFocus aria-label="重命名当前看板" value={draft} size={Math.max(2, draft.length)}
       onFocus={e => e.target.select()} onChange={e => setDraft(e.target.value)} onBlur={finish}
-      className="field-sizing-content h-7 min-w-12 max-w-48 rounded-(--radius-control) bg-(--bg-hover) px-2 text-[13px] font-semibold text-(--text-primary) outline-1 outline-(--accent-primary)"
+      className="field-sizing-content h-7 min-w-12 max-w-48 rounded-(--radius-control) bg-(--bg-hover) px-2 text-ui font-semibold text-(--text-primary) outline-1 outline-(--accent-primary)"
       onKeyDown={e => {
         if (e.nativeEvent.isComposing) return;
         if (e.key === 'Enter') e.currentTarget.blur();
@@ -98,7 +98,7 @@ export function TopBar({ canvasRef, onOpenSearch, onOpenBackup }: {
   const canUndo = useWorkspaceStore(s => s.canUndo());
   const canRedo = useWorkspaceStore(s => s.canRedo());
   const s = useWorkspaceStore.getState();
-  return <header className="flex h-(--topbar-height) min-w-0 shrink-0 items-center gap-1 border-b border-(--border-chrome) bg-(--bg-chrome) px-2 text-[13px] sm:gap-3 sm:px-4">
+  return <header className="flex h-(--topbar-height) min-w-0 shrink-0 items-center gap-1 border-b border-(--border-chrome) bg-(--bg-chrome) px-2 text-ui sm:gap-3 sm:px-4">
     <span aria-label="Paulnote" className="flex shrink-0 items-center gap-2 font-semibold"><PanelsTopLeft size={19} aria-hidden="true" /><span className="hidden sm:inline">Paulnote</span></span>
     <BoardTreePopover />
     <nav aria-label="看板路径" className="flex min-w-14 flex-1 items-center gap-1 overflow-x-auto">
@@ -114,9 +114,9 @@ export function TopBar({ canvasRef, onOpenSearch, onOpenBackup }: {
       <SaveStatus />
       <button type="button" aria-label="撤销" title="撤销" disabled={!canUndo} onClick={s.undo} className={action}><Undo2 size={16} /></button>
       <button type="button" aria-label="重做" title="重做" disabled={!canRedo} onClick={s.redo} className={action}><Redo2 size={16} /></button>
-      <button type="button" aria-label="搜索" title="搜索 (⌘K / Ctrl+K)" onClick={onOpenSearch} className={action + ' gap-1.5'}>
+      <button type="button" aria-label="搜索" title={'搜索 (' + shortcutModifier + 'K)'} onClick={onOpenSearch} className={action + ' gap-1.5'}>
         <Search size={15} aria-hidden="true" />
-        <kbd className="hidden items-center rounded border border-(--border-chrome) bg-(--bg-column-slot) px-1 py-0.5 font-sans text-[11px] leading-none text-(--text-muted) sm:inline-flex">⌘K / Ctrl+K</kbd>
+        <kbd className="hidden items-center rounded border border-(--border-chrome) bg-(--bg-column-slot) px-1 py-0.5 font-sans text-meta text-(--text-muted) sm:inline-flex">{shortcutModifier}K</kbd>
       </button>
       <button type="button" aria-label="备份" title="备份" onClick={onOpenBackup} className={action}><Archive size={16} /></button>
       <BoardExport key={active} boardId={active} />

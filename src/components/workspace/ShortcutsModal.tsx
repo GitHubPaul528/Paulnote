@@ -38,17 +38,17 @@ export function ShortcutsModal({ onClose }: { onClose: () => void }) {
   return <WorkspaceDialog title="快捷键" onClose={onClose}>
     <div tabIndex={-1} data-dialog-focus className="flex flex-col gap-5 outline-none">
       {groups.map(group => <section key={group.title}>
-        <h3 className="mb-1 text-xs text-(--text-muted)">{group.title}</h3>
+        <h3 className="mb-1 text-meta text-(--text-muted)">{group.title}</h3>
         <dl>
           {group.items.map(item => <div key={item.keys} className="flex items-baseline justify-between gap-4 border-b border-(--border-chrome) py-2 last:border-b-0">
-            <dt className="text-sm text-(--text-primary)">{item.label}</dt>
-            <dd className="shrink-0 text-xs whitespace-nowrap text-(--text-secondary) tabular-nums">{item.keys}</dd>
+            <dt className="text-ui text-(--text-primary)">{item.label}</dt>
+            <dd className="shrink-0 text-meta whitespace-nowrap text-(--text-secondary) tabular-nums">{item.keys}</dd>
           </div>)}
         </dl>
       </section>)}
       <section className="border-t border-(--border-chrome) pt-4">
-        <h3 className="mb-2 text-xs text-(--text-muted)">安装到桌面与本地数据说明</h3>
-        <div className="flex flex-col gap-2 text-[13.5px] leading-[1.55] text-(--text-secondary)">
+        <h3 className="mb-2 text-meta text-(--text-muted)">安装到桌面与本地数据说明</h3>
+        <div className="flex flex-col gap-2 text-body text-(--text-secondary)">
           {DESKTOP_INSTALL_LINES.map(line => <p key={line}>{line}</p>)}
           <p>{LOCAL_DATA_NOTE}</p>
         </div>

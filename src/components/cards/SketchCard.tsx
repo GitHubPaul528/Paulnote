@@ -41,11 +41,11 @@ function SketchCaption({ card, onClose }: { card: Sketch; onClose: () => void })
   if (!editing) {
     if (!saved) return null;
     return <button type="button" aria-label="编辑说明"
-      className="block w-full text-left text-xs leading-snug break-words whitespace-pre-wrap text-[var(--text-secondary)] focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)]"
+      className="block w-full text-left text-body break-words whitespace-pre-wrap text-[var(--text-secondary)] focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)]"
       onClick={() => setEditing(true)}>{saved}</button>;
   }
   return <textarea aria-label="说明" rows={2} autoFocus defaultValue={saved} placeholder="说明"
-    className={field + ' resize-none text-xs leading-snug text-[var(--text-secondary)]'}
+    className={field + ' resize-none text-body text-[var(--text-secondary)]'}
     onBlur={event => {
       const next = event.target.value.trim();
       if (next !== saved) useWorkspaceStore.getState().updateCard(card.id, { caption: next });
@@ -78,10 +78,10 @@ export function SketchCard({ card, ...frame }: CardProps<Sketch>) {
   }
 
   return <CardFrame card={card} {...frame} actions={<>
-    <button type="button" className={toolButton + ' h-6 gap-1 px-1.5 text-xs'} aria-label="绘制" aria-pressed={open} title="绘制" onClick={openModal}>
+    <button type="button" className={toolButton + ' h-6 gap-1 px-1.5 text-meta'} aria-label="绘制" aria-pressed={open} title="绘制" onClick={openModal}>
       <Pencil size={13} aria-hidden="true" />绘制
     </button>
-    {!showCaption && <button type="button" className={toolButton + ' h-6 gap-1 px-1.5 text-xs'} aria-label="说明" title="说明" onClick={() => setCaptionOpen(true)}>
+    {!showCaption && <button type="button" className={toolButton + ' h-6 gap-1 px-1.5 text-meta'} aria-label="说明" title="说明" onClick={() => setCaptionOpen(true)}>
       <Captions size={13} aria-hidden="true" />说明
     </button>}
   </>}>
@@ -95,7 +95,7 @@ export function SketchCard({ card, ...frame }: CardProps<Sketch>) {
         </svg>
         {!transparent && card.strokes.length === 0 && <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-1.5 text-[var(--text-muted)]">
           <Pencil size={18} strokeWidth={1.5} aria-hidden="true" />
-          <span className="text-xs">双击开始绘制</span>
+          <span className="text-meta">双击开始绘制</span>
         </div>}
       </div>
       {showCaption && <div className="border-t border-[var(--border-card)] px-3 py-2">

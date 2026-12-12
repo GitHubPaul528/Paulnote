@@ -13,7 +13,7 @@ export function colorCardFields(hexInput: string, name: string): { hex: string; 
 }
 
 const swatchTools = 'absolute top-2 right-2 z-[2] flex items-center gap-1 motion-safe:transition-opacity motion-safe:duration-150 motion-safe:ease-[cubic-bezier(0.22,1,0.36,1)]';
-const inkButton = 'inline-flex h-6 cursor-pointer items-center justify-center rounded-sm px-1.5 text-[11px] font-medium hover:bg-[color-mix(in_srgb,currentColor_16%,transparent)] focus-visible:outline-2 focus-visible:outline-current';
+const inkButton = 'inline-flex h-6 cursor-pointer items-center justify-center rounded-sm px-1.5 text-meta font-medium hover:bg-[color-mix(in_srgb,currentColor_16%,transparent)] focus-visible:outline-2 focus-visible:outline-current';
 
 export function ColorCard({ card, ...frame }: CardProps<ColorData>) {
   const picker = useRef<HTMLInputElement>(null);
@@ -91,7 +91,7 @@ export function ColorCard({ card, ...frame }: CardProps<ColorData>) {
     <div className={'group/swatch relative flex min-h-28 cursor-grab select-none items-center justify-center px-3 ' +
       (card.labels?.length ? '' : 'rounded-t-[var(--radius-card)]')}
       style={{ backgroundColor: swatch, color: ink }}>
-      <p className="text-[15px] font-medium tracking-wide tabular-nums">{shown ?? card.hex}</p>
+      <p className="text-heading font-medium tracking-wide tabular-nums">{shown ?? card.hex}</p>
       <div className={swatchTools + ' ' + toolsHidden} onPointerDown={event => event.stopPropagation()}>
         <button type="button" className={inkButton} aria-live="polite"
           aria-label={copied ? '已复制' : '复制色值'} title={copied ? '已复制' : '复制色值'}
@@ -114,7 +114,7 @@ export function ColorCard({ card, ...frame }: CardProps<ColorData>) {
         setEditingName(true);
       }}>
       {editingName ? <input autoFocus aria-label="色名" defaultValue={card.name} placeholder="色名"
-        className={field + ' text-[15px] leading-[1.4] font-semibold'}
+        className={field + ' text-heading font-semibold'}
         onFocus={event => event.target.select()}
         onPointerDown={event => event.stopPropagation()}
         onBlur={event => commitName(event.target.value)}
@@ -127,9 +127,9 @@ export function ColorCard({ card, ...frame }: CardProps<ColorData>) {
             event.currentTarget.blur();
           }
         }} />
-        : <div title="双击重命名" className={'truncate text-[15px] leading-[1.4] font-semibold ' +
+        : <div title="双击重命名" className={'truncate text-heading font-semibold ' +
           (card.name ? 'text-[var(--text-primary)]' : 'text-[var(--text-muted)]')}>{card.name || '未命名颜色'}</div>}
-      {rgb && <p className="mt-0.5 text-xs text-[var(--text-muted)] tabular-nums">{rgb}</p>}
+      {rgb && <p className="mt-0.5 text-meta text-[var(--text-muted)] tabular-nums">{rgb}</p>}
     </footer>
   </CardFrame>;
 }

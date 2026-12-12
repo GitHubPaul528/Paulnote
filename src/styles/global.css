@@ -3,7 +3,9 @@
 @source "../";
 
 :root {
-  font-family: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   color: var(--text-primary);
   background: var(--bg-canvas);
   font-synthesis: none;
@@ -26,8 +28,8 @@
   font-weight: 600;
 }
 .foundation section { padding: 32px; }
-.foundation h1 { font-size: 18px; font-weight: 600; letter-spacing: -0.015em; }
-.foundation p { margin-block: 4px; color: var(--text-secondary); font-size: 13.5px; }
+.foundation h1 { font-size: var(--text-panel); font-weight: 600; letter-spacing: -0.015em; }
+.foundation p { margin-block: 4px; color: var(--text-secondary); font-size: var(--text-body); }
 .foundation button { cursor: pointer; text-decoration: underline; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

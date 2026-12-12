@@ -43,7 +43,7 @@ function LocalMedia({ assetId, kind, title }: { assetId: string; kind: MediaData
     // Keep the player's footprint during loading so placeholder sizes don't
     // trigger a permanent card offset when restoring a board.
     const size = kind === 'video' ? 'aspect-video w-full' : 'h-[66px]';
-    return <p role="status" className={'grid place-items-center px-3 text-center text-xs text-[var(--text-secondary)] ' + size}>
+    return <p role="status" className={'grid place-items-center px-3 text-center text-meta text-[var(--text-secondary)] ' + size}>
       {url === undefined ? '正在加载…' : '无法播放本地文件'}
     </p>;
   }
@@ -67,13 +67,13 @@ function RemoteMedia({ embed, title }: { embed: MediaEmbed; title: string }) {
     </div>;
   }
   if (embed.mediaKind === 'audio') {
-    if (failed) return <p role="status" className="px-3 py-4 text-center text-xs text-[var(--text-secondary)]">无法播放</p>;
+    if (failed) return <p role="status" className="px-3 py-4 text-center text-meta text-[var(--text-secondary)]">无法播放</p>;
     return <div className="px-3 pt-3" onPointerDown={keepPlayback}>
       <audio controls preload="metadata" src={embed.embedUrl} aria-label={label} onError={() => setFailed(true)} className="w-full" />
     </div>;
   }
   if (embed.provider === 'direct') {
-    if (failed) return <p role="status" className="px-3 py-6 text-center text-xs text-[var(--text-secondary)]">无法播放</p>;
+    if (failed) return <p role="status" className="px-3 py-6 text-center text-meta text-[var(--text-secondary)]">无法播放</p>;
     return <div className="overflow-hidden rounded-t-[var(--radius-card)] bg-[var(--bg-column-slot)]" onPointerDown={keepPlayback}>
       <video controls playsInline preload="metadata" src={embed.embedUrl} aria-label={label} onError={() => setFailed(true)}
         className="aspect-video w-full object-contain" />
@@ -92,11 +92,11 @@ function MediaCaption({ card, onClose }: { card: MediaData; onClose: () => void 
   if (!editing) {
     if (!saved) return null;
     return <div title="双击编辑说明"
-      className="block w-full cursor-grab select-none text-left text-xs leading-snug break-words whitespace-pre-wrap text-[var(--text-secondary)]"
+      className="block w-full cursor-grab select-none text-left text-body break-words whitespace-pre-wrap text-[var(--text-secondary)]"
       onDoubleClick={event => { event.stopPropagation(); setEditing(true); }}>{saved}</div>;
   }
   return <textarea aria-label="说明" rows={2} autoFocus defaultValue={saved} placeholder="说明"
-    className={field + ' resize-none text-xs leading-snug text-[var(--text-secondary)]'}
+    className={field + ' resize-none text-body text-[var(--text-secondary)]'}
     onBlur={event => {
       const next = event.target.value.trim();
       if (next !== raw) useWorkspaceStore.getState().updateCard(card.id, { caption: next || undefined });
@@ -126,23 +126,23 @@ function SourceForm({ initialUrl, initialTitle, titleRef, busy, error, canCancel
   const [title, setTitle] = useState(initialTitle);
   titleRef.current = title;
   return <div className="grid">
-    <div className="flex cursor-grab select-none items-center gap-1.5 border-b border-[var(--border-card)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)]">
+    <div className="flex cursor-grab select-none items-center gap-1.5 border-b border-[var(--border-card)] px-3 py-1.5 text-ui font-medium text-[var(--text-secondary)]">
       <Film size={13} aria-hidden="true" />
       <span>音视频</span>
     </div>
     <form className="grid gap-2 p-3" onSubmit={event => { event.preventDefault(); onEmbed(url, title); }}>
     <input aria-label="媒体链接" placeholder="粘贴 B 站、YouTube、网易云或音视频直链" inputMode="url" autoComplete="off" spellCheck={false}
       className={field} value={url} onChange={event => { setUrl(event.target.value); onDirty(); }} />
-    <input aria-label="标题" placeholder="标题" className={field + ' text-[15px] leading-snug font-semibold'} value={title}
+    <input aria-label="标题" placeholder="标题" className={field + ' text-heading font-semibold'} value={title}
       onChange={event => setTitle(event.target.value)} />
-    {error && <p role="alert" className="text-xs text-[var(--accent-danger)]">{error}</p>}
+    {error && <p role="alert" className="text-meta text-[var(--accent-danger)]">{error}</p>}
     <div className="flex items-center justify-between gap-2">
-      <button type="button" className={toolButton + ' gap-1 px-1.5 text-xs disabled:opacity-40'} disabled={busy} onClick={onPick}>
+      <button type="button" className={toolButton + ' gap-1 px-1.5 text-ui disabled:opacity-40'} disabled={busy} onClick={onPick}>
         <Upload size={13} />上传本地音频/视频
       </button>
       <span className="flex gap-1">
-        {canCancel && <button type="button" className={toolButton + ' px-2 text-xs'} onClick={onCancel}>取消</button>}
-        <button className={toolButton + ' px-2 text-xs disabled:opacity-40'} disabled={busy}>嵌入</button>
+        {canCancel && <button type="button" className={toolButton + ' px-2 text-ui'} onClick={onCancel}>取消</button>}
+        <button className={toolButton + ' px-2 text-ui disabled:opacity-40'} disabled={busy}>嵌入</button>
       </span>
     </div>
     </form>
@@ -156,9 +156,9 @@ function Playback({ card, embed }: { card: MediaData; embed: MediaEmbed | null }
     {card.assetId ? <LocalMedia key={card.assetId} assetId={card.assetId} kind={card.mediaKind} title={card.title} /> :
       embed ? <RemoteMedia key={embed.embedUrl} embed={embed} title={card.title} /> : null}
     <div className="grid min-w-0 cursor-grab select-none gap-1 px-3 py-2">
-      <p className="text-xs text-[var(--text-muted)]">{kindLabel(card, embed)}</p>
+      <p className="text-meta text-[var(--text-muted)]">{kindLabel(card, embed)}</p>
       {editingTitle ? <input aria-label="标题" autoFocus defaultValue={card.title}
-        className={field + ' cursor-text select-text text-[15px] leading-snug font-semibold'}
+        className={field + ' cursor-text select-text text-heading font-semibold'}
         onPointerDown={event => event.stopPropagation()}
         onBlur={event => {
           const next = event.target.value.trim();
@@ -171,10 +171,10 @@ function Playback({ card, embed }: { card: MediaData; embed: MediaEmbed | null }
           if (event.key === 'Escape') { event.currentTarget.value = card.title; event.currentTarget.blur(); }
         }} /> :
         <div title="双击编辑标题"
-          className={'block w-full min-w-0 truncate text-left text-[15px] leading-snug ' +
+          className={'block w-full min-w-0 truncate text-left text-heading ' +
             (saved ? 'font-semibold' : 'font-normal text-[var(--text-muted)]')}
           onDoubleClick={event => { event.stopPropagation(); setEditingTitle(true); }}>{saved || '添加标题'}</div>}
-      {embed && <a className="w-fit max-w-full truncate text-xs text-[var(--text-link)] underline underline-offset-2"
+      {embed && <a className="w-fit max-w-full truncate text-ui text-[var(--text-link)] underline underline-offset-2"
         href={embed.sourceUrl} target="_blank" rel="noopener noreferrer">打开原链接</a>}
     </div>
   </>;
@@ -261,7 +261,7 @@ export function MediaCard({ card, ...frame }: CardProps<MediaData>) {
       onCancel={() => { setError(null); setEditing(false); }} onDirty={() => setError(null)} /> :
       <>
         <Playback card={card} embed={embed} />
-        {error && <p role="alert" className="px-3 pb-2 text-xs text-[var(--accent-danger)]">{error}</p>}
+        {error && <p role="alert" className="px-3 pb-2 text-meta text-[var(--accent-danger)]">{error}</p>}
       </>}
     {showCaption && <div className="border-t border-[var(--border-card)] px-3 py-2">
       <MediaCaption card={card} onClose={() => setCaptionOn(false)} />

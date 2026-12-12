@@ -138,7 +138,7 @@ export function LineToolbar({ line, midpoint, offset, zoom, zIndex }: LineToolba
             <button key={item.id} type="button" title={item.label} aria-label={item.label}
               aria-pressed={strokeWidth === item.width}
               onClick={() => updateLine(line.id, { strokeWidth: item.width })}
-              className="h-7 shrink-0 cursor-pointer rounded-(--radius-control) px-1.5 text-xs hover:bg-(--bg-hover) aria-pressed:bg-(--accent-primary-soft) aria-pressed:text-(--accent-primary) focus-visible:outline-(--accent-primary)">
+              className="h-7 shrink-0 cursor-pointer rounded-(--radius-control) px-1.5 text-ui hover:bg-(--bg-hover) aria-pressed:bg-(--accent-primary-soft) aria-pressed:text-(--accent-primary) focus-visible:outline-(--accent-primary)">
               {item.label}
             </button>
           ))}
@@ -157,7 +157,7 @@ export function LineToolbar({ line, midpoint, offset, zoom, zIndex }: LineToolba
             onClick={() => updateLine(line.id, { curveOffset: offset + (offset < 0 ? -16 : 16) })} />
         </>}
         <input aria-label="连线标签" placeholder="添加标签" value={line.label ?? ''}
-          className="min-w-0 w-24 rounded-(--radius-control) border border-(--border-card) px-1.5 py-1 text-xs text-(--text-primary) focus-visible:outline-(--accent-primary)"
+          className="min-w-0 w-24 rounded-(--radius-control) border border-(--border-card) px-1.5 py-1 text-ui text-(--text-primary) focus-visible:outline-(--accent-primary)"
           onChange={event => updateLine(line.id, { label: event.target.value })}
           onKeyDown={event => { if (event.key === 'Enter' && !event.nativeEvent.isComposing) event.currentTarget.blur(); }} />
         <Tool label="删除连线" icon={Trash2} onClick={() => deleteLine(line.id)} />

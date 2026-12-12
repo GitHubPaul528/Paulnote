@@ -4,7 +4,7 @@ import { commitImportedBoard, detectAndParseMilanote } from '../../lib/importMil
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
 import { control } from './WorkspaceCanvas';
 
-const field = 'w-full rounded-(--radius-control) border border-(--border-chrome) bg-(--bg-card) px-3 py-2 text-sm focus-visible:outline-(--accent-primary)';
+const field = 'w-full rounded-(--radius-control) border border-(--border-chrome) bg-(--bg-card) px-3 py-2 text-ui focus-visible:outline-(--accent-primary)';
 
 export function ImportMilanoteModal({ onClose }: { onClose: () => void }) {
   const input = useRef<HTMLInputElement>(null);
@@ -55,14 +55,14 @@ export function ImportMilanoteModal({ onClose }: { onClose: () => void }) {
   }}>
     <div className="flex min-w-0 items-center gap-2">
       <button type="button" className={control + ' shrink-0'} onClick={() => input.current?.click()}><Upload size={15} />上传 .md / .html 文件</button>
-      <span className="truncate text-xs text-(--text-secondary)" title={source.filename}>{source.filename || '尚未选择文件'}</span>
+      <span className="truncate text-meta text-(--text-secondary)" title={source.filename}>{source.filename || '尚未选择文件'}</span>
       <input ref={input} hidden type="file" accept=".md,.html,.htm" onChange={e => {
         const file = e.target.files?.[0];
         e.target.value = '';
         if (file) void readFile(file);
       }} />
     </div>
-    <label className="grid gap-1.5 text-sm font-medium">或直接粘贴 Markdown 内容
+    <label className="grid gap-1.5 text-ui font-medium">或直接粘贴 Markdown 内容
       <textarea rows={5} value={source.text} className={field + ' resize-y font-normal'} onChange={e => {
         revision.current++;
         setReading(false);
@@ -70,19 +70,19 @@ export function ImportMilanoteModal({ onClose }: { onClose: () => void }) {
         setSource({ text: e.target.value, filename: '' });
       }} />
     </label>
-    <label className="flex items-center gap-2 text-sm font-medium">
+    <label className="flex items-center gap-2 text-ui font-medium">
       <input type="checkbox" checked={mergeParagraphs} className="size-3.5 shrink-0 cursor-pointer accent-[var(--accent-primary)]"
         onChange={e => setMergeParagraphs(e.target.checked)} />
       合并连续段落为单张卡片
     </label>
-    <label className="grid gap-1.5 text-sm font-medium">目标看板名称
+    <label className="grid gap-1.5 text-ui font-medium">目标看板名称
       <input value={source.text.trim() ? title : ''} disabled={!source.text.trim()} className={field}
         onChange={e => setCustomTitle(e.target.value)} />
     </label>
-    <p role="status" className="text-sm tabular-nums text-(--text-secondary)">{reading ? '正在读取文件…'
+    <p role="status" className="text-ui tabular-nums text-(--text-secondary)">{reading ? '正在读取文件…'
       : columns || cards ? <><strong className="break-words font-semibold">{title}</strong> · {columns} 个栏目，{cards} 张卡片</>
       : source.filename || source.text.trim() ? '未找到栏目或卡片。' : null}</p>
-    {(error || preview.error) && <p role="alert" className="text-sm text-(--accent-danger)">{error || preview.error}</p>}
+    {(error || preview.error) && <p role="alert" className="text-ui text-(--accent-danger)">{error || preview.error}</p>}
     <button className={control + ' justify-self-end bg-(--accent-primary) text-(--bg-card) enabled:hover:bg-(--accent-primary)/90'}
       disabled={!ready}>导入为新看板</button>
   </form>;

@@ -59,19 +59,19 @@ export function ExportModal({ boardId, onClose }: { boardId: BoardId; onClose: (
           <input type="radio" name="export-format" className="peer sr-only" checked={format === option}
             data-dialog-focus={format === option ? true : undefined}
             onChange={() => { setFormat(option); setError(''); }} />
-          <span className="block border-b-2 border-transparent px-3 py-2 text-sm text-(--text-secondary) peer-checked:border-(--accent-primary) peer-checked:text-(--text-primary) peer-focus-visible:outline-2 peer-focus-visible:outline-(--accent-primary)">{option}</span>
+          <span className="block border-b-2 border-transparent px-3 py-2 text-ui text-(--text-secondary) peer-checked:border-(--accent-primary) peer-checked:text-(--text-primary) peer-focus-visible:outline-2 peer-focus-visible:outline-(--accent-primary)">{option}</span>
         </label>)}
     </fieldset>
     {format === 'Markdown' && <>
       <textarea aria-label="Markdown 预览" readOnly value={markdown} spellCheck={false}
-        className="block h-56 w-full resize-y rounded-(--radius-control) border border-(--border-card) bg-(--bg-column-slot) p-3 font-mono text-sm" />
+        className="block h-56 w-full resize-y rounded-(--radius-control) border border-(--border-card) bg-(--bg-column-slot) p-3 font-mono text-ui" />
       <div className="mt-4 flex flex-wrap justify-end gap-2">
         <button type="button" className={control} onClick={copy} aria-live="polite">{copied === markdown ? '已复制' : '复制 Markdown'}</button>
         <button type="button" className={control} onClick={download}>下载 .md</button>
       </div>
     </>}
     {format === 'Markdown 与附件 (.zip)' && <>
-      <details className="text-sm text-(--text-secondary)">
+      <details className="text-ui text-(--text-secondary)">
         <summary className="cursor-pointer focus-visible:outline-(--accent-primary)">附件包包含什么？</summary>
         <p className="mt-2">解压后打开 Markdown 文件即可阅读。assets 文件夹保存原图和本地音视频。需要保留看板布局、连线和图片上的笔迹时，请选择高清 PNG 图片。</p>
       </details>
@@ -82,13 +82,13 @@ export function ExportModal({ boardId, onClose }: { boardId: BoardId; onClose: (
       </div>
     </>}
     {format === '高清 PNG 图片' && <>
-      <p className="text-sm text-(--text-secondary)">保存完整看板版式，包括图片和连线。</p>
+      <p className="text-ui text-(--text-secondary)">保存完整看板版式，包括图片和连线。</p>
       <div className="mt-4 flex justify-end">
         <button type="button" className={control} disabled={busy} aria-live="polite" onClick={download}>
           {busy ? '正在生成图片…' : '下载高清 PNG (2x)'}
         </button>
       </div>
     </>}
-    {error && <p role="alert" className="mt-3 wrap-anywhere text-sm text-(--accent-danger)">{error}</p>}
+    {error && <p role="alert" className="mt-3 wrap-anywhere text-ui text-(--accent-danger)">{error}</p>}
   </WorkspaceDialog>;
 }

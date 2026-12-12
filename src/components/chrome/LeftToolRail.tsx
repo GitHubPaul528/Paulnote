@@ -34,7 +34,7 @@ const moreTools = [
 const allTools = [...tools, ...moreTools] as const;
 type Tool = CardType | 'line';
 type Drag = { type: Tool; id: number; x: number; y: number; moved: boolean };
-const button = 'flex w-full shrink-0 touch-none select-none flex-col items-center justify-center gap-1 rounded-(--radius-control) py-2 text-[11px] leading-none text-(--text-secondary) hover:bg-(--bg-hover) focus-visible:outline-(--accent-primary)';
+const button = 'flex w-full shrink-0 touch-none select-none flex-col items-center justify-center gap-1 rounded-(--radius-control) py-2 text-meta text-(--text-secondary) hover:bg-(--bg-hover) focus-visible:outline-(--accent-primary)';
 
 export function LeftToolRail({ canvasRef, onOpenTrash, drawMode = false, onToggleDraw }: {
   canvasRef: CanvasRef; onOpenTrash: () => void; drawMode?: boolean; onToggleDraw?: () => void;
@@ -268,7 +268,7 @@ export function LeftToolRail({ canvasRef, onOpenTrash, drawMode = false, onToggl
       <Trash2 size={18} strokeWidth={1.65} aria-hidden="true" />
       <span className="max-w-full text-center leading-tight">{trashCount > 0 ? <>回收站 <span className="tabular-nums">({trashCount})</span></> : '回收站'}</span>
     </button>
-    {error && <p role="alert" className="absolute bottom-3 left-full z-20 w-48 rounded bg-(--bg-card) p-2 text-xs text-(--accent-danger) shadow-(--shadow-card)">{localizeImageError(error)}</p>}
+    {error && <p role="alert" className="absolute bottom-3 left-full z-20 w-48 rounded bg-(--bg-card) p-2 text-meta text-(--accent-danger) shadow-(--shadow-card)">{localizeImageError(error)}</p>}
     {ghost && dragged && <ToolDragGhost point={ghost}><dragged.Icon size={16} />{dragged.label}</ToolDragGhost>}
   </aside>;
 }

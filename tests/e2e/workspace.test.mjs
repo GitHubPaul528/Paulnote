@@ -493,6 +493,24 @@ describe('Paulnote in Chrome', () => {
     }
   });
 
+  it('uses consistent type for menus, card titles, body text, counts and dialog headings', async () => {
+    const metrics = selector => page.evaluate(selector => {
+      const style = getComputedStyle(document.querySelector(selector));
+      return [style.fontSize, style.lineHeight, style.fontWeight];
+    }, selector);
+    expect(await metrics('header [aria-label="导出"]')).toEqual(['14px', '20px', '400']);
+    expect(await metrics('[aria-label="看板工具"] button')).toEqual(['12px', '16px', '500']);
+    expect(await metrics(card(ids.left) + ' header [title="双击重命名分栏"]')).toEqual(['16px', '22px', '600']);
+    expect(await metrics(card(ids.left) + ' header .tabular-nums')).toEqual(['12px', '16px', '400']);
+    expect(await metrics(card(ids.todo) + ' [aria-label="清单标题"]')).toEqual(['16px', '22px', '600']);
+    for (const selector of [card(ids.note) + ' [aria-label="笔记"]', card(ids.todo) + ' textarea', card(ids.table) + ' td input']) {
+      expect(await metrics(selector)).toEqual(['14px', '22px', '400']);
+    }
+    await click('header [aria-label="搜索"]');
+    await expect.poll(() => find(dialog + ' h2')).toBe(true);
+    expect(await metrics(dialog + ' h2')).toEqual(['18px', '26px', '600']);
+  });
+
   it('navigates the canvas context menu by row and creates at the original right-click point', async () => {
     const menu = '[data-context-menu]';
     const focus = () => page.evaluate(() => document.activeElement.getAttribute('aria-label'));

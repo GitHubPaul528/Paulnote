@@ -45,8 +45,8 @@ export async function dismissWelcome(): Promise<void> {
   sessionDismissed = true;
 }
 
-const primaryButton = 'inline-flex h-8 items-center rounded-(--radius-control) bg-(--accent-primary) px-3 text-[13.5px] font-medium text-(--bg-card) hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--accent-primary) motion-safe:transition-opacity motion-safe:duration-150 motion-safe:ease-[cubic-bezier(0.22,1,0.36,1)]';
-const quietButton = 'inline-flex h-8 items-center rounded-(--radius-control) border border-(--border-chrome) bg-(--bg-card) px-3 text-[13.5px] text-(--text-primary) hover:bg-(--bg-hover) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--accent-primary) motion-safe:transition-[background-color] motion-safe:duration-150 motion-safe:ease-[cubic-bezier(0.22,1,0.36,1)]';
+const primaryButton = 'inline-flex h-8 items-center rounded-(--radius-control) bg-(--accent-primary) px-3 text-ui font-medium text-(--bg-card) hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--accent-primary) motion-safe:transition-opacity motion-safe:duration-150 motion-safe:ease-[cubic-bezier(0.22,1,0.36,1)]';
+const quietButton = 'inline-flex h-8 items-center rounded-(--radius-control) border border-(--border-chrome) bg-(--bg-card) px-3 text-ui text-(--text-primary) hover:bg-(--bg-hover) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--accent-primary) motion-safe:transition-[background-color] motion-safe:duration-150 motion-safe:ease-[cubic-bezier(0.22,1,0.36,1)]';
 
 export function WelcomeBanner({ onOpenBackup }: { onOpenBackup?: () => void }) {
   const [dismissed, setDismissed] = useState(welcomeDismissedInSession);
@@ -71,14 +71,14 @@ export function WelcomeBanner({ onOpenBackup }: { onOpenBackup?: () => void }) {
     onPointerDown={event => event.stopPropagation()}
     onDoubleClick={event => event.stopPropagation()}
     onWheel={event => event.stopPropagation()}>
-    <h2 className="text-lg font-semibold tracking-[-0.015em]">{WELCOME_TITLE}</h2>
-    <p className="mt-2 text-[13.5px] leading-[1.55] text-(--text-secondary)">{WELCOME_PRIVACY}</p>
+    <h2 className="text-panel font-semibold tracking-[-0.015em]">{WELCOME_TITLE}</h2>
+    <p className="mt-2 text-body text-(--text-secondary)">{WELCOME_PRIVACY}</p>
     <ol className="mt-4 flex list-none flex-col gap-2 p-0">
       {WELCOME_TIPS.map((tip, index) => <li key={tip.action} className="flex gap-3 rounded-(--radius-control) bg-(--bg-column-slot) px-3 py-2">
-        <span className="mt-0.5 w-4 shrink-0 text-xs text-(--text-muted) tabular-nums" aria-hidden="true">{index + 1}</span>
+        <span className="mt-0.5 w-4 shrink-0 text-meta text-(--text-muted) tabular-nums" aria-hidden="true">{index + 1}</span>
         <div>
-          <p className="text-[13.5px] leading-[1.4] font-medium">{tip.action}</p>
-          <p className="mt-0.5 text-xs leading-[1.55] text-(--text-secondary)">{tip.detail}</p>
+          <p className="text-ui font-medium">{tip.action}</p>
+          <p className="mt-0.5 text-meta leading-[1.55] text-(--text-secondary)">{tip.detail}</p>
         </div>
       </li>)}
     </ol>
