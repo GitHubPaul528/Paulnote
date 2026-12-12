@@ -177,16 +177,20 @@ export function useCardDrag() {
       const client = { x: e.clientX, y: e.clientY };
       if (!valid() || (!started && !moved(client))) return finish();
       const { ghostPos, activeColumnDrop, overTrash, overUnsorted } = preview(client, e.altKey);
-      const wasDragging = started;
       finish();
-      if (wasDragging) {
-        const suppressClick = (clickEvent: MouseEvent) => { clickEvent.preventDefault(); clickEvent.stopPropagation(); };
-        window.addEventListener('click', suppressClick, true);
-        setTimeout(() => window.removeEventListener('click', suppressClick, true), 0);
-      }
+      // The release itself can cross the threshold before the first pointermove.
+      const suppressClick = (clickEvent: MouseEvent) => { clickEvent.preventDefault(); clickEvent.stopPropagation(); };
+      window.addEventListener('click', suppressClick, true);
+      setTimeout(() => window.removeEventListener('click', suppressClick, true), 0);
       const store = useWorkspaceStore.getState();
-      if (overTrash) store.deleteCards(group);
-      else if (overUnsorted) {
+      if (overTrash) {
+        // A selected column already carries its children into the same trash entry.
+        const roots = ids.filter(id => {
+          const member = store.cards[id];
+          return member?.boardId === boardId && (member.columnId === null || !ids.includes(member.columnId));
+        });
+        store.moveCardsToTrash(roots);
+      } else if (overUnsorted) {
         for (const id of group) store.updateCard(id, { boardId: 'unsorted', columnId: null, order: 0 });
         store.clearSelection();
       } else if (activeColumnDrop) {
@@ -214,7 +218,7 @@ export function useCardDrag() {
     window.addEventListener('pointerup', drop, options);
     const cancelPointer = (e: PointerEvent) => { if (e.pointerId === pointer) finish(); };
     window.addEventListener('pointercancel', cancelPointer, options);
-    target.addEventListener('lostpointercapture', finish, options);
+    element.addEventListener('lostpointercapture', cancelPointer, options);
     window.addEventListener('blur', finish, options);
     window.addEventListener('keydown', e => { if (e.key === 'Escape') finish(); }, options);
   }

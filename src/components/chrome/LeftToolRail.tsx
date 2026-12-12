@@ -45,7 +45,6 @@ export function LeftToolRail({ canvasRef, onOpenTrash, drawMode = false, onToggl
   const pendingImage = useRef<Placement | null>(null);
   const pointer = useRef<Drag | null>(null);
   const skipClick = useRef(false);
-  const skipTrashClick = useRef(false);
   const [ghost, setGhost] = useState<{ type: Tool; x: number; y: number } | null>(null);
   const [moreOpen, setMoreOpen] = useState(false);
   const [morePos, setMorePos] = useState<{ top: number; left: number } | null>(null);
@@ -98,20 +97,6 @@ export function LeftToolRail({ canvasRef, onOpenTrash, drawMode = false, onToggl
 
   useEffect(() => {
     function onPointerUp(event: globalThis.PointerEvent) {
-      const zone = document.querySelector('[data-trash-zone="true"]');
-      if (zone instanceof Element && isOverTrashZone(event.clientX, event.clientY, zone.getBoundingClientRect())) {
-        const nodes = [...document.querySelectorAll<HTMLElement>('[data-canvas-root="true"] [data-dragging="true"]')];
-        if (!nodes.length || nodes.some(node => !node.isConnected || !node.dataset.cardId)) return;
-        const state = useWorkspaceStore.getState();
-        const ids = nodes.map(node => node.dataset.cardId!);
-        if (!ids.every(id => state.cards[id]?.boardId === state.activeBoardId)) return;
-        state.moveCardsToTrash(ids);
-        if (ids.some(id => !useWorkspaceStore.getState().cards[id])) {
-          skipTrashClick.current = true;
-          window.setTimeout(() => { skipTrashClick.current = false; }, 0);
-        }
-        return;
-      }
       const unsortedZone = document.querySelector('[data-unsorted-panel="true"]');
       if (unsortedZone instanceof Element && isOverTrashZone(event.clientX, event.clientY, unsortedZone.getBoundingClientRect())) {
         const nodes = [...document.querySelectorAll<HTMLElement>('[data-canvas-root="true"] [data-dragging="true"]')];
@@ -276,7 +261,6 @@ export function LeftToolRail({ canvasRef, onOpenTrash, drawMode = false, onToggl
     <button type="button" data-trash-zone="true" className={button + ' mt-2 hover:text-(--accent-danger)'}
       aria-label={hasSelection ? '将所选卡片移入回收站' : trashCount > 0 ? `打开回收站（${trashCount}）` : '打开回收站'}
       onClick={() => {
-        if (skipTrashClick.current) { skipTrashClick.current = false; return; }
         const s = useWorkspaceStore.getState();
         if (s.selectedCardIds.length) s.moveCardsToTrash(s.selectedCardIds);
         else onOpenTrash();
