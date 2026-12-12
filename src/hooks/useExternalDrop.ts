@@ -27,7 +27,7 @@ export function pastedURL(text: string): string | null {
   catch { return null; }
 }
 
-async function addImage(file: File, placement: Placement, compress: typeof compressImageBlob) {
+export async function addImage(file: File, placement: Placement | { cardId: string }, compress: typeof compressImageBlob = compressImageBlob) {
   const blob = await compress(file);
   const url = URL.createObjectURL(blob);
   const image = new Image();
@@ -40,9 +40,16 @@ async function addImage(file: File, placement: Placement, compress: typeof compr
     await putAsset({ id, mimeType: blob.type || file.type, blob, width, height, createdAt: Date.now() });
     const state = useWorkspaceStore.getState();
     try {
-      const card = state.createCard('image', { ...placement, initialData: {
-        assetId: id, naturalWidth: width, naturalHeight: height, width: Math.min(width, 400),
-      } });
+      const data = { assetId: id, naturalWidth: width, naturalHeight: height };
+      if ('cardId' in placement) {
+        const current = state.cards[placement.cardId];
+        if (current?.type !== 'image' || current.assetId) throw new Error('Image slot unavailable');
+        state.updateCard(current.id, data);
+        const saved = useWorkspaceStore.getState().cards[current.id];
+        if (saved?.type !== 'image' || saved.assetId !== id) throw new Error('Image not attached');
+        return;
+      }
+      const card = state.createCard('image', { ...placement, initialData: { ...data, width: Math.min(width, 400) } });
       if (state.activeBoardId === placement.boardId) state.selectCards([card]);
     } catch (error) {
       await deleteAsset(id);

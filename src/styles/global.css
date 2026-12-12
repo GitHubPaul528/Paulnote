@@ -35,7 +35,7 @@
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    transition-property: none !important;
     scroll-behavior: auto !important;
   }
 }
@@ -48,7 +48,16 @@
   pointer-events: none;
 }
 
+/* Keep card titles compact. Reserve heading sizes for spatial hierarchy. */
 @layer components {
+  .card-title { @apply text-ui font-semibold; }
+  .card-hint { @apply text-caption font-normal text-(--text-muted); }
+  .card-caption { @apply text-caption text-(--text-secondary); }
+  [data-card-type]:not([data-card-type=heading]) :is(input, textarea)::placeholder {
+    color: var(--text-muted);
+    font-weight: 400;
+    opacity: 1;
+  }
   .dialog-surface {
     @apply flex-col overflow-hidden rounded-(--radius-dialog) border border-(--border-chrome) bg-(--bg-chrome) text-ui text-(--text-primary) shadow-(--shadow-dialog) open:flex;
   }
@@ -100,9 +109,16 @@
 
 @layer components {
   .editor-tool {
-    @apply h-8 shrink-0 cursor-pointer rounded-(--radius-control) px-2.5 text-ui whitespace-nowrap text-(--text-secondary) hover:bg-(--bg-hover) focus-visible:outline-2 focus-visible:outline-(--accent-primary) aria-pressed:bg-(--accent-primary-soft) aria-pressed:text-(--accent-primary) disabled:cursor-default disabled:opacity-40;
+    @apply h-8 shrink-0 cursor-pointer rounded-(--radius-control) px-2.5 text-ui whitespace-nowrap text-(--text-secondary) hover:bg-(--bg-hover) focus-visible:outline-2 focus-visible:outline-(--accent-primary) disabled:cursor-default disabled:opacity-40;
   }
   .editor-save {
     @apply bg-(--text-primary) px-4 font-medium text-(--bg-chrome) hover:bg-(--text-primary)/90;
   }
+}
+
+/* Toggle buttons keep their pressed ink even under the pointer. Swatches use rings. */
+:is(.tool-choice, .editor-tool)[aria-pressed="true"],
+:is(.tool-choice, .editor-tool)[aria-pressed="true"]:hover {
+  color: var(--accent-primary);
+  background-color: var(--accent-primary-soft);
 }

@@ -70,6 +70,6 @@ export function FieldFormat({ scope, style = {}, save, children, strong = false 
     {children}
     {anchor && createPortal(<div ref={panel} data-canvas-overlay className="fixed z-50 w-max">
       <NoteFormatBar scope={scope} bold={bold ?? strong} color={color} hl={hl} apply={apply} />
-    </div>, document.body)}
+    </div>, anchor.closest('dialog') ?? document.body)}
   </span>;
 }

@@ -1,3 +1,4 @@
+import { wav, webm } from './mediaFixtures.mjs';
 import { accents, samples, connectorColors } from '../../src/lib/palette';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createServer } from 'vite';
@@ -192,6 +193,317 @@ describe('Paulnote in Chrome', () => {
     await mouse({ type: 'mouseReleased', x: start.x + 41, y: start.y, clickCount: 1 });
     expect((await persisted()).cards[ids[kind]]).toMatchObject({ x: 846, y });
     expect(await find(field + ':focus')).toBe(false);
+  });
+
+  it.each([
+    ['video', 'https://www.bilibili.com/video/BV1GJ411x7h7'],
+    ['audio', 'https://music.163.com/song?id=186016'],
+    ['video', ''],
+    ['audio', ''],
+  ])('drags a %s player smoothly before playback and preserves the player %s', async (mediaKind, url) => {
+    // Keep third-party frames offline. Test the card's pointer boundary, not the provider.
+    await page.command('Network.enable');
+    await page.command('Network.setBlockedURLs', { urls: ['*bilibili.com/*', '*163.com/*'] });
+    const bytes = url ? '' : mediaKind === 'audio' ? wav(128) : webm;
+    const id = await page.evaluate(async (mediaKind, url, bytes) => {
+      const assetId = url ? undefined : 'local-' + mediaKind;
+      if (assetId) {
+        const { putAsset } = window.fixture;
+        const mimeType = mediaKind === 'audio' ? 'audio/wav' : 'video/webm';
+        const blob = new Blob([Uint8Array.from(atob(bytes), c => c.charCodeAt(0))], { type: mimeType });
+        await putAsset({ id: assetId, blob, mimeType, createdAt: Date.now(), width: 0, height: 0 });
+      }
+      return window.fixture.useWorkspaceStore.getState().createCard('media', { x: 810, y: 378,
+        initialData: { mediaKind, url, assetId, width: 320, title: '旅行片段' } });
+    }, mediaKind, url, bytes);
+    const root = card(id);
+    const player = root + ' ' + (url ? 'iframe' : mediaKind);
+    const handle = root + ' [data-drag-handle]';
+    await expect.poll(() => find(player)).toBe(true);
+    await page.evaluate(sel => { document.querySelector(sel).dataset.original = 'yes'; }, player);
+    const start = await point(handle, 0.55, 30);
+    const origin = await point(root, 0, 0);
+    const mouse = data => page.command('Input.dispatchMouseEvent', { button: 'left', ...data });
+    await mouse({ type: 'mousePressed', ...start, buttons: 1, clickCount: 1 });
+    for (const dx of [7, 13, 41]) {
+      await mouse({ type: 'mouseMoved', x: start.x + dx, y: start.y, buttons: 1 });
+      await expect.poll(() => point(root, 0, 0)).toEqual({ x: origin.x + dx, y: origin.y });
+    }
+    await mouse({ type: 'mouseReleased', x: start.x + 41, y: start.y, clickCount: 1 });
+    expect((await persisted()).cards[id]).toMatchObject({ x: 846, y: 378 });
+    expect(await find(handle)).toBe(true);
+    const pos = await point(handle, 0.55, 30);
+    await drag(pos, pos);
+    await expect.poll(() => find(handle)).toBe(false);
+    expect(await page.evaluate(sel => {
+      const el = document.querySelector(sel);
+      const r = el.getBoundingClientRect();
+      return document.elementFromPoint(r.left + r.width / 2, r.top + 18) === el;
+    }, player)).toBe(true);
+    const title = root + ' [title="双击编辑标题"]';
+    const footer = await point(title, 0.3, 10);
+    await drag(footer, { x: footer.x, y: footer.y + 42 });
+    expect(await find(handle)).toBe(true);
+    expect((await persisted()).cards[id].y).toBe(414);
+    expect(await find(player + '[data-original=yes]')).toBe(true);
+    await doubleClick(await point(title, 0.3, 10));
+    const input = root + ' [aria-label="标题"]:focus';
+    expect(await find(input)).toBe(true);
+    await page.evaluate(selector => document.querySelector(selector).select(), input);
+    const bar = '[aria-label="标题格式"]';
+    await expect.poll(() => find(bar)).toBe(true);
+    for (const name of ['加粗', '文字颜色：强调蓝', '背景高亮：黄色']) {
+      const button = await point(bar + ' [aria-label="' + name + '"]', 0.5, 10);
+      await drag(button, button);
+      expect(await find(input)).toBe(true);
+    }
+    await key('Enter');
+    const saved = (await persisted()).cards[id];
+    expect(saved.titleStyle).toMatchObject({ bold: false, color: 'blue', hl: 'yellow' });
+    expect(saved.textStyle).toBeUndefined();
+    expect(await page.evaluate(sel => getComputedStyle(document.querySelector(sel)).fontWeight, title)).toBe('400');
+  });
+
+  async function blueTitle(selector) {
+    await page.evaluate(sel => {
+      const input = document.querySelector(sel);
+      input.focus();
+      input.select();
+    }, selector);
+    const blue = '[aria-label="标题格式"] [aria-label="文字颜色：强调蓝"]';
+    await expect.poll(() => find(blue), { message: selector }).toBe(true);
+    const pos = await point(blue, 0.5, 10);
+    await drag(pos, pos);
+    expect(await find(selector + ':focus')).toBe(true);
+    expect(await find(blue + '[aria-pressed=true]')).toBe(true);
+  }
+
+  it('formats swatch, board, link and document titles separately from descriptions', async () => {
+    const [swatch, doc] = await page.evaluate(() => {
+      const s = window.fixture.useWorkspaceStore.getState();
+      return [s.createCard('color', { x: 740, y: 460, initialData: { name: '湖蓝' } }),
+        s.createCard('document', { x: 260, y: 600, initialData: { title: '野外观察' } })];
+    });
+    await activate(swatch);
+    await blueTitle(card(swatch) + ' [aria-label="色名"]');
+    await key('Enter');
+    await doubleClick(await point(card(ids.board) + ' [data-board-title]', 0.5, 9));
+    await blueTitle(card(ids.board) + ' [aria-label="看板标题"]');
+    await key('Enter');
+    await activate(ids.link);
+    await blueTitle(card(ids.link) + ' [aria-label="链接标题"]');
+    await key('Enter');
+    await activate(doc);
+    await blueTitle('dialog[open] [aria-label="文档标题"]');
+    await click('dialog[open] [aria-label="关闭"]');
+    const { cards } = await persisted();
+    for (const id of [swatch, ids.board]) expect(cards[id].textStyle).toMatchObject({ color: 'blue' });
+    for (const id of [ids.link, doc]) {
+      expect(cards[id].titleStyle).toMatchObject({ color: 'blue' });
+      expect(cards[id].textStyle).toBeUndefined();
+    }
+  });
+
+  it('drops an empty photo, formats its title and attaches a file to the same card after reload', async () => {
+    const before = JSON.parse(await page.evaluate(() => window.fixture.exportBackup()));
+    const data = before.assets.find(asset => asset.id === before.snapshot.cards[ids.image].assetId).dataUrl;
+    const path = join(chrome.profile, 'title-test.png');
+    await writeFile(path, Buffer.from(data.split(',')[1], 'base64'));
+    const start = await page.evaluate(() => {
+      const button = [...document.querySelectorAll('[aria-label="看板工具"] button')].find(b => b.textContent.trim() === '图片');
+      const box = button.getBoundingClientRect();
+      window.picks = 0;
+      document.addEventListener('click', e => {
+        if (e.target.matches('input[type=file]')) { window.picks++; e.preventDefault(); }
+      }, true);
+      return { x: box.left + 10, y: box.top + 10 };
+    });
+    await drag(start, await point('[data-canvas-root]', 0.59, 460));
+    const [id] = await page.evaluate(() => window.fixture.selectedCards());
+    const root = card(id);
+    const upload = root + ' [aria-label="上传图片"]';
+    await expect.poll(() => find(upload)).toBe(true);
+    expect(await page.evaluate(() => window.picks)).toBe(0);
+    const title = root + ' [aria-label="图片标题"]';
+    await doubleClick(await point(title, 0.4, 10));
+    expect(await find(title + ':focus')).toBe(true);
+    await type(title, '旅行封面');
+    await blueTitle(title);
+    await key('Enter');
+    await doubleClick(await point(upload, 0.5, 40));
+    expect(await page.evaluate(() => window.picks)).toBe(1);
+    const empty = (await persisted()).cards[id];
+    expect(empty.assetId).toBeUndefined();
+    expect(empty).toMatchObject({ title: '旅行封面', titleStyle: { color: 'blue' } });
+    await reloadWorkspace();
+    await expect.poll(() => find(upload)).toBe(true);
+    await page.evaluate("import('/tests/e2e/fixture.ts').then(m => { window.fixture = m; })");
+    await pickFile(path, root + ' input[type=file]');
+    await expect.poll(() => page.evaluate(sel => document.querySelector(sel)?.naturalWidth, root + ' img')).toBe(96);
+    const after = await persisted();
+    expect(Object.keys(after.cards)).toHaveLength(Object.keys(before.snapshot.cards).length + 1);
+    expect(after.cards[id]).toMatchObject({ x: empty.x, y: empty.y, title: '旅行封面', titleStyle: { color: 'blue' }, naturalWidth: 96 });
+    expect(after.cards[id].assetId).toBeTruthy();
+  });
+
+  it('reverses both canvas modes with Space and remembers the default after reload', async () => {
+    const pressed = label => find('[aria-label="画布操作"] [aria-label="' + label + '"][aria-pressed=true]');
+    const space = type => page.command('Input.dispatchKeyEvent', { type, key: ' ', code: 'Space', windowsVirtualKeyCode: 32 });
+    const view = () => page.evaluate(() => window.fixture.useWorkspaceStore.getState().boards.home.viewport);
+    const start = await point(card(ids.todo), 0, 0);
+    const a = { x: start.x - 25, y: start.y - 25 };
+    const b = { x: start.x + 50, y: start.y + 50 };
+    expect(await pressed('框选')).toBe(true);
+    await drag(a, b);
+    expect(await page.evaluate(() => window.fixture.selectedCards())).toContain(ids.todo);
+    await space('rawKeyDown');
+    await expect.poll(() => pressed('拖动画布')).toBe(true);
+    await drag(a, b);
+    await space('keyUp');
+    expect(await view()).toMatchObject({ x: 75, y: 75 });
+    await expect.poll(() => pressed('框选')).toBe(true);
+    await click('[aria-label="画布操作"] [aria-label="拖动画布"]');
+    await drag(b, a);
+    expect(await view()).toMatchObject({ x: 0, y: 0 });
+    await page.evaluate(() => window.fixture.useWorkspaceStore.getState().clearSelection());
+    await space('rawKeyDown');
+    await expect.poll(() => pressed('框选')).toBe(true);
+    await drag(a, b);
+    await space('keyUp');
+    expect(await view()).toMatchObject({ x: 0, y: 0 });
+    expect(await page.evaluate(() => window.fixture.selectedCards())).toContain(ids.todo);
+    await expect.poll(() => pressed('拖动画布')).toBe(true);
+    await reloadWorkspace();
+    await expect.poll(() => pressed('拖动画布')).toBe(true);
+  });
+
+  it.each(['link', 'file'])('formats a media title before attaching a %s', async source => {
+    await page.command('Network.enable');
+    await page.command('Network.setBlockedURLs', { urls: ['*bilibili.com/*'] });
+    const id = await page.evaluate(() => window.fixture.useWorkspaceStore.getState().createCard('media', { x: 750, y: 420 }));
+    const root = card(id);
+    const title = root + ' input[aria-label="标题"]';
+    await expect.poll(() => find(title)).toBe(true);
+    await type(title, '片段');
+    await page.evaluate(sel => document.querySelector(sel).select(), title);
+    const blue = '[aria-label="标题格式"] [aria-label="文字颜色：强调蓝"]';
+    await expect.poll(() => find(blue)).toBe(true);
+    const pos = await point(blue, 0.5, 10);
+    await drag(pos, pos);
+    expect(await find(title + ':focus')).toBe(true);
+    if (source === 'link') {
+      await type(root + ' [aria-label="媒体链接"]', 'https://www.bilibili.com/video/BV1GJ411x7h7');
+      await key('Enter');
+    } else {
+      await page.evaluate((sel, bytes) => {
+        const input = document.querySelector(sel);
+        const dt = new DataTransfer();
+        dt.items.add(new File([Uint8Array.from(atob(bytes), c => c.charCodeAt(0))], 'sample.wav', { type: 'audio/wav' }));
+        input.files = dt.files;
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+      }, root + ' input[type=file]', wav(128));
+    }
+    await expect.poll(() => find(root + ' [data-media-player]')).toBe(true);
+    expect((await persisted()).cards[id]).toMatchObject({ title: '片段', titleStyle: { color: 'blue' } });
+    await reloadWorkspace();
+    await expect.poll(() => find(root + ' [title="双击编辑标题"][style*="color"]')).toBe(true);
+  });
+
+  it('keeps ordinary card titles and captions at consistent type sizes', async () => {
+    await page.evaluate(() => {
+      const s = window.fixture.useWorkspaceStore.getState();
+      s.createCard('document', { x: 160, y: 640, initialData: { viewMode: 'card', caption: '备注' } });
+      s.createCard('color', { x: 460, y: 640, initialData: { name: '颜色' } });
+    });
+    await expect.poll(() => page.evaluate(() => {
+      const styles = {};
+      for (const el of document.querySelectorAll('[data-card-id] .card-title')) {
+        const css = getComputedStyle(el);
+        styles[el.closest('[data-card-id]').dataset.cardType] = [css.fontSize, css.fontWeight, css.lineHeight];
+      }
+      return styles;
+    })).toMatchObject(Object.fromEntries(['document', 'link', 'todo', 'color'].map(k => [k, ['14px', '600', '20px']])));
+    expect(await page.evaluate(() => [...new Set([...document.querySelectorAll('.card-caption')].map(el => getComputedStyle(el).fontSize))])).toEqual(['13px']);
+  });
+
+  it('fits legacy media, extreme resizing and long titles in narrow columns', async () => {
+    await page.command('Network.enable');
+    await page.command('Network.setBlockedURLs', { urls: ['*bilibili.com/*'] });
+    const [free, nested] = await page.evaluate(() => {
+      const s = window.fixture.useWorkspaceStore.getState();
+      const initialData = { mediaKind: 'video', url: 'https://www.bilibili.com/video/BV1GJ411x7h7',
+        title: '旅途'.repeat(30) + 'a'.repeat(100), width: 96, minHeight: 600 };
+      const columnId = s.createCard('column', { x: 700, y: 450, initialData: { width: 120 } });
+      return [s.createCard('media', { x: 220, y: 350, initialData }), s.createCard('media', { columnId, initialData })];
+    });
+    const measure = id => page.evaluate(sel => {
+      const frame = document.querySelector(sel);
+      const title = frame.querySelector('[title="双击编辑标题"]');
+      const player = frame.querySelector('[data-media-player]');
+      return [frame.offsetWidth, frame.offsetHeight - player.offsetHeight, title.offsetHeight, title.parentElement.scrollWidth - title.parentElement.clientWidth];
+    }, card(id));
+    await expect.poll(() => find(card(nested))).toBe(true);
+    expect((await measure(free))[0]).toBe(240);
+    expect((await measure(free))[1]).toBeLessThan(90);
+    expect((await measure(nested)).slice(2)).toEqual([20, 0]);
+    for (const dx of [90, -250]) {
+      const start = await point(card(free) + ' [data-corner]', 0.5, 8);
+      await drag(start, { x: start.x + dx, y: start.y + 180 });
+      const saved = (await persisted()).cards[free];
+      expect(saved.width).toBe(dx > 0 ? 324 : 240);
+      expect(saved.minHeight).toBeUndefined();
+      expect((await measure(free))[1]).toBeLessThan(90);
+    }
+  });
+
+  it('keeps card actions inside the canvas at the edges across zoom levels', async () => {
+    const heading = await page.evaluate(() => window.fixture.useWorkspaceStore.getState().createCard('heading', {
+      x: 460, y: 520, initialData: { width: 96, text: '标题' },
+    }));
+    for (const id of [heading, ids.board, ids.left, ids.table, ids.todo, ids.image, ids.link]) {
+      for (const [zoom, right] of [[1.5, false], [0.75, true]]) {
+        await page.evaluate((id, zoom, right) => {
+          const s = window.fixture.useWorkspaceStore.getState();
+          const item = s.cards[id];
+          const parent = item.columnId ? s.cards[item.columnId] : item;
+          s.selectCards([id]);
+          s.setViewport(s.activeBoardId, { zoom, y: 2 - parent.y * zoom,
+            x: (right ? document.querySelector('[data-canvas-root]').clientWidth - 60 : 2) - parent.x * zoom });
+        }, id, zoom, right);
+        await expect.poll(() => page.evaluate(sel => {
+          const bounds = document.querySelector('[data-canvas-root]').getBoundingClientRect();
+          const el = document.querySelector(sel + ' [data-card-toolbar]');
+          const box = el.getBoundingClientRect();
+          return (getComputedStyle(el).opacity === '1' && box.left >= bounds.left && box.right <= bounds.right &&
+            box.top >= bounds.top && box.bottom <= bounds.bottom) || [el.closest('[data-card-id]').dataset.cardType, getComputedStyle(el).opacity, box.left, box.top, box.right, box.bottom];
+        }, card(id)), { message: id + ' zoom ' + zoom }).toBe(true);
+      }
+    }
+  });
+
+  it('uses the same pressed ink and surface for drawing tools and widths across themes', async () => {
+    await click('[title="在画布上自由涂鸦"]');
+    const bar = '[aria-label="涂鸦工具"]';
+    await expect.poll(() => find(bar)).toBe(true);
+    for (const [theme, tool, width] of [['light', '画笔', '中'], ['warm', '选择', '细'], ['dark', '橡皮', '粗']]) {
+      await page.evaluate((selector, theme, tool, width) => {
+        document.documentElement.dataset.theme = theme;
+        const buttons = [...document.querySelectorAll(selector + ' button')];
+        for (const label of [width, tool]) buttons.find(b => b.textContent.trim() === label).click();
+      }, bar, theme, tool, width);
+      await expect.poll(() => page.evaluate(selector => {
+        const probe = document.createElement('span');
+        probe.style.cssText = 'color:var(--accent-primary);background:var(--accent-primary-soft)';
+        document.body.append(probe);
+        const expected = getComputedStyle(probe);
+        const active = [...document.querySelectorAll(selector + ' [aria-pressed=true]')].filter(b => b.textContent.trim()).map(b => {
+          const css = getComputedStyle(b);
+          return [b.textContent.trim(), css.color === expected.color, css.backgroundColor === expected.backgroundColor];
+        });
+        probe.remove();
+        return active;
+      }, bar)).toEqual([[tool, true, true], [width, true, true]]);
+    }
   });
 
   it('fits a new table to the frame during resize and keeps custom column proportions', async () => {
@@ -1065,7 +1377,7 @@ describe('Paulnote in Chrome', () => {
     expect(await metrics('[aria-label="看板工具"] button')).toEqual(['12px', '16px', '500']);
     expect(await metrics(card(ids.left) + ' header [title="双击重命名分栏"]')).toEqual(['16px', '22px', '600']);
     expect(await metrics(card(ids.left) + ' header .tabular-nums')).toEqual(['12px', '16px', '400']);
-    expect(await metrics(card(ids.todo) + ' [aria-label="清单标题"]')).toEqual(['16px', '22px', '600']);
+    expect(await metrics(card(ids.todo) + ' [aria-label="清单标题"]')).toEqual(['14px', '20px', '600']);
     for (const selector of [card(ids.note) + ' [aria-label="笔记"]', card(ids.todo) + ' textarea', card(ids.table) + ' td input']) {
       expect(await metrics(selector)).toEqual(['14px', '22px', '400']);
     }

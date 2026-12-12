@@ -6,8 +6,8 @@ const groups = [
   {
     title: '画布导航',
     items: [
-      { keys: '左键拖拽空白', label: '框选多张卡片（Shift 加选）' },
-      { keys: 'Space + 左键', label: '按住拖动画布' },
+      { keys: '左键拖拽空白', label: '框选或平移（底部切换，Shift 加选）' },
+      { keys: 'Space + 左键', label: '临时切换框选与平移' },
       { keys: '⌘ / Ctrl + 滚轮', label: '以指针为中心缩放' },
       { keys: 'Shift + 1', label: '适配当前画布' },
     ],

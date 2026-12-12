@@ -66,10 +66,11 @@ export function isCanvasBackground(target: EventTarget | null, root: HTMLElement
   return !target.closest('[data-card-id], [data-column-id], [data-line-id], svg, button, input, textarea, select, a, [contenteditable], [role="toolbar"]');
 }
 
-type Gesture = { id: number; boardId: string; mode: 'pan' | 'select'; additive: boolean; initialSelection: string[]; start: Point; viewport: Viewport };
+type Gesture = { id: number; boardId: string; mode: 'pan' | 'select'; clearOnClick: boolean; additive: boolean; initialSelection: string[]; start: Point; viewport: Viewport };
 
-export function useCanvasViewport(canvasRef: CanvasRef, spaceHeld = false, marqueeMode = false) {
+export function useCanvasViewport(canvasRef: CanvasRef, spaceHeld = false, panDefault = false) {
   const viewport = useWorkspaceStore(s => s.boards[s.activeBoardId]?.viewport ?? initialView);
+  const panMode = panDefault !== spaceHeld;
   const gesture = useRef<Gesture | null>(null);
   const [selectionBox, setSelectionBox] = useState<Rect | null>(null);
   const [panning, setPanning] = useState(false);
@@ -106,9 +107,10 @@ export function useCanvasViewport(canvasRef: CanvasRef, spaceHeld = false, marqu
     const empty = isCanvasBackground(event.target, root);
     if (!empty && !spaceHeld && event.button !== 1) return;
     const state = useWorkspaceStore.getState();
-    const mode = event.button === 0 && !spaceHeld ? 'select' : 'pan';
+    const mode = event.button === 1 || panMode ? 'pan' : 'select';
     const additive = mode === 'select' && event.shiftKey;
     gesture.current = { id: event.pointerId, boardId: state.activeBoardId, mode, additive,
+      clearOnClick: empty && event.button === 0 && !spaceHeld && !event.shiftKey,
       initialSelection: additive ? state.selectedCardIds : [],
       start: { x: event.clientX, y: event.clientY }, viewport: currentViewport() };
     root.setPointerCapture(event.pointerId);
@@ -128,6 +130,7 @@ export function useCanvasViewport(canvasRef: CanvasRef, spaceHeld = false, marqu
     const box = rectFromPoints(g.start, end);
     const dragged = box.width >= 3 || box.height >= 3;
     if (g.mode === 'pan') {
+      if (finish && !dragged && g.clearOnClick) useWorkspaceStore.getState().clearSelection();
       const view = { ...g.viewport, x: g.viewport.x + end.x - g.start.x, y: g.viewport.y + end.y - g.start.y };
       const current = currentViewport();
       if (view.x !== current.x || view.y !== current.y) apply(view);
@@ -143,7 +146,7 @@ export function useCanvasViewport(canvasRef: CanvasRef, spaceHeld = false, marqu
     event.stopPropagation();
     if (finish) clearGesture(event);
   }
-  return { ...canvasActions(canvasRef), viewport, panning, selectionBox,
+  return { ...canvasActions(canvasRef), viewport, panMode, panning, selectionBox,
     pointerHandlers: { onPointerDownCapture, onPointerMoveCapture: (e: PointerEvent<HTMLDivElement>) => drag(e, false),
       onPointerUpCapture: (e: PointerEvent<HTMLDivElement>) => drag(e, true),
       onPointerCancel: clearGesture, onLostPointerCapture: clearGesture } };

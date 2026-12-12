@@ -80,6 +80,7 @@ export interface NoteCard extends BaseCard {
 
 export interface LinkCard extends BaseCard {
   type: 'link';
+  titleStyle?: TextStyle;
   url: string;
   title: string;
   hostname: string;
@@ -109,7 +110,9 @@ export interface ImageStroke {
 
 export interface ImageCard extends BaseCard {
   type: 'image';
-  assetId: AssetId;
+  titleStyle?: TextStyle;
+  title?: string;
+  assetId?: AssetId;
   caption: string;
   naturalWidth: number;
   naturalHeight: number;
@@ -143,6 +146,7 @@ export interface ColumnCard extends BaseCard {
 
 export interface DocumentCard extends BaseCard {
   type: 'document';
+  titleStyle?: TextStyle;
   title: string;
   body: string; // Markdown / plain prose long-form document
   viewMode: 'icon' | 'card';
@@ -164,6 +168,7 @@ export interface ColorCard extends BaseCard {
 
 export interface MediaCard extends BaseCard {
   type: 'media';
+  titleStyle?: TextStyle; // textStyle remains the caption style.
   mediaKind: 'audio' | 'video';
   url: string;
   assetId?: AssetId;

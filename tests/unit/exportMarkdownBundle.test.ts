@@ -11,7 +11,7 @@ const home: Board = {
   viewport: { x: 0, y: 0, zoom: 1 }, createdAt: 0, updatedAt: 0,
 };
 const base = { boardId: 'home', columnId: null, order: 0, x: 0, y: 0, width: 200, zIndex: 1, createdAt: 0, updatedAt: 0 };
-function photo(id: string, assetId: string, caption: string): ImageCard {
+function photo(id: string, assetId: string, caption: string): ImageCard & { assetId: string } {
   return { ...base, type: 'image', id, assetId, caption, naturalWidth: 1, naturalHeight: 1 };
 }
 function recording(id: string, assetId: string, mediaKind: 'audio' | 'video', title: string): MediaCard {
@@ -37,6 +37,15 @@ async function extract(state: WorkspaceSnapshot) {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('portable single-board Markdown bundle', () => {
+  it('keeps an empty image title and caption without requesting a missing file', async () => {
+    const state = snapshot([{ ...base, type: 'image', id: 'slot', title: '海边', caption: '等待照片',
+      naturalWidth: 0, naturalHeight: 0 }]);
+    const { files, md } = await extract(state);
+    expect(md).toContain('海边\n\n等待照片');
+    expect(md).not.toContain('undefined');
+    expect(Object.keys(files).filter(path => path.startsWith('assets/'))).toEqual(['assets/']);
+  });
+
   it.each([
     { name: 'backticks with a language', body: '```ts\nconst answer = 42;  ', closer: /^\r?\n {0,3}`{3,}[ \t]*$/ },
     { name: 'a long tilde fence with code resembling closers',

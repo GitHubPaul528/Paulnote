@@ -74,8 +74,7 @@ export function referencedAssets(snapshot: Pick<WorkspaceSnapshot, 'cards'> & Pa
   const ids = new Set<string>();
   const collect = (cards: WorkspaceSnapshot['cards'], boards?: WorkspaceSnapshot['boards']) => {
     for (const card of Object.values(cards)) {
-      if (card.type === 'image') ids.add(card.assetId);
-      else if (card.type === 'media' && card.assetId) ids.add(card.assetId);
+      if ((card.type === 'image' || card.type === 'media') && card.assetId) ids.add(card.assetId);
     }
     if (boards) {
       for (const board of Object.values(boards)) {

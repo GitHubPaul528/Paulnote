@@ -35,5 +35,5 @@ export const selectedCards = () => useWorkspaceStore.getState().selectedCardIds;
 export const exportBackup = () => useWorkspaceStore.getState().exportBackupJSON();
 
 // Resolve through Vite's current module graph, including after hot updates.
-export { useWorkspaceStore };
+export { useWorkspaceStore, putAsset };
 export { getCopiedCards } from '../../src/lib/cardClipboard';

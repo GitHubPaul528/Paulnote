@@ -1,3 +1,4 @@
+import { CardPrompt } from './CardFields';
 import { CardText, fieldStyle } from './FieldFormat';
 import { DragFirstField, dragField } from './DragFirstField';
 import { File, FileText, PanelTop } from 'lucide-react';
@@ -49,7 +50,7 @@ export function DocumentCard({ card, ...frame }: CardProps<DocumentData>) {
     setEditing(true);
   }
 
-  const titleClass = 'truncate text-heading ' + (named ? 'font-semibold' : 'text-(--text-muted)');
+  const titleClass = 'truncate card-title' + (named ? '' : ' text-(--text-muted)');
   const countClass = 'text-meta text-(--text-muted) tabular-nums';
 
   return <CardFrame card={current} {...frame} actions={
@@ -66,26 +67,26 @@ export function DocumentCard({ card, ...frame }: CardProps<DocumentData>) {
           <FileText size={18} />
         </span>
         <span className="min-w-0 flex-1">
-          <span className={'block ' + titleClass}>{documentTitle(current.title)}</span>
+          <span style={fieldStyle(current.titleStyle)} className={'block ' + titleClass}>{documentTitle(current.title)}</span>
           <span className={'mt-0.5 block ' + countClass}>{words} 字</span>
         </span>
       </div> : <div className="flex flex-col">
         <div title="双击编辑" className="m-2 min-h-24 overflow-hidden rounded-sm bg-(--bg-column-slot) px-3 py-2.5">
           {current.body.trim()
             ? <p className="line-clamp-6 text-body break-words whitespace-pre-wrap text-(--text-primary) [overflow-wrap:anywhere]">{current.body}</p>
-            : <p className="text-body text-(--text-muted)">双击开始写作</p>}
+            : <div className="grid min-h-[76px] place-items-center"><CardPrompt icon={FileText}>双击开始写作</CardPrompt></div>}
         </div>
         <footer className="flex items-start gap-2 border-t border-(--border-card) px-2.5 py-2">
           <FileText size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-(--text-secondary)" />
           <div className="min-w-0 flex-1">
-            <div className="flex min-w-0 items-baseline gap-2">
-              <span className={'min-w-0 flex-1 ' + titleClass}>{documentTitle(current.title)}</span>
+            <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+              <span style={fieldStyle(current.titleStyle)} className={'min-w-0 flex-auto ' + titleClass}>{documentTitle(current.title)}</span>
               <span className={'shrink-0 ' + countClass}>{words} 字</span>
             </div>
             <DragFirstField className="cursor-grab mt-0.5">
               <CardText card={current}>
-                <input aria-label="备注" style={fieldStyle(current.textStyle)} placeholder="添加备注" value={current.caption ?? ''}
-                  className={dragField + ' text-body text-(--text-secondary)'}
+                <input aria-label="备注" style={fieldStyle(current.textStyle)} placeholder="添加说明" value={current.caption ?? ''}
+                  className={dragField + ' card-caption'}
                   onChange={event => useWorkspaceStore.getState().updateCard(current.id, { caption: event.target.value })}
                   onDoubleClick={event => event.stopPropagation()} />
               </CardText>

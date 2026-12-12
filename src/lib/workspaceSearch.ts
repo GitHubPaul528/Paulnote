@@ -40,7 +40,7 @@ export function cardFields(card: Exclude<Card, BoardCard>): [string, ...(string 
   switch (card.type) {
     case 'note': return ['', noteBody(card.html)];
     case 'column': return [card.title];
-    case 'image': return [card.caption];
+    case 'image': return [card.title ?? '', card.caption];
     case 'link': return [card.title, card.description, card.url];
     case 'todo': return [card.title, ...card.items.map(item => item.text)];
     case 'table': return ['', ...card.headers, ...card.rows.flatMap(row => row.map(cell => cell.text))];

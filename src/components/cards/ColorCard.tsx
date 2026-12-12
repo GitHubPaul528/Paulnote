@@ -1,3 +1,4 @@
+import { CardText, fieldStyle } from './FieldFormat';
 import { Pipette } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { contrastInk, formatRgb, normalizeHex } from '../../lib/colorUtils';
@@ -113,8 +114,8 @@ export function ColorCard({ card, ...frame }: CardProps<ColorData>) {
         event.stopPropagation();
         setEditingName(true);
       }}>
-      {editingName ? <input autoFocus aria-label="色名" defaultValue={card.name} placeholder="色名"
-        className={field + ' text-heading font-semibold'}
+      {editingName ? <CardText card={card} scope="标题" strong><input style={fieldStyle(card.textStyle)} autoFocus aria-label="色名" defaultValue={card.name} placeholder="色名"
+        className={field + ' card-title'}
         onFocus={event => event.target.select()}
         onPointerDown={event => event.stopPropagation()}
         onBlur={event => commitName(event.target.value)}
@@ -126,8 +127,8 @@ export function ColorCard({ card, ...frame }: CardProps<ColorData>) {
             event.currentTarget.value = card.name;
             event.currentTarget.blur();
           }
-        }} />
-        : <div title="双击重命名" className={'truncate text-heading font-semibold ' +
+        }} /></CardText>
+        : <div style={fieldStyle(card.textStyle)} title="双击重命名" className={'truncate card-title ' +
           (card.name ? 'text-[var(--text-primary)]' : 'text-[var(--text-muted)]')}>{card.name || '未命名颜色'}</div>}
       {rgb && <p className="mt-0.5 text-meta text-[var(--text-muted)] tabular-nums">{rgb}</p>}
     </footer>

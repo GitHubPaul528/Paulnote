@@ -41,6 +41,8 @@ beforeEach(async () => {
     state.moveCardToColumn(board, left, 2);
     if (!state.createLine(todo, table)) throw Error('Could not connect the two selected cards');
   }, ids);
+  // Let Chrome paint the seeded card positions before native pointer capture.
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true)))));
 });
 afterEach(async () => { await page?.close(); });
 
@@ -90,9 +92,10 @@ async function observeRelease() {
   });
 }
 async function waitForDragFrame(id) {
+  // Wait for the drag preview and its paint before asserting or releasing.
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true)))));
   const marked = card(id) + '[data-dragging="true"]';
   await expect.poll(() => page.evaluate(selector => !!document.querySelector(selector), marked)).toBe(true);
-  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => resolve(true))));
 }
 
 async function checkRecovery(before, roots, removed) {

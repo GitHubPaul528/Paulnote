@@ -279,10 +279,10 @@ export function BoardIconPicker({ board, size = 'md' }: { board: Board; size?: '
       </div>
       <div id={panelId + '-panel'} role="tabpanel" className="flex min-w-0 flex-1 flex-col overflow-y-auto">
         {tab === 'library' && <div role="group" aria-label="图标库分类" className="mb-1 flex flex-wrap gap-1">
-          <button type="button" aria-pressed={library === 'all'} className={quietButton + ' aria-pressed:bg-[var(--accent-primary-soft)] aria-pressed:text-[var(--text-primary)]'}
+          <button type="button" aria-pressed={library === 'all'} className={quietButton + ' tool-choice'}
             onClick={() => setLibrary('all')}>全部</button>
           {BOARD_ICON_CATEGORIES.map(item => <button key={item} type="button" aria-pressed={library === item}
-            className={quietButton + ' aria-pressed:bg-[var(--accent-primary-soft)] aria-pressed:text-[var(--text-primary)]'}
+            className={quietButton + ' tool-choice'}
             onClick={() => setLibrary(item)}>{item}</button>)}
         </div>}
         <div className="max-h-56 overflow-y-auto overscroll-contain">

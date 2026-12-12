@@ -96,7 +96,7 @@ export function createStarterShowcase(): WorkspaceSnapshot {
         { id: 'starter-lbl-1', text: '重要', color: 'rose' },
         { id: 'starter-lbl-2', text: '灵感', color: 'blue' },
       ],
-      html: '极简克制的思考空间 — 把零散想法摊在无限画布上，按住卡片即可流畅拖动，双击文字进入编辑，空格 + 拖动平移画布。',
+      html: '极简克制的思考空间 — 把零散想法摊在无限画布上，按住卡片即可流畅拖动，双击文字进入编辑，按住空格临时切换框选与平移。',
       createdAt: now,
       updatedAt: now,
     },

@@ -85,7 +85,7 @@ function summarizeCard(card: Card, boards: Record<BoardId, Board>): string {
     case 'column': return card.title || '分栏';
     case 'link': return card.title || card.hostname || '链接';
     case 'todo': return card.title || card.items[0]?.text || '待办清单';
-    case 'image': return card.caption || '图片';
+    case 'image': return card.title || card.caption || '图片';
     case 'table': return card.headers.filter(Boolean).join(' / ') || '表格';
     case 'document': return card.title || '长文档';
     case 'heading': return card.text || '标题';

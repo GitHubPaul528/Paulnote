@@ -1,3 +1,5 @@
+import { CardText, fieldStyle } from '../cards/FieldFormat';
+import { useCardToolbar } from '../../hooks/useCardToolbar';
 import { useState, type PointerEventHandler } from 'react';
 import { CornerRightUp, Pencil } from 'lucide-react';
 import { getBoardCounts, useWorkspaceStore } from '../../store/useWorkspaceStore';
@@ -14,12 +16,13 @@ export function BoardCard({ card, onDragStart }: { card: BoardCardEntity; onDrag
   const [editing, setEditing] = useState(false);
   const nested = card.columnId !== null;
   const inUnsorted = card.boardId === 'unsorted' && !nested;
+  const tools = useCardToolbar(selected || labelsOpen, inUnsorted || editing);
   const inFlow = nested || inUnsorted;
   const titleType = nested ? 'text-ui font-semibold' : 'text-heading font-semibold';
   if (!board) return null;
   const enter = () => useWorkspaceStore.getState().navigateToBoard(card.targetBoardId);
 
-  return <article data-card-id={card.id} data-card-primary data-card-type="board" data-board-target-id={card.targetBoardId}
+  return <article {...tools.events} data-card-id={card.id} data-card-primary data-card-type="board" data-board-target-id={card.targetBoardId}
     tabIndex={0} aria-label={boardDisplayTitle(board)} onPointerDown={onDragStart}
     onDoubleClick={event => {
       const target = event.target instanceof Element
@@ -41,7 +44,7 @@ export function BoardCard({ card, onDragStart }: { card: BoardCardEntity; onDrag
       outline: selected ? '2px solid var(--accent-primary)' : undefined }}>
     <BoardIconPicker board={board} size={nested ? 'row' : inUnsorted ? 'md' : 'lg'} />
     <div className={'min-w-0 ' + (inFlow ? 'flex-1' : 'max-w-full')}>
-      {editing ? <input autoFocus aria-label="看板标题" defaultValue={boardDisplayTitle(board)}
+      {editing ? <CardText card={card} scope="标题" strong><input style={fieldStyle(card.textStyle)} autoFocus aria-label="看板标题" defaultValue={boardDisplayTitle(board)}
         className={'w-full cursor-text select-text rounded-sm bg-(--bg-card) px-1 outline-1 outline-(--accent-primary) ' + titleType + (inFlow ? '' : ' text-center')}
         onPointerDown={event => event.stopPropagation()}
         onFocus={e => e.target.select()}
@@ -59,7 +62,7 @@ export function BoardCard({ card, onDragStart }: { card: BoardCardEntity; onDrag
           }
           if (e.key === 'Enter') e.currentTarget.blur();
           if (e.key === 'Escape') { e.currentTarget.value = board.title; e.currentTarget.blur(); }
-        }} /> : <div data-board-title title={boardDisplayTitle(board) + ' · 双击重命名'}
+        }} /></CardText> : <div style={fieldStyle(card.textStyle)} data-board-title title={boardDisplayTitle(board) + ' · 双击重命名'}
           onDoubleClick={event => {
             event.stopPropagation();
             setEditing(true);
@@ -71,7 +74,7 @@ export function BoardCard({ card, onDragStart }: { card: BoardCardEntity; onDrag
       <div className="mt-0.5 [overflow-wrap:anywhere] tabular-nums text-meta text-(--text-muted)">{counts}</div>
       <CardLabelRow labels={card.labels} className={inFlow ? 'px-0' : 'justify-center px-0'} />
     </div>
-    {!editing && <div data-board-action="true"
+    {!editing && <div ref={tools.ref} data-card-toolbar data-board-action="true"
       className={'flex shrink-0 items-center gap-0.5 rounded-[var(--radius-control)] ' +
         (inUnsorted ? '' : 'absolute right-0 bottom-full z-20 bg-(--bg-card) p-0.5 shadow-(--shadow-popover) ') +
         (selected || labelsOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none group-hover/board:opacity-100 group-hover/board:pointer-events-auto focus-within:opacity-100 focus-within:pointer-events-auto')}>

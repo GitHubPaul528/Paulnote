@@ -1,9 +1,8 @@
-import { CardText, fieldStyle } from './FieldFormat';
+import { CardCaption, CardPrompt } from './CardFields';
 import { Captions, Pencil } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { useWorkspaceStore } from '../../store/useWorkspaceStore';
 import type { SketchCard as Sketch } from '../../types/workspace';
-import { CardFrame, field, toolButton, type CardProps } from './CardFrame';
+import { CardFrame, toolButton, type CardProps } from './CardFrame';
 import { SketchModal, SketchShape, sketchSurfaceScale } from './SketchModal';
 
 // Re-exported so existing callers / tests keep importing helpers from SketchCard.
@@ -33,33 +32,6 @@ export function sketchSurfaceClass(transparent: boolean, roundedTopOnly: boolean
   return 'relative w-full flex-1 overflow-hidden ' +
     (transparent ? 'bg-transparent ' : 'min-h-32 bg-[var(--bg-card)] ') +
     (roundedTopOnly ? 'rounded-t-[var(--radius-card)]' : 'rounded-[var(--radius-card)]');
-}
-
-function SketchCaption({ card, onClose }: { card: Sketch; onClose: () => void }) {
-  const raw = card.caption ?? '';
-  const saved = raw.trim();
-  const [editing, setEditing] = useState(!saved);
-  if (!editing) {
-    if (!saved) return null;
-    return <button style={fieldStyle(card.textStyle)} type="button" aria-label="编辑说明"
-      className="block w-full text-left text-body break-words whitespace-pre-wrap text-[var(--text-secondary)] focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)]"
-      onClick={() => setEditing(true)}>{saved}</button>;
-  }
-  return <CardText card={card}>
-    <textarea style={fieldStyle(card.textStyle)} aria-label="说明" rows={2} autoFocus defaultValue={saved} placeholder="说明"
-      className={field + ' resize-none text-body text-[var(--text-secondary)]'}
-      onBlur={event => {
-        const next = event.target.value.trim();
-        if (next !== saved) useWorkspaceStore.getState().updateCard(card.id, { caption: next });
-        setEditing(false);
-        if (!next) onClose();
-      }}
-      onKeyDown={event => {
-        if (event.nativeEvent.isComposing) return;
-        if (event.key === 'Escape') { event.currentTarget.value = saved; event.currentTarget.blur(); }
-        if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); event.currentTarget.blur(); }
-      }} />
-  </CardText>;
 }
 
 export function SketchCard({ card, ...frame }: CardProps<Sketch>) {
@@ -98,12 +70,11 @@ export function SketchCard({ card, ...frame }: CardProps<Sketch>) {
           {card.strokes.map(stroke => <SketchShape key={stroke.id} stroke={stroke} />)}
         </svg>
         {!transparent && card.strokes.length === 0 && <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-1.5 text-[var(--text-muted)]">
-          <Pencil size={18} strokeWidth={1.5} aria-hidden="true" />
-          <span className="text-meta">双击开始绘制</span>
+          <CardPrompt icon={Pencil}>双击开始绘制</CardPrompt>
         </div>}
       </div>
       {showCaption && <div className="border-t border-[var(--border-card)] px-3 py-2">
-        <SketchCaption card={card} onClose={() => setCaptionOpen(false)} />
+        <CardCaption card={card} onClose={() => setCaptionOpen(false)} />
       </div>}
     </div>
     {open && <SketchModal card={card} aspect={aspect} onClose={() => setOpen(false)} />}

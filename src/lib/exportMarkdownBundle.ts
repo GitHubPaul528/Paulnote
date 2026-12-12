@@ -38,7 +38,7 @@ function collectReferences(boardId: BoardId, cards: Entities['cards']) {
 }
 
 function cardLabel(card: AttachmentCard) {
-  const name = card.type === 'image' ? card.caption || '图片' : card.title || (card.mediaKind === 'audio' ? '音频' : '视频');
+  const name = card.type === 'image' ? card.title || card.caption || '图片' : card.title || (card.mediaKind === 'audio' ? '音频' : '视频');
   return '「' + name + '」(' + card.id + ')';
 }
 

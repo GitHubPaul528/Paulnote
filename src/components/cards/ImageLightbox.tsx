@@ -244,7 +244,7 @@ export function ImageLightbox({ card, src, onClose }: { card: ImageData; src: st
   }
 
   async function saveEdit() {
-    if (status === 'saving' || natural.w <= 0 || natural.h <= 0) return;
+    if (!card.assetId || status === 'saving' || natural.w <= 0 || natural.h <= 0) return;
     setStatus('saving');
     setErrorText('');
     const options: ImageEditOptions = { rotationDeg: edit.rotationDeg, flipH: edit.flipH, flipV: edit.flipV, crop };
@@ -308,7 +308,7 @@ export function ImageLightbox({ card, src, onClose }: { card: ImageData; src: st
           height: `min(64dvh, calc(92vw * ${shown.height} / ${shown.width}))`,
           width: `min(92vw, calc(64dvh * ${shown.width} / ${shown.height}))`,
         }}>
-        <img src={src} alt={card.caption || '图片'} draggable={false}
+        <img src={src} alt={card.title || card.caption || '图片'} draggable={false}
           className={mode === 'edit' && frame.w > 0 ? 'absolute max-w-none' : 'absolute inset-0 size-full'}
           style={mode === 'edit' && frame.w > 0 ? {
             left: '50%', top: '50%', width: swapped ? frame.h : frame.w, height: swapped ? frame.w : frame.h,
@@ -327,6 +327,7 @@ export function ImageLightbox({ card, src, onClose }: { card: ImageData; src: st
           onPointerDown={onDrawPointerDown} onPointerMove={onDrawPointerMove} onPointerUp={finishStroke} onPointerCancel={finishStroke} />}
       </div>
       <figcaption className="flex max-w-full flex-wrap items-baseline justify-center gap-x-3 px-2 text-center text-ui">
+        {mode === 'view' && card.title && <strong className="card-title break-words">{card.title}</strong>}
         {mode === 'view' && card.caption && <span className="break-words [overflow-wrap:anywhere]">{card.caption}</span>}
         <span className="text-meta whitespace-nowrap text-(--text-secondary) tabular-nums">{sizeLabel}</span>
       </figcaption>

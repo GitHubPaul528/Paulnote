@@ -15,8 +15,7 @@ type Gesture = { id: number; tool: DrawTool; before: WorldStroke[]; selectedId?:
 type Session = { strokes: WorldStroke[]; past: WorldStroke[][]; future: WorldStroke[][] };
 
 const fallbackView = { x: 0, y: 0, zoom: 1 };
-const chip = 'inline-flex h-8 items-center justify-center gap-1.5 rounded-(--radius-control) px-3 text-ui text-(--text-secondary) hover:bg-(--bg-hover) hover:text-(--text-primary) focus-visible:outline-(--accent-primary) disabled:opacity-40 disabled:hover:bg-transparent motion-safe:transition-[background-color,color] motion-safe:duration-150';
-const chipOn = ' bg-(--accent-primary-soft) text-(--accent-primary) hover:bg-(--accent-primary-soft) hover:text-(--accent-primary)';
+const chip = 'tool-choice inline-flex h-8 items-center justify-center gap-1.5 rounded-(--radius-control) px-3 text-ui text-(--text-secondary) hover:bg-(--bg-hover) hover:text-(--text-primary) focus-visible:outline-(--accent-primary) disabled:opacity-40 disabled:hover:bg-transparent motion-safe:transition-[background-color,color] motion-safe:duration-150';
 const divider = <span aria-hidden="true" className="mx-1 h-5 w-px shrink-0 bg-(--border-chrome)" />;
 
 export function CanvasDrawOverlay({ canvasRef, onExit }: { canvasRef: CanvasRef; onExit: () => void }) {
@@ -231,13 +230,13 @@ export function CanvasDrawOverlay({ canvasRef, onExit }: { canvasRef: CanvasRef;
     </div>
     <div role="toolbar" aria-label="涂鸦工具" onPointerDown={e => e.stopPropagation()}
       className="editor-tools absolute bottom-5 left-1/2 max-w-[calc(100%-1rem)] -translate-x-1/2 whitespace-nowrap [&>*]:shrink-0">
-      <button type="button" aria-pressed={tool === 'pen'} className={chip + (tool === 'pen' ? chipOn : '')} onClick={() => { setTool('pen'); setSelectedId(null); }}>
+      <button type="button" aria-pressed={tool === 'pen'} className={chip} onClick={() => { setTool('pen'); setSelectedId(null); }}>
         <PencilLine size={15} strokeWidth={1.75} aria-hidden="true" />画笔
       </button>
-      <button type="button" aria-pressed={tool === 'select'} className={chip + (tool === 'select' ? chipOn : '')} onClick={() => setTool('select')}>
+      <button type="button" aria-pressed={tool === 'select'} className={chip} onClick={() => setTool('select')}>
         <MousePointer2 size={15} strokeWidth={1.75} aria-hidden="true" />选择
       </button>
-      <button type="button" aria-pressed={tool === 'eraser'} className={chip + (tool === 'eraser' ? chipOn : '')} onClick={() => { setTool('eraser'); setSelectedId(null); }}>
+      <button type="button" aria-pressed={tool === 'eraser'} className={chip} onClick={() => { setTool('eraser'); setSelectedId(null); }}>
         <Eraser size={15} strokeWidth={1.75} aria-hidden="true" />橡皮
       </button>
       {divider}
@@ -251,7 +250,7 @@ export function CanvasDrawOverlay({ canvasRef, onExit }: { canvasRef: CanvasRef;
       ))}
       {divider}
       {DRAW_WIDTHS.map(option => (
-        <button key={option.value} type="button" aria-pressed={widthPx === option.value} className={chip + ' px-2.5' + (widthPx === option.value ? chipOn : '')}
+        <button key={option.value} type="button" aria-pressed={widthPx === option.value} className={chip + ' px-2.5'}
           onClick={() => pickWidth(option.value)}>
           {option.label}
         </button>

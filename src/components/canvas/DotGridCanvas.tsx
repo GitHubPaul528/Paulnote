@@ -1,8 +1,9 @@
-import { useLayoutEffect, useRef, type ReactNode, type MouseEvent } from 'react';
-import { Inbox } from 'lucide-react';
+import { useEffect, useState, useLayoutEffect, useRef, type ReactNode, type MouseEvent } from 'react';
+import { Hand, Inbox, MousePointer2 } from 'lucide-react';
 import { canvasPoint, isCanvasBackground, useCanvasViewport, type CanvasRef } from '../../hooks/useCanvasViewport';
 import { useExternalDrop } from '../../hooks/useExternalDrop';
 import { useKeyboardShortcuts } from '../../hooks/useKeyboardShortcuts';
+import { getWorkspaceMeta, setWorkspaceMeta } from '../../lib/idb';
 import { snapToGrid } from '../../lib/geometry';
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
 import { localizeImageError } from '../chrome/uiCopy';
@@ -15,14 +16,29 @@ interface CanvasProps {
   onOpenUnsorted: () => void;
   children?: ReactNode;
   overlay?: ReactNode;
-  marqueeMode?: boolean;
+  drawMode?: boolean;
 }
 
 const pill = 'absolute z-10 flex items-center gap-2 rounded-full border border-(--border-chrome) bg-(--bg-chrome) px-3 py-1 text-ui tabular-nums shadow-(--shadow-card)';
 
-export function DotGridCanvas({ canvasRef, children, overlay, onOpenUnsorted, onOpenSearch, marqueeMode }: CanvasProps) {
+export function DotGridCanvas({ canvasRef, children, overlay, onOpenUnsorted, onOpenSearch, drawMode }: CanvasProps) {
   const spaceHeld = useKeyboardShortcuts(onOpenSearch);
-  const { viewport, panning, selectionBox, pointerHandlers } = useCanvasViewport(canvasRef, spaceHeld, marqueeMode);
+  const [panDefault, setPanDefault] = useState(false);
+  const changed = useRef(false);
+  useEffect(() => {
+    let live = true;
+    void getWorkspaceMeta<boolean>('canvasPanDefault').then(value => {
+      if (live && !changed.current) setPanDefault(value === true);
+    }).catch(() => {});
+    return () => { live = false; };
+  }, []);
+  function chooseMode(pan: boolean) {
+    changed.current = true;
+    setPanDefault(pan);
+    canvasRef.current?.focus({ preventScroll: true });
+    void setWorkspaceMeta('canvasPanDefault', pan).catch(() => {});
+  }
+  const { viewport, panMode, panning, selectionBox, pointerHandlers } = useCanvasViewport(canvasRef, spaceHeld, panDefault);
   const error = useExternalDrop(canvasRef);
   const unsorted = useWorkspaceStore(s => Object.values(s.cards).filter(card => card.boardId === 'unsorted' && card.columnId === null).length);
   const activeBoardId = useWorkspaceStore(s => s.activeBoardId);
@@ -42,7 +58,7 @@ export function DotGridCanvas({ canvasRef, children, overlay, onOpenUnsorted, on
 
   function createNote(event: MouseEvent<HTMLDivElement>) {
     const root = event.currentTarget;
-    if (!isCanvasBackground(event.target, root) || spaceHeld || event.shiftKey || marqueeMode) return;
+    if (!isCanvasBackground(event.target, root) || spaceHeld || event.shiftKey || panMode) return;
     const s = useWorkspaceStore.getState();
     const id = s.createCard('note', snapToGrid(canvasPoint(root, event.clientX, event.clientY)));
     focusNote.current = id;
@@ -51,7 +67,7 @@ export function DotGridCanvas({ canvasRef, children, overlay, onOpenUnsorted, on
   return (
     <div ref={canvasRef} data-canvas-root="true" tabIndex={-1} aria-label="画布"
       className="dot-grid relative isolate size-full min-h-0 min-w-0 flex-1 touch-none overflow-hidden outline-none"
-      style={{ cursor: panning ? 'grabbing' : spaceHeld ? 'grab' : marqueeMode ? 'crosshair' : undefined,
+      style={{ cursor: panning ? 'grabbing' : panMode ? 'grab' : spaceHeld ? 'crosshair' : undefined,
         backgroundImage: zoom < 0.65 ? 'none' : `radial-gradient(var(--bg-canvas-dot) ${Math.max(1, zoom)}px, transparent ${Math.max(1, zoom)}px)`,
         backgroundPosition: `${x - 9 * zoom}px ${y - 9 * zoom}px`, backgroundSize: `${18 * zoom}px ${18 * zoom}px` }}
       onDoubleClick={createNote} {...pointerHandlers}>
@@ -61,7 +77,17 @@ export function DotGridCanvas({ canvasRef, children, overlay, onOpenUnsorted, on
       <button type="button" data-canvas-overlay className={pill + ' right-4 top-4 hover:bg-(--bg-hover)'} onClick={onOpenUnsorted}>
         <Inbox size={15} aria-hidden="true" />未整理（{unsorted} 张卡片）
       </button>
-      <output className={pill + ' pointer-events-none bottom-4 left-1/2 -translate-x-1/2'} aria-live="off">{Math.round(zoom * 100)}%</output>
+      {!drawMode && <div data-canvas-overlay className="tool-popover absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 cursor-default items-center gap-0.5 p-1">
+        <div role="group" aria-label="画布操作" className="flex gap-0.5">
+          {([['框选', MousePointer2, false], ['拖动画布', Hand, true]] as const).map(([label, Icon, pan]) =>
+            <button key={label} type="button" aria-label={label} aria-pressed={panMode === pan}
+              title={label + '（按住空格临时切换）'} onClick={() => chooseMode(pan)}
+              className="tool-choice grid size-7 cursor-pointer place-items-center rounded-(--radius-control) text-(--text-secondary) hover:bg-(--bg-hover) focus-visible:outline-(--accent-primary)">
+              <Icon size={16} aria-hidden="true" />
+            </button>)}
+        </div>
+        <output className="mx-1.5 border-l border-(--border-chrome) pl-2.5 text-meta tabular-nums text-(--text-secondary)" aria-live="off">{Math.round(zoom * 100)}%</output>
+      </div>}
       {showTemplates && <BoardTemplateStrip boardId={activeBoardId} />}
       {error && <p role="alert" data-canvas-overlay className="absolute bottom-4 left-4 rounded bg-(--bg-card) px-3 py-2 text-meta text-(--accent-danger)">{localizeImageError(error)}</p>}
       {overlay && <div data-canvas-overlay className="pointer-events-none absolute inset-0 [&>*]:pointer-events-auto">{overlay}</div>}

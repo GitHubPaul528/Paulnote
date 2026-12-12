@@ -102,8 +102,7 @@ export const headingChromeCss = `
 }
 `;
 
-const headingActionClass = toolButton + ' shrink-0 px-1 text-meta font-semibold tracking-normal ' +
-  'aria-pressed:bg-(--accent-primary-soft) aria-pressed:text-(--accent-primary) aria-pressed:hover:bg-(--accent-primary-soft)';
+const headingActionClass = toolButton + ' shrink-0 px-1 text-meta font-semibold tracking-normal';
 
 function useHeadingChrome(anchor: RefObject<HTMLDivElement | null>, selected: boolean) {
   useLayoutEffect(() => {

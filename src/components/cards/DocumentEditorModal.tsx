@@ -1,8 +1,9 @@
+import { FieldFormat, fieldStyle } from './FieldFormat';
 import { X } from 'lucide-react';
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
-import type { DocumentCard } from '../../types/workspace';
+import type { DocumentCard, TextStyle } from '../../types/workspace';
 import { countDocumentChars, countDocumentWords } from './DocumentCard';
 
 type Block =
@@ -122,7 +123,7 @@ export function DocumentEditorModal({ card, onClose }: { card: DocumentCard; onC
   const words = countDocumentWords(card.body);
   const chars = countDocumentChars(card.body);
 
-  function save(patch: { title?: string; body?: string }) {
+  function save(patch: { title?: string; body?: string; titleStyle?: TextStyle }) {
     dirty.current = true;
     useWorkspaceStore.getState().updateCard(card.id, patch, false);
   }
@@ -175,12 +176,14 @@ export function DocumentEditorModal({ card, onClose }: { card: DocumentCard; onC
     onPaste={event => event.stopPropagation()}>
     <header className="flex shrink-0 flex-wrap items-start gap-3 border-b border-(--border-chrome) px-5 py-5 sm:px-8 sm:py-6">
       <div className="min-w-0 flex-1 basis-52">
-        <input data-dialog-focus aria-label="文档标题" placeholder="未命名文档" autoComplete="off" value={titleValue}
-          className="w-full min-w-0 bg-transparent text-[1.75rem] font-semibold leading-[1.25] tracking-[-0.02em] outline-none placeholder:text-(--text-muted) focus:placeholder:opacity-0 focus-visible:shadow-[inset_0_-1px_var(--accent-primary)]"
-          onChange={event => {
-            setTitleEdited(true);
-            save({ title: event.target.value });
-          }} />
+        <FieldFormat scope="标题" strong style={card.titleStyle} save={titleStyle => save({ titleStyle })}>
+          <input style={fieldStyle(card.titleStyle)} data-dialog-focus aria-label="文档标题" placeholder="未命名文档" autoComplete="off" value={titleValue}
+            className="w-full min-w-0 bg-transparent text-[1.75rem] font-semibold leading-[1.25] tracking-[-0.02em] outline-none placeholder:text-(--text-muted) focus:placeholder:opacity-0 focus-visible:shadow-[inset_0_-1px_var(--accent-primary)]"
+            onChange={event => {
+              setTitleEdited(true);
+              save({ title: event.target.value });
+            }} />
+        </FieldFormat>
         <p className="mt-1 text-meta text-(--text-muted) tabular-nums">{words} 字 · {chars} 字符</p>
       </div>
       <div className="flex shrink-0 items-center gap-2">

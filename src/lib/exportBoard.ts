@@ -147,9 +147,11 @@ export function exportBoardToMarkdown(boardId: BoardId, entities: Entities, atta
       }
       case 'sketch': return card.caption ? `- 手绘草图：${card.caption}` : '- 手绘草图';
       case 'image': {
+        const title = inline(card.title?.trim() || '');
         const caption = inline(card.caption);
-        if (!attachmentPaths) return '![' + caption + '](image:' + destination(card.assetId) + ')';
-        const image = '![' + caption + '](' + attachmentPaths.get(card.assetId) + ')';
+        if (!card.assetId) return [title || '图片', caption].filter(Boolean).join('\n\n');
+        if (!attachmentPaths) return '![' + (title || caption) + '](image:' + destination(card.assetId) + ')' + (title && caption ? '\n\n' + caption : '');
+        const image = '![' + (title || caption) + '](' + attachmentPaths.get(card.assetId) + ')';
         return caption.trim() ? image + '\n\n' + caption : image;
       }
     }
@@ -375,7 +377,7 @@ export async function exportBoardToPng(boardId: BoardId, entities: Entities, { s
   const frames: Paint[] = [];
   const images = new Map<string, HTMLImageElement>();
   const visible = roots.flatMap(card => card.type === 'column' && !card.collapsed ? children.get(card.id) ?? [] : [card]);
-  for (const id of new Set(visible.flatMap(card => card.type === 'image' ? [card.assetId] : []))) {
+  for (const id of new Set(visible.flatMap(card => card.type === 'image' && card.assetId ? [card.assetId] : []))) {
     images.set(id, await loadImage(id));
   }
 
@@ -456,18 +458,18 @@ export async function exportBoardToPng(boardId: BoardId, entities: Entities, { s
           ctx.fillRect(18, 23, 18, 12);
           ctx.fillRect(18, 20, 8, 4);
         });
-        text(target.title, 52, 'text-primary', true, 15);
+        text(target.title, 52, 'text-primary', true, 14, card.textStyle);
         text(formatCounts(getBoardCounts(target.id, entities.cards)), 52, 'text-muted', false, 12);
         break;
       }
       case 'note': text(noteText(card.html, false)); break;
       case 'link':
+        text(card.title || card.url, 12, 'text-primary', true, 14, card.titleStyle);
         text(card.hostname || normalizeURL(card.url).hostname, 12, 'text-muted', false, 12);
-        text(card.title || card.url, 12, 'text-link', true);
-        if (card.description) text(card.description, 12, 'text-secondary', false, 14, card.textStyle);
+        if (card.description) text(card.description, 12, 'text-secondary', false, 13, card.textStyle);
         break;
       case 'todo':
-        if (card.title) text(card.title, 12, 'text-primary', true, 15, card.textStyle);
+        if (card.title) text(card.title, 12, 'text-primary', true, 14, card.textStyle);
         for (const item of card.items) {
           const rowTop = top + 2;
           content.push(() => {
@@ -483,6 +485,11 @@ export async function exportBoardToPng(boardId: BoardId, entities: Entities, { s
         }
         break;
       case 'image': {
+        if (!card.assetId) {
+          text(card.title || '图片', 12, 'text-primary', true, 14, card.titleStyle);
+          if (card.caption) text(card.caption, 12, 'text-secondary', false, 13, card.textStyle);
+          break;
+        }
         const image = images.get(card.assetId)!;
         const height = width * image.naturalHeight / image.naturalWidth;
         const annotations = card.annotations?.length ? scaleAnnotationStrokes(card.annotations, width, height) : [];
@@ -491,7 +498,8 @@ export async function exportBoardToPng(boardId: BoardId, entities: Entities, { s
           paintScaledStrokes(ctx, annotations);
         });
         top = height;
-        if (card.caption) { top += 4; text(card.caption, 12, 'text-secondary', false, 12, card.textStyle); }
+        if (card.title) { top += 4; text(card.title, 12, 'text-primary', true, 14, card.titleStyle); }
+        if (card.caption) { top += 4; text(card.caption, 12, 'text-secondary', false, 13, card.textStyle); }
         break;
       }
       case 'table': {
@@ -539,7 +547,7 @@ export async function exportBoardToPng(boardId: BoardId, entities: Entities, { s
             ctx.moveTo(25, 34); ctx.lineTo(32, 34);
             ctx.stroke();
           });
-          text(summary.title, 56, 'text-primary', true, 15);
+          text(summary.title, 56, 'text-primary', true, 14, card.titleStyle);
           text(summary.countLabel, 56, 'text-muted', false, 12);
         } else {
           const preview = card.body.trim() || '双击开始写作';
@@ -558,9 +566,9 @@ export async function exportBoardToPng(boardId: BoardId, entities: Entities, { s
             lines.forEach((line, index) => ctx.fillText(line, 22, previewTop + 20 + index * 20));
           });
           top += previewHeight + 8;
-          text(summary.title, 12, 'text-primary', true, 15);
+          text(summary.title, 12, 'text-primary', true, 14, card.titleStyle);
           text(summary.countLabel, 12, 'text-muted', false, 12);
-          if (card.caption?.trim()) text(card.caption, 12, 'text-secondary', false, 12, card.textStyle);
+          if (card.caption?.trim()) text(card.caption, 12, 'text-secondary', false, 13, card.textStyle);
         }
         break;
       }
@@ -597,7 +605,7 @@ export async function exportBoardToPng(boardId: BoardId, entities: Entities, { s
           ctx.textAlign = 'left';
         });
         top = block + 8;
-        text(swatch.name, 12, 'text-primary', true, 15);
+        text(swatch.name, 12, 'text-primary', true, 14, card.textStyle);
         if (swatch.rgb) text(swatch.rgb, 12, 'text-muted', false, 12);
         break;
       }
@@ -616,8 +624,8 @@ export async function exportBoardToPng(boardId: BoardId, entities: Entities, { s
           ctx.fillText(meta.badge, 20, 26);
         });
         top = 40;
-        text(meta.title, 12, 'text-primary', true, 15);
-        if (card.caption?.trim()) text(card.caption, 12, 'text-secondary', false, 12, card.textStyle);
+        text(meta.title, 12, 'text-primary', true, 14, card.titleStyle);
+        if (card.caption?.trim()) text(card.caption, 12, 'text-secondary', false, 13, card.textStyle);
         break;
       }
       case 'sketch': {
@@ -625,12 +633,12 @@ export async function exportBoardToPng(boardId: BoardId, entities: Entities, { s
         const strokes = scaleAnnotationStrokes(card.strokes, width, surfaceHeight);
         content.push(() => paintScaledStrokes(ctx, strokes));
         top = surfaceHeight;
-        if (card.caption?.trim()) { top += 8; text(card.caption, 12, 'text-secondary', false, 12, card.textStyle); }
+        if (card.caption?.trim()) { top += 8; text(card.caption, 12, 'text-secondary', false, 13, card.textStyle); }
         break;
       }
     }
     const bottomPad = card.type === 'heading' ? 4
-      : card.type === 'table' || (card.type === 'image' && !card.caption) || (card.type === 'sketch' && !card.caption?.trim()) ? 0
+      : card.type === 'table' || (card.type === 'image' && card.assetId && !card.title && !card.caption) || (card.type === 'sketch' && !card.caption?.trim()) ? 0
       : 12;
     rect.height = Math.max(card.type === 'heading' ? 20 : 24, top + bottomPad);
     return rect.height;

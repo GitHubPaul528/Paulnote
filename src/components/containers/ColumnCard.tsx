@@ -1,3 +1,4 @@
+import { useCardToolbar } from '../../hooks/useCardToolbar';
 import { CardText, fieldStyle } from '../cards/FieldFormat';
 import { paperInk } from '../cards/cardColors';
 import { useLayoutEffect, useRef, useState, type PointerEventHandler, type ReactNode } from 'react';
@@ -30,6 +31,7 @@ export function ColumnCard({ column, renderChildCard, onDragStart, activeInsertI
   const [editingTitle, setEditingTitle] = useState(false);
   const strip = accentValue(column.topStripColor);
   const inUnsorted = column.boardId === 'unsorted';
+  const tools = useCardToolbar(selected || styleOpen, inUnsorted);
   const resize = useRef<{ pointer: number; x: number; width: number; zoom: number } | null>(null);
   const resizeWidth = (clientX: number) => {
     const start = resize.current!;
@@ -38,7 +40,7 @@ export function ColumnCard({ column, renderChildCard, onDragStart, activeInsertI
   useLayoutEffect(() => { bumpLayoutVersion(); }, [width, bumpLayoutVersion]);
   const marker = 'pointer-events-none absolute inset-x-0 z-10 h-[2px] bg-[var(--accent-primary)]';
 
-  return <section data-card-id={column.id} data-card-type="column" data-column-id={column.id}
+  return <section {...tools.events} data-card-id={column.id} data-card-type="column" data-column-id={column.id}
     data-collapsed={column.collapsed} aria-label={column.title}
     className={'group/column rounded-[var(--radius-column)] border border-[var(--border-card)] bg-[var(--bg-column)] shadow-[var(--shadow-card)] ' +
       (boardList ? 'px-1.5 pb-1.5 ' : 'px-3 pb-3 ') +
@@ -49,7 +51,7 @@ export function ColumnCard({ column, renderChildCard, onDragStart, activeInsertI
     {strip && <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 z-[1] h-[3px] rounded-t-[var(--radius-column)]"
       style={{ backgroundColor: strip }} />}
     <div className={inUnsorted ? 'sticky top-8 z-20 h-0 group-has-[[data-column-child]:hover]/column:contents group-has-[[data-column-child]:focus-within]/column:contents' : 'contents'}>
-      <div className={'tool-popover absolute right-0 bottom-full z-20 flex items-center gap-0.5 p-0.5 ' +
+      <div ref={tools.ref} data-card-toolbar className={'tool-popover absolute right-0 bottom-full z-20 flex items-center gap-0.5 p-0.5 ' +
         (selected || styleOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none group-hover/column:opacity-100 group-hover/column:pointer-events-auto focus-within:opacity-100 focus-within:pointer-events-auto')}>
         <CardStylePopover card={column} variant="icon" onOpenChange={setStyleOpen} />
         <button type="button" aria-label="连接箭头" title="连接箭头"

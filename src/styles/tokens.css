@@ -3,6 +3,8 @@
   --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Inter", sans-serif;
   --text-meta: 0.75rem;
   --text-meta--line-height: calc(16 / 12);
+  --text-caption: 0.8125rem;
+  --text-caption--line-height: calc(20 / 13);
   --text-ui: 0.875rem;
   --text-ui--line-height: calc(20 / 14);
   --text-body: var(--text-ui);

@@ -204,7 +204,7 @@ export function WorkspaceCanvas({ canvasRef, onOpenSearch, onOpenBackup, onOpenU
       onContextMenu={openContextMenu}>
       <LeftToolRail canvasRef={canvasRef} onOpenTrash={onOpenTrash} drawMode={drawMode} onToggleDraw={toggleDraw} />
       <FitToContentContext.Provider value={fitToContent}>
-        <DotGridCanvas canvasRef={canvasRef} onOpenSearch={onOpenSearch} onOpenUnsorted={onOpenUnsorted}
+        <DotGridCanvas drawMode={drawMode} canvasRef={canvasRef} onOpenSearch={onOpenSearch} onOpenUnsorted={onOpenUnsorted}
           overlay={<>
             {!drawMode && groups.size > 0 && <CoveredCards canvasRef={canvasRef} groups={groups}
               openId={openCover} setOpenId={setOpenCover} />}

@@ -1,3 +1,4 @@
+import { useCardToolbar } from '../../hooks/useCardToolbar';
 import { paperInk } from './cardColors';
 import { Copy, CornerRightUp, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState, type PointerEventHandler, type ReactNode } from 'react';
@@ -11,7 +12,7 @@ export interface CardProps<T extends Card> {
   dragging?: boolean;
 }
 
-export const toolButton = 'inline-flex min-h-6 min-w-6 cursor-pointer items-center justify-center rounded-md text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)]';
+export const toolButton = 'tool-choice inline-flex min-h-6 min-w-6 cursor-pointer items-center justify-center rounded-md text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)]';
 export const revealTools = 'opacity-0 pointer-events-none group-hover/card:opacity-100 group-hover/card:pointer-events-auto group-focus-within/card:opacity-100 group-focus-within/card:pointer-events-auto';
 export const field = 'w-full min-w-0 bg-transparent outline-none focus-visible:shadow-[inset_0_-1px_var(--accent-primary)]';
 
@@ -46,7 +47,8 @@ export function CardFrame({ card, children, actions, onDragStart, dragging = fal
 
   function commitSize(width: number, minHeight?: number) {
     const patch: Partial<Card> = { width: Math.max(minResizeWidth, Math.round(width)) };
-    if (minHeight !== undefined) patch.minHeight = Math.max(54, Math.round(minHeight));
+    if (card.type === 'media') patch.minHeight = undefined;
+    else if (minHeight !== undefined) patch.minHeight = Math.max(54, Math.round(minHeight));
     useWorkspaceStore.getState().updateCard(card.id, patch);
     useWorkspaceStore.getState().bumpLayoutVersion();
   }
@@ -57,7 +59,7 @@ export function CardFrame({ card, children, actions, onDragStart, dragging = fal
     event.stopPropagation();
     const rect = frame.current.getBoundingClientRect();
     const scale = rect.width / card.width || 1;
-    const corner = Boolean(event.currentTarget.dataset.corner);
+    const corner = card.type !== 'media' && Boolean(event.currentTarget.dataset.corner);
     const ratio = corner && card.type === 'image' && card.naturalHeight > 0
       ? card.naturalWidth / card.naturalHeight : 0;
     resize.current = { pointer: event.pointerId, x: event.clientX, y: event.clientY, width: card.width, height: rect.height / scale, scale, ratio, corner };
@@ -88,7 +90,8 @@ export function CardFrame({ card, children, actions, onDragStart, dragging = fal
   };
 
   const inDrawer = card.boardId === 'unsorted';
-  const toolbar = <div data-card-toolbar className={(((selected && !multiSelected) || styleOpen) ? 'opacity-100 pointer-events-auto ' : revealTools + ' ') + 'tool-popover absolute right-0 bottom-full z-10 flex w-max items-center gap-0.5 whitespace-nowrap p-0.5 [&>*]:shrink-0'}>
+  const tools = useCardToolbar((selected && !multiSelected) || styleOpen, inDrawer || dragging);
+  const toolbar = <div ref={tools.ref} data-card-toolbar className={(((selected && !multiSelected) || styleOpen) ? 'opacity-100 pointer-events-auto ' : revealTools + ' ') + 'tool-popover absolute right-0 bottom-full z-10 flex w-max items-center gap-0.5 whitespace-nowrap p-0.5 [&>*]:shrink-0'}>
     {actions}
     <CardStylePopover card={card} onOpenChange={setStyleOpen} />
     <button type="button" className={toolButton} aria-label="复制副本" title="复制副本 (⌘D / Ctrl+D)"
@@ -99,7 +102,7 @@ export function CardFrame({ card, children, actions, onDragStart, dragging = fal
       onClick={() => useWorkspaceStore.getState().moveCardsToTrash([card.id])}><Trash2 size={14} /></button>
   </div>;
 
-  return <div ref={frame} data-card-id={card.id} data-card-type={card.type} data-dragging={dragging}
+  return <div ref={frame} {...tools.events} data-card-id={card.id} data-card-type={card.type} data-dragging={dragging}
     data-tinted={card.tint && card.tint !== 'default' ? 'true' : undefined}
     data-transparent={transparent ? 'true' : undefined}
     className={'group/card box-border min-w-0 rounded-[var(--radius-card)] text-body text-[var(--text-primary)] motion-safe:duration-150 motion-safe:ease-[cubic-bezier(0.22,1,0.36,1)] ' +
@@ -110,7 +113,8 @@ export function CardFrame({ card, children, actions, onDragStart, dragging = fal
     onPointerDown={event => {
       const target = event.target as Element;
       if (target.closest('[data-card-id]') === event.currentTarget &&
-        !target.closest('input,textarea,button,a,select,[contenteditable=true]')) onDragStart?.(event);
+        (target.closest('[data-drag-handle="true"]') ||
+          !target.closest('input,textarea,button,a,select,[contenteditable=true]'))) onDragStart?.(event);
     }}>
     {strip && <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 z-[1] h-[3px] rounded-t-[var(--radius-card)]"
       style={{ backgroundColor: strip }} />}
@@ -122,8 +126,9 @@ export function CardFrame({ card, children, actions, onDragStart, dragging = fal
     {free && <button type="button"
       data-corner="true"
       aria-label="缩放卡片尺寸"
-      title="拖拽缩放尺寸（双击恢复自动高度）"
-      className={'absolute right-0.5 bottom-0.5 z-10 grid size-4 touch-none cursor-nwse-resize place-items-end rounded-sm p-0.5 text-(--text-muted) hover:text-(--text-primary) focus-visible:outline-1 focus-visible:outline-[var(--accent-primary)] ' +
+      title={card.type === 'media' ? '拖动调整宽度' : '拖拽缩放尺寸（双击恢复自动高度）'}
+      className={'absolute right-0.5 bottom-0.5 z-10 grid size-4 touch-none place-items-end rounded-sm p-0.5 text-(--text-muted) hover:text-(--text-primary) focus-visible:outline-1 focus-visible:outline-[var(--accent-primary)] ' +
+        (card.type === 'media' ? 'cursor-ew-resize ' : 'cursor-nwse-resize ') +
         (selected ? 'opacity-100' : 'opacity-0 group-hover/card:opacity-100 focus:opacity-100')}
       onPointerDown={startResize} onPointerMove={handleResize} onPointerUp={handleResize}
       onPointerCancel={handleResize} onLostPointerCapture={handleResize}

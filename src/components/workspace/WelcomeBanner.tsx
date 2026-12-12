@@ -9,7 +9,7 @@ export const WELCOME_PRIVACY = '100% 纯本地运行，你的笔记、图片与�
 
 export const WELCOME_TIPS = [
   { action: '双击空白处', detail: '快速新建笔记' },
-  { action: '空格 + 拖动', detail: '平移无限画布（直接拖动可框选多张卡片）' },
+  { action: '空格 + 拖动', detail: '临时切换框选与平移，底部可更改默认操作' },
   { action: '左侧「更多」与「涂鸦」', detail: '文档、大标题、色卡、音视频、手绘与自由涂鸦' },
 ] as const;
 

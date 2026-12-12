@@ -7,6 +7,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 import { preview } from 'vite';
 import { expect, it } from 'vitest';
+import { wav, webm } from './mediaFixtures.mjs';
 import { openChrome } from './chrome.mjs';
 
 const run = promisify(execFile);
@@ -15,18 +16,6 @@ const remote = 'https://example.invalid/reference';
 
 // Generated with a 16 × 16 canvas, PNG and MediaRecorder VP8.
 const png = 'iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAKUlEQVR4AeyTsQkAAAzCgv//bOkNDi4Krg7ByOCkIswGYAzG4DXq/+AAAAD//xTgAbwAAAAGSURBVAMAwoMgAWvW/A4AAAAASUVORK5CYII=';
-const webm = 'GkXfo59ChoEBQveBAULygQRC84EIQoKEd2VibUKHgQRChYECGFOAZwEAAAAAAAL2EU2bdLlNu4tTq4QVSalmU6yBbk27i1OrhBZUrmtTrIGTTbuLU6uEH0O2dVOsgdRNu4xTq4QcU7trU6yCAuTsrgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVSalmoCrXsYMPQkBEiYREYlAxTYCGQ2hyb21lV0GGQ2hyb21lFlSua7yuuteBAXPFh8d0XQuAPGCDgQFV7oEBhoVWX1ZQOOCdsIEQuoEQU8CBAVWwkFWxgQFVuYECVbqBDVW7gQEfQ7Z1AQAAAAAAAgTngQCg6aG+gQAAAPACAJ0BKhAAEAAABwiFhYiZhIgBJBATrVAfwB/QEGpvcP7+67y/+U9jivo/8p+//5PdnjSmiX/5OAB1oaampO6BAaWfEAIAnQEqEAAQAAAHCIWFiJmEiAEkEABgawD+/7qDAKDPoa6BALQAsQEAABAJIADAAYH/oGAHeP7/p3k//8nuzxpTRL/8nu//Ovmuo4upvUQAdaGZppfugQGlktEBAAAQCSAAwADCwX+gAEAAAPuBAKDOoa2BAWoAsQEAABAJIADAAYH/oGAHeP7+67y/+U9jivo/8p+//5PdnjSmiX/5OAB1oZmml+6BAaWS0QEAABAJIADAAMLBf6AAQAAA+4G0oNChroECHwCxAQAAEAkgAMABgf+gYAd4/v+neT//ye7PGlNEv/ye7/86+a6ji6m9RAB1oZmml+6BAaWS0QEAABAJIADAAMLBf6AAQAAA+4IBaqDPoa2BAtMAsQEAABAJIADAAYH/oGAHeP7+67y/+U9jivo/8p+//5PdnjSmiX/5OAB1oZmml+6BAaWS0QEAABAJIADAAMLBf6AAQAAA+4ICH6DQoa6BA4kAsQEAABAJIADAAYH/oGAHeP7/p3k//8nuzxpTRL/8nu//Ovmuo4upvUQAdaGZppfugQGlktEBAAAQCSAAwADCwX+gAEAAAPuCAtMcU7trjbuLs4EAt4b3gQHxgdQ=';
-
-function wav(sample) {
-  const bytes = Buffer.alloc(44 + 800, sample);
-  bytes.write('RIFF'); bytes.writeUInt32LE(bytes.length - 8, 4);
-  bytes.write('WAVEfmt ', 8); bytes.writeUInt32LE(16, 16);
-  bytes.writeUInt16LE(1, 20); bytes.writeUInt16LE(1, 22);
-  bytes.writeUInt32LE(8000, 24); bytes.writeUInt32LE(8000, 28);
-  bytes.writeUInt16LE(1, 32); bytes.writeUInt16LE(8, 34);
-  bytes.write('data', 36); bytes.writeUInt32LE(800, 40);
-  return bytes.toString('base64');
-}
 
 const files = [
   { id: '../图片\\原始', name: '现场 图.png', type: 'image/png', bytes: png },

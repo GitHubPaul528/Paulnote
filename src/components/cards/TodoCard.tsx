@@ -163,7 +163,7 @@ const TodoContent = memo(function TodoContent({ card }: { card: Todo }) {
           const first = card.items[0];
           if (first) inputs.current.get(first.id)?.focus({ preventScroll: true });
           else insert(-1);
-        }} className={dragField + ' text-heading font-semibold'} aria-label="清单标题" placeholder="清单标题"
+        }} className={dragField + ' card-title'} aria-label="清单标题" placeholder="清单标题"
           value={card.title} onChange={e => update(card.id, { title: e.target.value })} />
       </CardText>
     </DragFirstField>
@@ -173,7 +173,7 @@ const TodoContent = memo(function TodoContent({ card }: { card: Todo }) {
         onChange={e => update(card.id, { items: editItem(card.items, item.id, { done: e.target.checked }) })} />
       <DragFirstField className="min-w-0 flex-1">
         <FieldFormat scope="整项" style={item} save={style => update(card.id, { items: editItem(card.items, item.id, style) })}>
-          <textarea style={fieldStyle(item)} rows={1} aria-label={'第 ' + (index + 1) + ' 项'} placeholder="添加待办..."
+          <textarea style={fieldStyle(item)} rows={1} aria-label={'第 ' + (index + 1) + ' 项'} placeholder="添加待办"
             ref={el => { if (el) inputs.current.set(item.id, el); else inputs.current.delete(item.id); }}
             className={dragField + ' resize-none overflow-hidden break-words [overflow-wrap:anywhere]' + (item.bold ? ' font-bold' : '') + (item.done ? ' text-[var(--text-muted)] line-through' : '')}
             onPaste={event => {
@@ -239,7 +239,7 @@ const TodoContent = memo(function TodoContent({ card }: { card: Todo }) {
       <DueDateControl item={item} index={index} open={editingDueId === item.id} setEditingId={setEditingDueId}
         onCommit={dueDate => setDueDate(item.id, dueDate)} />
     </li>)}</ul>
-    <button ref={addButton} type="button" className={toolButton + ' mt-1 gap-1 text-ui'} onClick={() => insert(card.items.length - 1)}>
+    <button ref={addButton} type="button" className={toolButton + ' mt-1 gap-1 text-caption'} onClick={() => insert(card.items.length - 1)}>
       <Plus size={13} /> 添加项目
     </button>
   </div>;

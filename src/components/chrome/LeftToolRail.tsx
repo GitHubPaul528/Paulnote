@@ -7,10 +7,8 @@ import type { CardType } from '../../types/workspace';
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
 import type { CanvasRef } from '../../hooks/useCanvasViewport';
 import { isOverTrashZone } from '../../lib/dnd';
-import { compressImageBlob } from '../../lib/imageCompress';
-import { addImageFiles, centerPlacement, dropPlacement, type Placement } from '../../hooks/useExternalDrop';
+import { centerPlacement, dropPlacement, type Placement } from '../../hooks/useExternalDrop';
 import { ToolDragGhost } from '../canvas/ToolDragGhost';
-import { localizeImageError } from './uiCopy';
 
 const tools = [
   { type: 'board', label: '看板', Icon: Folder, group: 'structure' },
@@ -39,16 +37,13 @@ const button = 'flex w-full shrink-0 touch-none select-none flex-col items-cente
 export function LeftToolRail({ canvasRef, onOpenTrash, drawMode = false, onToggleDraw }: {
   canvasRef: CanvasRef; onOpenTrash: () => void; drawMode?: boolean; onToggleDraw?: () => void;
 }) {
-  const input = useRef<HTMLInputElement>(null);
   const moreTrigger = useRef<HTMLButtonElement>(null);
   const morePanel = useRef<HTMLDivElement>(null);
-  const pendingImage = useRef<Placement | null>(null);
   const pointer = useRef<Drag | null>(null);
   const skipClick = useRef(false);
   const [ghost, setGhost] = useState<{ type: Tool; x: number; y: number } | null>(null);
   const [moreOpen, setMoreOpen] = useState(false);
   const [morePos, setMorePos] = useState<{ top: number; left: number } | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const [sourceBoard, setSourceBoard] = useState<string | null>(null);
   const active = useWorkspaceStore(s => s.activeBoardId);
   const connecting = useWorkspaceStore(s => s.connectingFromCardId);
@@ -134,16 +129,12 @@ export function LeftToolRail({ canvasRef, onOpenTrash, drawMode = false, onToggl
   function activate(type: Tool, placement: Placement, target?: Element | null) {
     const s = useWorkspaceStore.getState();
     setSourceBoard(null);
-    setError(null);
     if (placement.boardId !== 'unsorted') canvasRef.current?.focus({ preventScroll: true });
     if (type === 'line') {
       if (placement.boardId === 'unsorted') return;
       const source = target?.closest<HTMLElement>('[data-card-id]')?.dataset.cardId ?? s.selectedCardIds[0];
       s.startConnecting(source ?? null);
       if (!source) setSourceBoard(placement.boardId);
-    } else if (type === 'image') {
-      pendingImage.current = placement;
-      input.current?.click();
     } else {
       if (type === 'column' && placement.columnId) return;
       const initialData = type === 'column' ? { title: '分栏' } : undefined;
@@ -214,7 +205,7 @@ export function LeftToolRail({ canvasRef, onOpenTrash, drawMode = false, onToggl
           </button>
           {type === 'line' && onToggleDraw && (
             <button type="button" disabled={!ready} aria-pressed={drawMode} title="在画布上自由涂鸦"
-              className={button + (drawMode ? ' bg-(--accent-primary-soft) text-(--accent-primary) hover:bg-(--accent-primary-soft)' : '')}
+              className={button + ' tool-choice'}
               onClick={() => { setSourceBoard(null); setMoreOpen(false); onToggleDraw(); }}>
               <PencilLine size={18} strokeWidth={1.65} aria-hidden="true" />
               涂鸦
@@ -251,13 +242,6 @@ export function LeftToolRail({ canvasRef, onOpenTrash, drawMode = false, onToggl
         </button>
       ))}
     </div>, document.body)}
-    <input ref={input} hidden type="file" accept="image/*" multiple onChange={event => {
-      const files = Array.from(event.target.files ?? []);
-      event.target.value = '';
-      const placement = pendingImage.current;
-      pendingImage.current = null;
-      if (placement) void addImageFiles(files, placement, compressImageBlob).then(setError);
-    }} />
     <button type="button" data-trash-zone="true" className={button + ' mt-2 hover:text-(--accent-danger)'}
       aria-label={hasSelection ? '将所选卡片移入回收站' : trashCount > 0 ? `打开回收站（${trashCount}）` : '打开回收站'}
       onClick={() => {
@@ -268,7 +252,6 @@ export function LeftToolRail({ canvasRef, onOpenTrash, drawMode = false, onToggl
       <Trash2 size={18} strokeWidth={1.65} aria-hidden="true" />
       <span className="max-w-full text-center leading-tight">{trashCount > 0 ? <>回收站 <span className="tabular-nums">({trashCount})</span></> : '回收站'}</span>
     </button>
-    {error && <p role="alert" className="absolute bottom-3 left-full z-20 w-48 rounded bg-(--bg-card) p-2 text-meta text-(--accent-danger) shadow-(--shadow-card)">{localizeImageError(error)}</p>}
     {ghost && dragged && <ToolDragGhost point={ghost}><dragged.Icon size={16} />{dragged.label}</ToolDragGhost>}
   </aside>;
 }
