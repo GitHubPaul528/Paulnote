@@ -730,6 +730,9 @@ describe('Paulnote in Chrome', () => {
             for (const step of ['', '-1', '-2', '-3', '-4', '-5', '-6', '-7', '-8']) contrast('text-' + ink + step, 'tint-' + tint, 4.5);
           }
         }
+        // Visual separation targets for the backgrounds, independent of text contrast.
+        contrast('hl-cyan-bg', 'tint-teal', 1.2);
+        if (mode === 'dark') contrast('hl-black-bg', 'bg-card', 2);
         for (const key of ['black', 'yellow', 'cyan']) {
           for (const step of ['', '-1', '-2', '-3', '-4', '-5', '-6', '-7', '-8']) contrast('hl-' + key + '-bg' + step, 'hl-' + key + '-fg', 4.5);
         }

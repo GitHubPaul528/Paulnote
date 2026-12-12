@@ -58,7 +58,7 @@
   /* Note highlights */
   --hl-black-bg: #1f2328;
   --hl-black-fg: #ffffff;
-  --hl-cyan-bg: #acebe4;
+  --hl-cyan-bg: #93e1e7;
   --hl-cyan-fg: #133934;
   --hl-yellow-bg: #ffe28a;
   --hl-yellow-fg: #1f2328;
@@ -147,9 +147,10 @@
   --icon-blue: #86acff;
   --icon-plum: #b5a1ff;
   --icon-mauve: #e392d7;
-  --hl-black-bg: #111317;
+  /* Lift the neutral highlight above charcoal cards while keeping pale ink. */
+  --hl-black-bg: #505c70;
   --hl-black-fg: #f3f5f7;
-  --hl-cyan-bg: #18514f;
+  --hl-cyan-bg: #175e69;
   --hl-cyan-fg: #d6f4ff;
   --hl-yellow-bg: #59471e;
   --hl-yellow-fg: #fff4b1;
