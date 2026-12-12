@@ -1,8 +1,14 @@
 import { putAsset } from '../../src/lib/idb';
+import { createSeed } from '../../src/store/seed';
 import { useWorkspaceStore } from '../../src/store/useWorkspaceStore';
 
 export async function seedWorkspace() {
   const s = useWorkspaceStore.getState();
+  // Replace the first-launch showcase in this test's isolated browser context.
+  const empty = await s.importBackupJSON(JSON.stringify({
+    app: 'paulnote', schemaVersion: 1, exportedAt: 1, snapshot: createSeed(), assets: [],
+  }));
+  if (!empty.ok) throw new Error('Could not initialize test workspace: ' + empty.error);
   const left = s.createCard('column', { x: 25, y: 85, initialData: { title: 'Reading' } });
   const right = s.createCard('column', { x: 400, y: 85, initialData: { title: 'Fieldwork' } });
   const note = s.createCard('note', { columnId: left, initialData: { html: '<p>Bird <strong>migration</strong></p>' } });

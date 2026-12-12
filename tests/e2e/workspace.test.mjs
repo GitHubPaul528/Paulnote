@@ -4,24 +4,63 @@ import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { openChrome } from './chrome.mjs';
 
+let server, chrome, page, url;
+const browserHookTimeout = 30_000;
+const pageLoadTimeout = { timeout: 20_000 };
+beforeAll(async () => {
+  url = process.env.PAULNOTE_E2E_URL;
+  if (!url) {
+    server = await createServer({ server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' });
+    await server.listen();
+    url = server.resolvedUrls.local[0];
+  }
+  chrome = await openChrome();
+}, browserHookTimeout);
+afterAll(async () => { try { await chrome?.close(); } finally { await server?.close(); } }, browserHookTimeout);
+beforeEach(async () => {
+  page = await chrome.page(url);
+  await page.command('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+  await expect.poll(() => page.evaluate(() => !!document.querySelector('[data-canvas-root]')), pageLoadTimeout).toBe(true);
+}, browserHookTimeout);
+afterEach(async () => { await page?.close(); });
+
+// Export flushes pending saves and reads the snapshot back from IndexedDB.
+const persisted = () => page.evaluate(async () => JSON.parse(await window.fixture.exportBackup()).snapshot);
+
+async function reloadWorkspace() {
+  const previousLoad = await page.evaluate(() => performance.timeOrigin);
+  await page.command('Page.reload');
+  await expect.poll(() => page.evaluate(previous =>
+    performance.timeOrigin > previous && !!document.querySelector('[data-canvas-root]'), previousLoad), pageLoadTimeout).toBe(true);
+}
+
+it('opens the starter showcase on first launch and keeps the saved workspace on reload', async () => {
+  const readSaved = () => page.evaluate("import('/src/lib/idb.ts').then(db => db.getWorkspaceMeta('snapshot'))");
+  const snapshot = await readSaved();
+  expect(Object.keys(snapshot.boards).sort()).toEqual(['home', 'starter-board-mood', 'starter-board-writing']);
+  expect(snapshot.cards['starter-note-intro']).toMatchObject({ type: 'note', boardId: 'home', columnId: 'starter-col' });
+  expect(Object.values(snapshot.cards).filter(c => c.boardId === 'unsorted').map(c => c.id)).toEqual(['starter-unsorted-note']);
+  const lineIds = ['starter-line-1', 'starter-line-2', 'starter-line-3'];
+  expect(Object.keys(snapshot.lines).sort()).toEqual(lineIds);
+  const displayed = () => page.evaluate(() => ({
+    hasColumnNote: !!document.querySelector('[data-card-id="starter-col"] [data-card-id="starter-note-intro"]'),
+    lines: [...document.querySelectorAll('[data-line-id]')].map(el => el.dataset.lineId).sort(),
+    drawer: document.querySelector('button[data-canvas-overlay]')?.textContent,
+  }));
+  const home = { hasColumnNote: true, lines: lineIds, drawer: '未整理（1 张卡片）' };
+  await expect.poll(displayed).toEqual(home);
+  await reloadWorkspace();
+  await expect.poll(displayed).toEqual(home);
+  expect(await readSaved()).toEqual(snapshot);
+}, browserHookTimeout);
+
 describe('Paulnote in Chrome', () => {
-  let server, chrome, page, url, ids;
-  beforeAll(async () => {
-    url = process.env.PAULNOTE_E2E_URL;
-    if (!url) {
-      server = await createServer({ server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' });
-      await server.listen();
-      url = server.resolvedUrls.local[0];
-    }
-    chrome = await openChrome();
-  });
-  afterAll(async () => { try { await chrome?.close(); } finally { await server?.close(); } });
+  let ids;
   beforeEach(async () => {
-    page = await chrome.page(url);
-    await expect.poll(() => page.evaluate(() => !!document.querySelector('[data-canvas-root]'))).toBe(true);
     ids = await page.evaluate("import('/tests/e2e/fixture.ts').then(module => { window.fixture = module; return module.seedWorkspace(); })");
+    // Let Chrome paint the replacement board before sending native pointer input.
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true)))));
   });
-  afterEach(async () => { await page?.close(); });
 
   const find = selector => page.evaluate(selector => !!document.querySelector(selector), selector);
   const card = id => '[data-card-id="' + id + '"]';
@@ -45,7 +84,12 @@ describe('Paulnote in Chrome', () => {
     await page.command('Input.dispatchKeyEvent', { ...params, type: 'keyUp' });
   }
   async function type(selector, text) {
-    await page.evaluate(selector => { const el = document.querySelector(selector); el.focus(); el.select(); }, selector);
+    await page.evaluate(selector => {
+      const el = document.querySelector(selector);
+      el.focus();
+      if (el.isContentEditable) window.getSelection().selectAllChildren(el);
+      else el.select();
+    }, selector);
     await page.command('Input.insertText', { text });
   }
   async function pickFile(path, selector = 'dialog input[type=file]') {
@@ -54,7 +98,6 @@ describe('Paulnote in Chrome', () => {
     await page.command('DOM.setFileInputFiles', { nodeId, files: [path] });
   }
   const unsortedPanel = '[data-unsorted-panel]';
-  const panelText = () => page.evaluate(() => document.querySelector('[data-unsorted-panel]')?.textContent ?? '');
   const unsortedPill = () => page.evaluate(() => [...document.querySelectorAll('button')].find(el => el.textContent?.includes('未整理（'))?.textContent ?? '');
   const panelButton = text => page.evaluate(text => {
     const root = document.querySelector('[data-unsorted-panel]');
@@ -71,11 +114,19 @@ describe('Paulnote in Chrome', () => {
   async function drag(start, end, modifiers = 0) {
     const mouse = params => page.command('Input.dispatchMouseEvent', { ...params, modifiers });
     await mouse({ type: 'mouseMoved', ...start });
-    await mouse({ type: 'mousePressed', ...start, button: 'left', clickCount: 1 });
-    await mouse({ type: 'mouseMoved', x: (start.x + end.x) / 2, y: (start.y + end.y) / 2, buttons: 1 });
-    await mouse({ type: 'mouseMoved', ...end, buttons: 1 });
+    await mouse({ type: 'mousePressed', ...start, button: 'left', buttons: 1, clickCount: 1 });
+    await mouse({ type: 'mouseMoved', x: (start.x + end.x) / 2, y: (start.y + end.y) / 2, button: 'left', buttons: 1 });
+    await mouse({ type: 'mouseMoved', ...end, button: 'left', buttons: 1 });
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => resolve(true))));
     await mouse({ type: 'mouseReleased', ...end, button: 'left', clickCount: 1 });
+  }
+  async function doubleClick(position) {
+    await page.command('Input.dispatchMouseEvent', { type: 'mouseMoved', ...position });
+    for (const clickCount of [1, 2]) {
+      const event = { ...position, button: 'left', clickCount };
+      await page.command('Input.dispatchMouseEvent', { ...event, type: 'mousePressed', buttons: 1 });
+      await page.command('Input.dispatchMouseEvent', { ...event, type: 'mouseReleased', buttons: 0 });
+    }
   }
 
   it('renders seven card types, routes cross-column arrows and updates counts during drag and collapse', async () => {
@@ -93,80 +144,142 @@ describe('Paulnote in Chrome', () => {
     await click(card(ids.left) + ' [aria-label="展开分栏"]');
     await expect.poll(path).toBe(original);
     const header = card(ids.right) + ' header';
+    const children = () => page.evaluate(s => [...document.querySelectorAll(s)].map(el => el.dataset.columnChild),
+      card(ids.right) + ' [data-column-child]');
+    expect(await children()).toEqual([ids.link]);
     await drag(await point(card(ids.todo), 0.5, 3), await point(header, 0.1, 4));
-    await expect.poll(() => find(card(ids.right) + ' ' + card(ids.todo))).toBe(true);
+    await expect.poll(children).toEqual([ids.todo, ids.link]);
     expect(await page.evaluate(s => document.querySelector(s).textContent, header)).toContain('2 张卡片');
-    expect(await page.evaluate(s => document.querySelector(s).dataset.columnChild,
-      card(ids.right) + ' [data-column-child]')).toBe(ids.todo);
     const bottom = await page.evaluate(s => {
       const box = document.querySelector(s).getBoundingClientRect();
       return { x: box.x + box.width / 2, y: box.bottom - 2 };
     }, card(ids.right));
     await drag(await point(card(ids.todo), 0.5, 3), bottom);
-    await expect.poll(() => page.evaluate(s => document.querySelector(s).dataset.columnChild,
-      card(ids.right) + ' [data-column-child]')).toBe(ids.link);
+    await expect.poll(children).toEqual([ids.link, ids.todo]);
+    const reordered = await persisted();
+    expect(reordered.cards[ids.link]).toMatchObject({ columnId: ids.right, order: 0 });
+    expect(reordered.cards[ids.todo]).toMatchObject({ columnId: ids.right, order: 1 });
     await drag(await point(card(ids.todo), 0.5, 3), { x: 950, y: 450 });
     await expect.poll(() => find('[data-canvas-world] > ' + card(ids.todo))).toBe(true);
+    expect(await children()).toEqual([ids.link]);
     expect(await page.evaluate(s => document.querySelector(s).textContent, header)).toContain('1 张卡片');
+    const detached = await persisted();
+    expect(detached.cards[ids.todo]).toMatchObject({ boardId: 'home', columnId: null });
+    expect(detached.cards[ids.note].columnId).toBe(ids.left);
+    expect(detached.lines[ids.line]).toMatchObject({ fromCardId: ids.note, toCardId: ids.link });
   });
 
   it('moves a multi-selection together, connects cards and deletes the group via Trash', async () => {
+    const before = await persisted();
+    const lineIds = () => page.evaluate(() => [...document.querySelectorAll('[data-line-id]')].map(el => el.dataset.lineId).sort());
+    expect(await lineIds()).toEqual([ids.line]);
     await click(card(ids.note) + ' [aria-label="连接箭头"]');
     await click(card(ids.image));
-    await expect.poll(() => page.evaluate(() => document.querySelectorAll('[data-line-id]').length)).toBe(2);
+    await expect.poll(lineIds).toHaveLength(Object.keys(before.lines).length + 1);
+    const added = (await lineIds()).filter(id => id !== ids.line);
+    expect(added).toHaveLength(1);
+    const connected = await persisted();
+    expect(connected.lines[added[0]]).toMatchObject({ boardId: 'home', fromCardId: ids.note, toCardId: ids.image });
     const first = await point(card(ids.todo), 0.5, 5);
     await drag(first, first);
     const second = await point(card(ids.image), 0.5, 6);
     await drag(second, { x: second.x + 60, y: second.y + 35 }, 8);
-    expect(await page.evaluate(() => window.fixture.selectedCards().sort())).toEqual([ids.todo, ids.image].sort());
+    const selected = [ids.todo, ids.image].sort();
+    expect(await page.evaluate(() => [...window.fixture.selectedCards()].sort())).toEqual(selected);
     const moved = await point(card(ids.todo), 0.5, 5);
     // Free-card drags snap to the 18px dot grid. From the image at (460, 400),
     // a +60,+35 pointer move lands on (522, 432): deltas 62 and 32.
     expect(moved.x - first.x).toBe(62);
     expect(moved.y - first.y).toBe(32);
+    const movedGroup = await persisted();
+    for (const id of selected) {
+      expect(movedGroup.cards[id]).toMatchObject({ x: before.cards[id].x + 62, y: before.cards[id].y + 32 });
+    }
     await drag(moved, await point('[data-trash-zone]', 0.5, 10));
     await expect.poll(() => find(card(ids.todo))).toBe(false);
     expect(await find(card(ids.image))).toBe(false);
-    await expect.poll(() => page.evaluate(() => document.querySelectorAll('[data-line-id]').length)).toBe(1);
+    await expect.poll(lineIds).toEqual([ids.line]);
+    const after = await persisted();
+    expect(Object.keys(after.cards).sort()).toEqual(Object.keys(before.cards).filter(id => !selected.includes(id)).sort());
+    expect(after.lines).toEqual(before.lines);
+    expect(after.trash).toHaveLength(before.trash.length + 1);
+    const [entry] = after.trash;
+    expect(entry.originBoardId).toBe('home');
+    expect([...entry.rootCardIds].sort()).toEqual(selected);
+    expect(Object.keys(entry.cards).sort()).toEqual(selected);
+    expect(entry.lines).toEqual({ [added[0]]: connected.lines[added[0]] });
   });
 
   it('accepts local images through the drawer, external drop and clipboard while offline', async () => {
-    const data = await page.evaluate(async () => JSON.parse(await window.fixture.exportBackup()).assets[0].dataUrl);
+    const backup = () => page.evaluate(async () => JSON.parse(await window.fixture.exportBackup()));
+    const before = await backup();
+    const sourceAsset = before.assets.find(asset => asset.id === before.snapshot.cards[ids.image].assetId);
+    const data = sourceAsset.dataUrl;
     const path = join(chrome.profile, 'local-photo.png');
     await writeFile(path, Buffer.from(data.split(',')[1], 'base64'));
+    const canvas = '[data-canvas-world]';
+    const decodedIds = scope => page.evaluate(scope => [...document.querySelectorAll(scope + ' [data-card-type=image]')]
+      .filter(el => {
+        const img = el.querySelector('img');
+        return img?.naturalWidth === 96 && img.naturalHeight === 64;
+      })
+      .map(el => el.dataset.cardId).sort(), scope);
+    async function dropFile(position) {
+      for (const type of ['dragEnter', 'dragOver', 'drop']) {
+        await page.command('Input.dispatchDragEvent', {
+          type, ...position, data: { items: [], files: [path], dragOperationsMask: 1 },
+        });
+      }
+    }
+    async function addedImage(scope, previousIds) {
+      await expect.poll(() => decodedIds(scope)).toHaveLength(previousIds.length + 1);
+      const current = await decodedIds(scope);
+      const added = current.filter(id => !previousIds.includes(id));
+      expect(added).toHaveLength(1);
+      expect(current).toEqual([...previousIds, ...added].sort());
+      return added[0];
+    }
+
     await page.command('Network.enable');
     await page.command('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0 });
+    expect(await page.evaluate(() => navigator.onLine)).toBe(false);
+    await expect.poll(() => decodedIds(canvas)).toEqual([ids.image]);
     await click('button[data-canvas-overlay]');
     await expect.poll(() => find(unsortedPanel)).toBe(true);
-    expect(await unsortedPill()).toContain('未整理（');
-    await pickFile(path, '[data-unsorted-panel] input[type=file]');
-    await expect.poll(() => find('[data-unsorted-panel] li img')).toBe(true);
-    await click('[data-unsorted-panel] [aria-label="移至当前看板"]');
-    await click('[data-unsorted-panel] [aria-label="关闭"]');
+    await dropFile(await point(unsortedPanel, 0.5, 150));
+    const drawerId = await addedImage(unsortedPanel, []);
+    expect((await persisted()).cards[drawerId]).toMatchObject({ boardId: 'unsorted', type: 'image' });
+    await click(unsortedPanel + ' li:has(' + card(drawerId) + ') [aria-label="移至当前看板"]');
+    await expect.poll(() => decodedIds(canvas)).toEqual([ids.image, drawerId].sort());
+    expect(await find(unsortedPanel + ' ' + card(drawerId))).toBe(false);
+    await panelButton('关闭');
     await expect.poll(() => find(unsortedPanel)).toBe(false);
-    for (const kind of ['drop', 'paste']) {
-      await page.evaluate((data, kind) => {
-        const bytes = Uint8Array.from(atob(data.split(',')[1]), c => c.charCodeAt(0));
-        const transfer = new DataTransfer();
-        transfer.items.add(new File([bytes], 'input.png', { type: 'image/png' }));
-        const root = document.querySelector('[data-canvas-root]');
-        root.focus();
-        const target = root.querySelector('[data-canvas-world]');
-        const event = kind === 'drop' ? new DragEvent('drop', { dataTransfer: transfer, clientX: 200, clientY: 400, bubbles: true, cancelable: true })
-          : new ClipboardEvent('paste', { clipboardData: transfer, bubbles: true, cancelable: true });
-        target.dispatchEvent(event);
-      }, data, kind);
-      await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('[data-card-type=image] img')].filter(img => img.naturalWidth === 96).length))
-        .toBe(kind === 'drop' ? 3 : 4);
+
+    await dropFile(await point('[data-canvas-root]', 0.8, 600));
+    const droppedId = await addedImage(canvas, [ids.image, drawerId]);
+    await page.evaluate(data => {
+      const bytes = Uint8Array.from(atob(data.split(',')[1]), c => c.charCodeAt(0));
+      const transfer = new DataTransfer();
+      transfer.items.add(new File([bytes], 'clipboard.png', { type: 'image/png' }));
+      const root = document.querySelector('[data-canvas-root]');
+      root.focus();
+      root.dispatchEvent(new ClipboardEvent('paste', { clipboardData: transfer, bubbles: true, cancelable: true }));
+    }, data);
+    const pastedId = await addedImage(canvas, [ids.image, drawerId, droppedId]);
+    const addedIds = [drawerId, droppedId, pastedId];
+    const after = await backup();
+    expect(Object.keys(after.snapshot.cards).sort()).toEqual([...Object.keys(before.snapshot.cards), ...addedIds].sort());
+    for (const id of addedIds) {
+      const image = after.snapshot.cards[id];
+      expect(image).toMatchObject({ id, type: 'image', boardId: 'home', columnId: null, naturalWidth: 96, naturalHeight: 64 });
+      expect(after.assets.find(asset => asset.id === image.assetId)).toMatchObject({ mimeType: 'image/png', dataUrl: data });
     }
   });
 
   it('navigates nested boards, bookmarks and both directions of browser history', async () => {
     const position = await point(card(ids.board), 0.12, 10);
-    for (const count of [1, 2]) {
-      await page.command('Input.dispatchMouseEvent', { type: 'mousePressed', ...position, button: 'left', clickCount: count });
-      await page.command('Input.dispatchMouseEvent', { type: 'mouseReleased', ...position, button: 'left', clickCount: count });
-    }
+    expect(await page.evaluate(p => document.elementFromPoint(p.x, p.y)?.closest('[data-card-id]')?.dataset.cardId, position)).toBe(ids.board);
+    await doubleClick(position);
     const hash = () => page.evaluate(() => location.hash);
     await expect.poll(hash).toBe('#board/' + ids.nested);
     await click('nav button[title="首页"]');
@@ -177,9 +290,11 @@ describe('Paulnote in Chrome', () => {
     await expect.poll(() => find(card(ids.board))).toBe(true);
     await page.evaluate(() => window.fixture.exportBackup());
     await page.command('Page.navigate', { url: new URL('#board/' + ids.nested, url).href });
-    await page.command('Page.reload');
     await expect.poll(() => find(card(ids.folder))).toBe(true);
-  });
+    await reloadWorkspace();
+    await expect.poll(() => find(card(ids.folder))).toBe(true);
+    expect(await hash()).toBe('#board/' + ids.nested);
+  }, browserHookTimeout);
 
   it('searches all content types, reveals a collapsed off-screen note and selects it', async () => {
     await key('k', 4);
@@ -204,45 +319,68 @@ describe('Paulnote in Chrome', () => {
   });
 
   it('adds a drawer note and link, finds an unsorted result, soft-deletes to trash and moves into the current board', async () => {
-    expect(await unsortedPill()).toContain('未整理（0 张卡片）');
-    await click('button[data-canvas-overlay]');
+    const toggle = 'button[data-canvas-overlay]';
+    const inDrawer = type => page.evaluate(type => Array.from(
+      document.querySelectorAll('[data-unsorted-panel] [data-card-type="' + type + '"]'),
+      el => el.dataset.cardId,
+    ), type);
+    const initial = await persisted();
+    expect(await unsortedPill()).toBe('未整理（0 张卡片）');
+    await click(toggle);
     await expect.poll(() => find(unsortedPanel)).toBe(true);
-    await expect.poll(panelText).toContain('未整理（0 张卡片）');
-    await panelButton('笔记');
-    await type('[data-unsorted-panel] textarea', 'Pocket <draft>');
-    await panelButton('添加笔记');
-    await panelButton('链接');
-    await type('[data-unsorted-panel] textarea', 'localhost/field');
-    await panelButton('添加链接');
-    await expect.poll(panelText).toContain('Pocket <draft>');
-    await expect.poll(unsortedPill).toContain('未整理（2 张卡片）');
-    await page.evaluate(() => {
-      const item = [...document.querySelectorAll('[data-unsorted-panel] li')].find(el => el.textContent.includes('localhost'));
-      if (!item) throw Error('Missing unsorted link');
-      item.querySelector('[aria-label="删除"]').click();
+
+    const blank = await point(unsortedPanel, 0.5, 320);
+    await doubleClick(blank);
+    await expect.poll(() => inDrawer('note')).toHaveLength(1);
+    const [noteId] = await inDrawer('note');
+    const noteText = 'Pocket <draft>';
+    await type(card(noteId) + ' [contenteditable="true"]', noteText);
+    await key('Escape');
+
+    const linkTool = await page.evaluate(() => {
+      const tool = [...document.querySelectorAll('[aria-label="看板工具"] button')].find(el => el.textContent.trim() === '链接');
+      if (!tool) throw Error('Missing 链接 tool');
+      const rect = tool.getBoundingClientRect();
+      return { x: rect.left + rect.width / 2, y: rect.bottom - 10 };
     });
-    await expect.poll(panelText).toContain('未整理（1 张卡片）');
-    await expect.poll(unsortedPill).toContain('未整理（1 张卡片）');
+    await drag(linkTool, blank);
+    await expect.poll(() => inDrawer('link')).toHaveLength(1);
+    const [linkId] = await inDrawer('link');
+    const href = await page.evaluate(() => location.origin + '/field');
+    await type(card(linkId) + ' [aria-label="链接地址"]', href);
+    await type(card(linkId) + ' [aria-label="链接标题"]', 'Field guide');
+    await key('Enter');
+    await expect.poll(() => find(card(linkId) + ' a[href="' + href + '"]')).toBe(true);
+    expect(await unsortedPill()).toBe('未整理（2 张卡片）');
+    const added = await persisted();
+    expect(Object.keys(added.cards).filter(id => !initial.cards[id]).sort()).toEqual([noteId, linkId].sort());
+    expect(added.cards[noteId]).toMatchObject({ type: 'note', boardId: 'unsorted', html: 'Pocket &lt;draft&gt;' });
+    expect(added.cards[linkId]).toMatchObject({ type: 'link', boardId: 'unsorted', url: href, title: 'Field guide' });
+
+    await click(card(linkId) + ' [aria-label="删除"]');
+    await expect.poll(unsortedPill).toBe('未整理（1 张卡片）');
     await click('[aria-label="打开回收站（1）"]');
     await expect.poll(dialogText).toContain('来自：未整理');
+    expect(await dialogText()).toContain('Field guide');
     await click('dialog [aria-label="关闭"]');
-    await expect.poll(() => find(dialog)).toBe(false);
-    await click('[data-unsorted-panel] [aria-label="关闭"]');
+    await click(toggle);
     await expect.poll(() => find(unsortedPanel)).toBe(false);
     await key('k', 2);
     await type(searchInput, 'pocket');
     await expect.poll(dialogText).toContain('未整理');
     await key('Enter');
     await expect.poll(() => find(dialog)).toBe(false);
-    await expect.poll(() => find(unsortedPanel)).toBe(true);
-    await expect.poll(panelText).toContain('未整理（1 张卡片）');
-    await expect.poll(panelText).toContain('Pocket <draft>');
-    await click('[data-unsorted-panel] [aria-label="移至当前看板"]');
-    await expect.poll(panelText).toContain('没有未整理的卡片');
-    await expect.poll(unsortedPill).toContain('未整理（0 张卡片）');
-    await click('[data-unsorted-panel] [aria-label="关闭"]');
-    await expect.poll(() => find(unsortedPanel)).toBe(false);
-    expect(await page.evaluate(() => document.querySelector('[data-canvas-world]').textContent)).toContain('Pocket <draft>');
+    await expect.poll(() => inDrawer('note')).toEqual([noteId]);
+    expect(await page.evaluate(() => window.fixture.selectedCards())).toEqual([noteId]);
+    await click(unsortedPanel + ' li:has(' + card(noteId) + ') [aria-label="移至当前看板"]');
+    await expect.poll(unsortedPill).toBe('未整理（0 张卡片）');
+    await expect.poll(() => find('[data-canvas-world] > ' + card(noteId))).toBe(true);
+    expect(await page.evaluate(s => document.querySelector(s).textContent, card(noteId) + ' [aria-label="笔记"]')).toBe(noteText);
+    const saved = await persisted();
+    expect(Object.keys(saved.cards).sort()).toEqual([...Object.keys(initial.cards), noteId].sort());
+    expect(saved.cards[noteId]).toMatchObject({ boardId: 'home', columnId: null, html: added.cards[noteId].html });
+    expect(saved.trash).toHaveLength(initial.trash.length + 1);
+    expect(saved.trash[0]).toMatchObject({ originBoardId: 'unsorted', rootCardIds: [linkId], cards: { [linkId]: added.cards[linkId] } });
   });
 
   it('downloads and restores all entities and PNG bytes after clearing, and rejects bad imports', async () => {
