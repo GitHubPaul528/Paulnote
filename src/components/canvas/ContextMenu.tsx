@@ -39,17 +39,12 @@ function Item({ label, shortcut, danger, disabled, onSelect }: {
   </button>;
 }
 
-function contentIds(ids: readonly CardId[], cards: Record<CardId, Card>) {
-  return ids.filter(id => {
-    const card = cards[id];
-    return card !== undefined && card.type !== 'board' && card.type !== 'column';
-  });
-}
-
-export function ContextMenu({ request, onClose, onFitToContent }: {
+export function ContextMenu({ request, onClose, onFitToContent, coveredCount, onShowCovered }: {
   request: ContextMenuRequest;
   onClose: () => void;
   onFitToContent: () => void;
+  coveredCount: number;
+  onShowCovered: () => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const cards = useWorkspaceStore(state => state.cards);
@@ -133,15 +128,16 @@ export function ContextMenu({ request, onClose, onFitToContent }: {
     state.selectCards([id]);
   }
 
-  const duplicable = contentIds(targetIds(), cards);
+  const copyable = targetIds().some(id => canCopyCard(cards[id]));
   const items = card ? <>
-    <Item label="创建副本" shortcut="⌘D / Ctrl+D" disabled={!duplicable.length}
+    <Item label="创建副本" shortcut="⌘D / Ctrl+D" disabled={!copyable}
       onSelect={() => choose(() => useWorkspaceStore.getState().duplicateCards(targetIds()))} />
-    <Item label="复制卡片" shortcut="⌘C / Ctrl+C" disabled={!targetIds().some(id => canCopyCard(cards[id]))} onSelect={() => choose(() => {
+    <Item label="复制卡片" shortcut="⌘C / Ctrl+C" disabled={!copyable} onSelect={() => choose(() => {
       const state = useWorkspaceStore.getState();
       copyCardsToClipboard(targetIds().map(id => state.cards[id]).filter((item): item is Card => Boolean(item)));
     })} />
     <Item label="连接箭头" onSelect={() => choose(() => useWorkspaceStore.getState().startConnecting(card.id))} />
+    {coveredCount > 0 && <Item label={'下方 ' + coveredCount + ' 张'} onSelect={() => choose(onShowCovered)} />}
     <Item label="置顶" onSelect={() => choose(() => useWorkspaceStore.getState().bringToFront(card.id))} />
     <Item label="置底" onSelect={() => choose(() => useWorkspaceStore.getState().sendToBack(card.id))} />
     <Item label="移至未整理" onSelect={() => choose(() => {

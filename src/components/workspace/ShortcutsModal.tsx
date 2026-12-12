@@ -17,7 +17,7 @@ const groups = [
       { keys: '双击空白', label: '新建笔记' },
       { keys: '⌘Z / Ctrl+Z', label: '撤销' },
       { keys: '⌘⇧Z / Ctrl+Shift+Z', label: '重做' },
-      { keys: '⌘D / Ctrl+D', label: '复制副本（普通卡片）' },
+      { keys: '⌘D / Ctrl+D', label: '创建卡片或分栏副本' },
       { keys: '⌘A / Ctrl+A', label: '全选当前看板卡片' },
       { keys: '双击图片', label: '全屏看图' },
       { keys: '选中连线', label: '拖动三个控制点' },
@@ -28,8 +28,8 @@ const groups = [
     title: '效率操作',
     items: [
       { keys: '⌘K / Ctrl+K', label: '全局搜索' },
-      { keys: '⌘C / Ctrl+C', label: '跨板复制卡片' },
-      { keys: '⌘V / Ctrl+V', label: '跨板粘贴卡片' },
+      { keys: '⌘C / Ctrl+C', label: '复制卡片或分栏' },
+      { keys: '⌘V / Ctrl+V', label: '粘贴到当前画面' },
     ],
   },
 ] as const;

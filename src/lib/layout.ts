@@ -5,6 +5,28 @@ export interface CardRect extends Rect { id: CardId }
 export type Alignment = 'left' | 'centerX' | 'right' | 'top' | 'middleY' | 'bottom';
 export type Axis = 'horizontal' | 'vertical';
 
+export interface CardLayer extends CardRect {
+  zIndex: number;
+  opaque: boolean;
+}
+
+/** One visible board, in DOM order. Assign each hidden card to its topmost cover. */
+export function coveredCards(layers: readonly CardLayer[]) {
+  const sorted = [...layers].sort((a, b) => a.zIndex - b.zIndex).reverse();
+  const covers: CardLayer[] = [];
+  const groups = new Map<string, { cover: CardLayer; ids: string[] }>();
+  for (const card of sorted) {
+    const cover = covers.find(top => top.x <= card.x && top.y <= card.y &&
+      top.x + top.width >= card.x + card.width && top.y + top.height >= card.y + card.height);
+    if (cover) {
+      const group = groups.get(cover.id);
+      if (group) group.ids.push(card.id);
+      else groups.set(cover.id, { cover, ids: [card.id] });
+    } else if (card.opaque) covers.push(card);
+  }
+  return groups;
+}
+
 /** One board, in DOM order. Equal z-indices paint later siblings on top. */
 export function separateOverlaps(rects: readonly (CardRect & { zIndex: number })[]) {
   const occupied = new Set<string>();

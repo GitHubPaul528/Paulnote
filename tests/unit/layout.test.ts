@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
-import { alignCards, computeContentBounds, distributeCards, separateOverlaps, type Alignment } from '../../src/lib/layout';
+import { alignCards, computeContentBounds, coveredCards, distributeCards, separateOverlaps, type Alignment } from '../../src/lib/layout';
 import { replaceWorkspace } from '../../src/lib/idb';
 import { createSeed } from '../../src/store/seed';
 import { createWorkspaceStore } from '../../src/store/useWorkspaceStore';
@@ -140,7 +140,7 @@ it('duplicates selected content cards once in a single undo step and round-trips
   s.updateCard(todo, { tint: 'sage' });
   const note = s.createCard('note', { columnId: column, initialData: { html: 'Draft' } });
   const originals = state().cards;
-  const copies = s.duplicateCards([column, todo, board, note, todo, 'missing']);
+  const copies = s.duplicateCards([todo, board, note, todo, 'missing']);
   expect(copies).toHaveLength(2);
   expect(state().selectedCardIds).toEqual(copies);
   expect(state().cards[copies[0]]).toMatchObject({ x: 4, y: 54, tint: 'sage',
@@ -157,4 +157,39 @@ it('duplicates selected content cards once in a single undo step and round-trips
   await reopened.getState().exportBackupJSON();
   expect(await reopened.getState().importBackupJSON(backup)).toEqual({ ok: true });
   expect(reopened.getState().cards[copies[0]].tint).toBe('sage');
+});
+
+it('assigns fully hidden cards to the topmost opaque cover, ignoring partial intersections and transparent overlays', () => {
+  const small = { id: 'small', x: 10, y: 20, width: 120, height: 70, zIndex: 1, opaque: true };
+  const middle = { ...small, id: 'middle', width: 180, height: 150 };
+  const top = { ...middle, id: 'top', x: 0, y: 0, width: 200, height: 200, zIndex: 3 };
+  const partial = { ...small, id: 'partial', x: 80.1 };
+  const transparent = { ...top, id: 'transparent', zIndex: 4, opaque: false };
+  const groups = coveredCards([small, middle, top, partial, transparent]);
+  expect([...groups.keys()]).toEqual(['top']);
+  expect(groups.get('top')?.ids).toEqual(['middle', 'small']);
+  expect(coveredCards([top, { ...small, zIndex: 6 }]).size).toBe(0);
+  expect(coveredCards([small, transparent]).size).toBe(0);
+});
+
+it('duplicates selected columns, children and internal lines once in one undo step', async () => {
+  await replaceWorkspace(createSeed(), []);
+  const state = createWorkspaceStore().getState;
+  await state().hydrateFromIDB();
+  const s = state();
+  const col = s.createCard('column', { x: 50, y: 10, initialData: { collapsed: true, title: '计划' } });
+  const note = s.createCard('note', { columnId: col, initialData: { html: '任务' } });
+  s.createLine(col, note);
+  const before = state();
+  const ids = s.duplicateCards([col, note, col]);
+  expect(ids).toHaveLength(1);
+  expect(state().cards[ids[0]]).toMatchObject({ type: 'column', title: '计划', collapsed: true, x: 74, y: 34 });
+  const items = Object.values(state().cards).filter(c => c.columnId === ids[0]);
+  expect(items).toHaveLength(1);
+  expect(items[0]).toMatchObject({ html: '任务', order: 0 });
+  expect(Object.values(state().lines)).toContainEqual(expect.objectContaining({ fromCardId: ids[0], toCardId: items[0].id }));
+  s.undo();
+  expect(state().cards).toEqual(before.cards);
+  expect(state().lines).toEqual(before.lines);
+  await s.exportBackupJSON();
 });

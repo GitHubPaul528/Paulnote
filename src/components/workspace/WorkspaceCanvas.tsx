@@ -3,6 +3,7 @@ import { X } from 'lucide-react';
 import { DotGridCanvas } from '../canvas';
 import { AlignmentBar } from '../canvas/AlignmentBar';
 import { CanvasDrawOverlay } from '../canvas/CanvasDrawOverlay';
+import { CoveredCards } from '../canvas/CoveredCards';
 import { ContextMenu, type ContextMenuRequest } from '../canvas/ContextMenu';
 import { Minimap } from '../canvas/Minimap';
 import { LeftToolRail, TopBar } from '../chrome';
@@ -14,7 +15,7 @@ import { WelcomeBanner, welcomeBelongsOnHome } from './WelcomeBanner';
 import { useCardDrag } from '../../hooks/useCardDrag';
 import { canvasActions, canvasPoint, type CanvasRef } from '../../hooks/useCanvasViewport';
 import { FitToContentContext } from '../../hooks/useKeyboardShortcuts';
-import { computeContentBounds, type CardRect } from '../../lib/layout';
+import { computeContentBounds, coveredCards, type CardLayer, type CardRect } from '../../lib/layout';
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
 import type { Card } from '../../types/workspace';
 
@@ -77,34 +78,42 @@ function useBoardHistory() {
   }, []);
 }
 
-function useSeparateOverlaps(canvasRef: CanvasRef, freeCards: Card[], dragging: boolean) {
+function useCardLayers(canvasRef: CanvasRef, freeCards: Card[], dragging: boolean) {
+  const [groups, setGroups] = useState<ReturnType<typeof coveredCards>>(() => new Map());
   useLayoutEffect(() => {
     const root = canvasRef.current;
-    if (!root || dragging || freeCards.length < 2) return;
-    // Avoid layout reads entirely on boards with distinct top-left corners.
+    if (!root || dragging || freeCards.length < 2) {
+      setGroups(previous => previous.size ? new Map() : previous);
+      return;
+    }
     const origins = new Set(freeCards.map(card => card.x + ',' + card.y));
-    if (origins.size === freeCards.length) return;
 
     const byId = new Map(freeCards.map(card => [card.id, card]));
     const nodes = root.querySelectorAll<HTMLElement>('[data-canvas-world] > [data-card-id]');
-    function reconcile() {
-      if (root!.querySelector('[data-dragging="true"], [data-corner]:active, [role="separator"]:active')) return;
-      const rects: CardRect[] = [];
+    const reconcile = () => {
+      if (root.querySelector('[data-dragging="true"], [data-corner]:active, [role="separator"]:active')) return;
+      const rects: CardLayer[] = [];
       for (const node of nodes) {
         const card = byId.get(node.dataset.cardId!);
         if (!card) continue;
         // Border-box CSS dimensions exclude the canvas zoom and drag transform.
         const style = getComputedStyle(node);
-        rects.push({ id: card.id, x: card.x, y: card.y, width: parseFloat(style.width), height: parseFloat(style.height) });
+        const opaque = card.type !== 'heading' && card.type !== 'board' &&
+          !((card.type === 'note' || card.type === 'sketch') && card.transparent);
+        rects.push({ id: card.id, x: card.x, y: card.y, width: parseFloat(style.width), height: parseFloat(style.height),
+          zIndex: card.zIndex, opaque });
       }
-      useWorkspaceStore.getState().resolveCardOverlaps(rects);
-    }
+      if (origins.size < freeCards.length) useWorkspaceStore.getState().resolveCardOverlaps(rects);
+      const next = coveredCards(rects);
+      setGroups(previous => !next.size && !previous.size ? previous : next);
+    };
     // Media loading and text wrapping can change height after the initial render.
     const observer = new ResizeObserver(reconcile);
     for (const node of nodes) observer.observe(node, { box: 'border-box' });
     reconcile();
     return () => observer.disconnect();
   }, [canvasRef, freeCards, dragging]);
+  return groups;
 }
 
 export function WorkspaceCanvas({ canvasRef, onOpenSearch, onOpenBackup, onOpenUnsorted, onOpenTrash, unsortedOpen, unsortedSelectedId, onCloseUnsorted }: {
@@ -151,7 +160,10 @@ export function WorkspaceCanvas({ canvasRef, onOpenSearch, onOpenBackup, onOpenU
     } : undefined);
   }, [canvasRef, freeCards, measure]);
   const { dragState, onDragStart } = useCardDrag();
-  useSeparateOverlaps(canvasRef, freeCards, dragState.draggingIds.length > 0);
+  const groups = useCardLayers(canvasRef, freeCards, dragState.draggingIds.length > 0);
+  const [openCover, setOpenCover] = useState<string | null>(null);
+  const menuCover = menu?.cardId && groups.has(menu.cardId) ? menu.cardId : null;
+  if (openCover && (drawMode || !groups.has(openCover))) setOpenCover(null);
   function openContextMenu(event: MouseEvent<HTMLDivElement>) {
     const root = canvasRef.current;
     const target = event.target;
@@ -191,6 +203,8 @@ export function WorkspaceCanvas({ canvasRef, onOpenSearch, onOpenBackup, onOpenU
       <FitToContentContext.Provider value={fitToContent}>
         <DotGridCanvas canvasRef={canvasRef} onOpenSearch={onOpenSearch} onOpenUnsorted={onOpenUnsorted}
           overlay={<>
+            {!drawMode && groups.size > 0 && <CoveredCards canvasRef={canvasRef} groups={groups}
+              openId={openCover} setOpenId={setOpenCover} />}
             <AlignmentBar freeCards={freeCards} measure={measure} />
             <Minimap canvasRef={canvasRef} freeCards={freeCards} measure={measure} />
             {welcomeBelongsOnHome(active, freeCards.length) && <WelcomeBanner onOpenBackup={onOpenBackup} />}
@@ -205,6 +219,7 @@ export function WorkspaceCanvas({ canvasRef, onOpenSearch, onOpenBackup, onOpenU
           dropHighlighted={dragState.overUnsorted} onClose={onCloseUnsorted} />
       )}
     </div>
-    {menu && <ContextMenu request={menu} onClose={closeMenu} onFitToContent={fitToContent} />}
+    {menu && <ContextMenu request={menu} onClose={closeMenu} onFitToContent={fitToContent}
+      coveredCount={menuCover ? groups.get(menuCover)!.ids.length : 0} onShowCovered={() => setOpenCover(menuCover)} />}
   </main>;
 }

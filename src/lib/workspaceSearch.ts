@@ -36,7 +36,7 @@ function noteBody(html: string) {
   return template.content.textContent ?? '';
 }
 
-function cardFields(card: Exclude<Card, BoardCard>): [string, ...(string | undefined)[]] {
+export function cardFields(card: Exclude<Card, BoardCard>): [string, ...(string | undefined)[]] {
   switch (card.type) {
     case 'note': return ['', noteBody(card.html)];
     case 'column': return [card.title];

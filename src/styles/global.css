@@ -37,3 +37,11 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Hover preview changes only the paint order. Preserve the card's saved z-index. */
+[data-canvas-world] > [data-layer-preview] {
+  z-index: 2147483647 !important;
+  outline: 2px dashed var(--accent-primary) !important;
+  outline-offset: 2px;
+  pointer-events: none;
+}

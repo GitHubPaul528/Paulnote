@@ -33,3 +33,7 @@ export async function seedWorkspace() {
 
 export const selectedCards = () => useWorkspaceStore.getState().selectedCardIds;
 export const exportBackup = () => useWorkspaceStore.getState().exportBackupJSON();
+
+// Resolve through Vite's current module graph, including after hot updates.
+export { useWorkspaceStore };
+export { getCopiedCards } from '../../src/lib/cardClipboard';

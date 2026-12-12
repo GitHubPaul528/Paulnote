@@ -280,11 +280,11 @@ describe('Paulnote in Chrome', () => {
   });
 
   it('offsets the raised card by one world grid step on a zoomed drop, with one undo and redo', async () => {
-    const [moving, fixed] = await page.evaluate(`import('/src/store/useWorkspaceStore.ts').then(({ useWorkspaceStore }) => {
-      const s = useWorkspaceStore.getState();
+    const [moving, fixed] = await page.evaluate(() => {
+      const s = window.fixture.useWorkspaceStore.getState();
       s.setViewport('home', { x: 0, y: 0, zoom: 0.75 });
       return [720, 1080].map(x => s.createCard('todo', { x, y: 540, initialData: { title: 'Task ' + x } }));
-    })`);
+    });
     const coords = async () => {
       const { cards } = await persisted();
       return [moving, fixed].map(id => [cards[id].x, cards[id].y]);
@@ -310,19 +310,18 @@ describe('Paulnote in Chrome', () => {
   });
 
   it('reserves occupied positions on creation and rechecks when content heights become equal', async () => {
-    const [bottom, next, upper, tall] = await page.evaluate(`import('/src/store/useWorkspaceStore.ts').then(({ useWorkspaceStore }) => {
-      const s = useWorkspaceStore.getState();
+    const [bottom, next, upper, tall] = await page.evaluate(() => {
+      const s = window.fixture.useWorkspaceStore.getState();
       const pos = { x: 790, y: 455 };
       return [s.createCard('todo', pos), s.createCard('todo', { x: 808, y: 473 }), s.createCard('todo', pos),
         s.createCard('todo', { ...pos, initialData: { items: [{ id: 'row', text: 'Read', done: false }] } })];
-    })`);
+    });
     const coords = async () => {
       const { cards } = await persisted();
       return [bottom, next, upper, tall].map(id => [cards[id].x, cards[id].y]);
     };
     await expect.poll(coords).toEqual([[790, 455], [808, 473], [826, 491], [790, 455]]);
-    await page.evaluate(`import('/src/store/useWorkspaceStore.ts').then(({ useWorkspaceStore }) =>
-      useWorkspaceStore.getState().updateCard(${JSON.stringify(tall)}, { items: [] }))`);
+    await page.evaluate(id => window.fixture.useWorkspaceStore.getState().updateCard(id, { items: [] }), tall);
     await expect.poll(coords).toEqual([[790, 455], [808, 473], [826, 491], [844, 509]]);
   });
 
@@ -433,6 +432,93 @@ describe('Paulnote in Chrome', () => {
     }
   });
 
+  it('reveals fully covered cards after a real drag, previews without mutation and persists a reversible raise', async () => {
+    const [small, other, cover] = await page.evaluate(() => {
+      const s = window.fixture.useWorkspaceStore.getState();
+      return [
+        s.createCard('todo', { x: 830, y: 475, initialData: { title: '集合地点', width: 165 } }),
+        s.createCard('note', { x: 835, y: 600, initialData: { html: '录音设备', width: 175 } }),
+        s.createCard('note', { x: 198, y: 594, initialData: { html: '采集安排', width: 396, minHeight: 270 } }),
+      ];
+    });
+    const trigger = '[data-cover-id="' + cover + '"] > button';
+    const panel = '[aria-label="被遮挡的卡片"]';
+    const count = () => page.evaluate(s => document.querySelector(s)?.textContent, trigger);
+    const row = panel + ' button:last-child';
+    await expect.poll(() => find(card(cover))).toBe(true);
+    const start = await point(card(cover), 0.1, 8);
+    await drag(start, { x: start.x + 612, y: start.y - 144 });
+    await expect.poll(count).toBe('下方 2 张');
+    const before = await persisted();
+    const press = async selector => {
+      const pos = await point(selector, 0.5, 12);
+      await drag(pos, pos);
+    };
+    await press(trigger);
+    await expect.poll(() => find(row)).toBe(true);
+    expect(await page.evaluate(s => document.querySelector(s).textContent, row)).toContain('集合地点');
+    await page.command('Input.dispatchMouseEvent', { type: 'mouseMoved', ...await point(row, 0.5, 12) });
+    await expect.poll(() => find(card(small) + '[data-layer-preview]')).toBe(true);
+    const z = id => page.evaluate(s => Number(getComputedStyle(document.querySelector(s)).zIndex), card(id));
+    await expect.poll(() => z(small)).toBeGreaterThan(await z(cover));
+    expect((await persisted()).cards).toEqual(before.cards);
+    await key('Escape');
+    await expect.poll(() => find(panel)).toBe(false);
+    await expect.poll(() => z(small)).toBeLessThan(await z(cover));
+    await press(trigger);
+    await press(row);
+    await expect.poll(count).toBe('下方 1 张');
+    expect(await page.evaluate(() => window.fixture.selectedCards())).toEqual([small]);
+    const after = await persisted();
+    expect(after.cards[small]).toMatchObject({ x: 830, y: 475 });
+    expect(after.cards[small].zIndex).toBeGreaterThan(after.cards[cover].zIndex);
+    expect(after.cards[other]).toEqual(before.cards[other]);
+    await key('z', 2);
+    await expect.poll(count).toBe('下方 2 张');
+    expect((await persisted()).cards).toEqual(before.cards);
+    await key('z', 10);
+    await expect.poll(count).toBe('下方 1 张');
+    await persisted();
+    await reloadWorkspace();
+    await expect.poll(count).toBe('下方 1 张');
+    const pos = await point(card(cover), 0.7, 100);
+    for (const type of ['mousePressed', 'mouseReleased']) {
+      await page.command('Input.dispatchMouseEvent', { type, ...pos, button: 'right', clickCount: 1 });
+    }
+    await page.evaluate(() => [...document.querySelectorAll('[role=menuitem]')].find(e => e.textContent === '下方 1 张').click());
+    await expect.poll(() => find(row)).toBe(true);
+    await press(row);
+    await expect.poll(() => find(trigger)).toBe(false);
+    await expect.poll(() => z(other)).toBeGreaterThan(await z(cover));
+  }, browserHookTimeout);
+
+  it.each(['command', 'control', 'menu'])('duplicates a whole column via %s without changing the clipboard', async mode => {
+    const todo = await point(card(ids.todo), 0.5, 3);
+    await drag(todo, todo);
+    await key('c', 4);
+    const header = await point(card(ids.left) + ' header', 0.25, 7);
+    if (mode === 'menu') {
+      for (const type of ['mousePressed', 'mouseReleased']) {
+        await page.command('Input.dispatchMouseEvent', { type, ...header, button: 'right', clickCount: 1 });
+      }
+      await page.evaluate(() => [...document.querySelectorAll('[role=menuitem]')].find(e => e.textContent.startsWith('创建副本')).click());
+    } else {
+      await drag(header, header);
+      await key('d', mode === 'command' ? 4 : 2);
+    }
+    const [copy] = await page.evaluate(() => window.fixture.selectedCards());
+    expect(copy).not.toBe(ids.left);
+    const after = await persisted();
+    expect(after.cards[copy]).toMatchObject({ type: 'column', title: 'Reading', x: 49, y: 109 });
+    expect(Object.values(after.cards).filter(c => c.columnId === copy)).toMatchObject([
+      { type: 'note', html: after.cards[ids.note].html },
+    ]);
+    expect(await page.evaluate(() => window.fixture.getCopiedCards().map(c => c.id))).toEqual([ids.todo]);
+    await key('z', 2);
+    await expect.poll(() => find(card(copy))).toBe(false);
+    expect(await find(card(ids.left))).toBe(true);
+  });
+
   it.each(['keyboard', 'menu'])('pastes a whole column into the current panned, zoomed view via %s', async mode => {
     const header = await point(card(ids.left) + ' header', 0.1, 5);
     async function choose(position, label) {
@@ -454,10 +540,10 @@ describe('Paulnote in Chrome', () => {
 
     await doubleClick(await point(card(ids.board), 0.12, 10));
     await expect.poll(() => find(card(ids.folder))).toBe(true);
-    await page.evaluate(`import('/src/store/useWorkspaceStore.ts').then(({ useWorkspaceStore }) => {
-      const s = useWorkspaceStore.getState();
+    await page.evaluate(() => {
+      const s = window.fixture.useWorkspaceStore.getState();
       s.setViewport(s.activeBoardId, { x: -5800, y: 2400, zoom: 1.5 });
-    })`);
+    });
     await expect.poll(() => page.evaluate(() => {
       const transform = new DOMMatrix(getComputedStyle(document.querySelector('[data-canvas-world]')).transform);
       return [transform.a, transform.e, transform.f];

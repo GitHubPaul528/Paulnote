@@ -3,7 +3,7 @@ import type { Board, BoardId, Card, CardId, CardType, ConnectorLine, LineId, Lin
 import { createBoard, createSeed } from './seed';
 import { createStarterShowcase } from './starterBoard';
 import { clampZoom, type Point } from '../lib/geometry';
-import { cloneSelection, type CardSelection } from '../lib/cardCopies';
+import { canCopyCard, captureSelection, cloneSelection, type CardSelection } from '../lib/cardCopies';
 import { separateOverlaps, type CardRect } from '../lib/layout';
 import * as db from '../lib/idb';
 import * as backup from '../lib/backup';
@@ -556,8 +556,11 @@ export function createWorkspaceStore(seedFactory: () => WorkspaceSnapshot = crea
         if (!editable() || !ids.length) return [];
         const sources = [...new Set(ids)]
           .map(id => state.cards[id])
-          .filter((c): c is Card => Boolean(c && c.type !== 'board' && c.type !== 'column'));
+          .filter(canCopyCard);
         if (!sources.length) return [];
+        if (sources.some(card => card.type === 'column')) {
+          return state.pasteCardSelection(captureSelection(sources, state), sources[0].boardId, { x: 24, y: 24 });
+        }
         const cards = { ...state.cards };
         const now = Date.now();
         let nextZ = Object.values(cards).reduce((z, c) => Math.max(z, c.zIndex), 0);
