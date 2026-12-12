@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState, type DragEvent, type MouseEvent, type ReactNode } from 'react';
-import { ArrowUpLeft } from 'lucide-react';
+import { ArrowUpLeft, GripVertical } from 'lucide-react';
 import { addImageFiles, centerPlacement } from '../../hooks/useExternalDrop';
 import type { CanvasRef } from '../../hooks/useCanvasViewport';
+import { useUnsortedPlacement } from '../../hooks/useUnsortedPlacement';
 import { snapToGrid } from '../../lib/geometry';
+import { commitUnsortedPlacement } from '../../lib/unsortedPlacement';
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
 import type { Card } from '../../types/workspace';
 import { localizeImageError } from '../chrome/uiCopy';
@@ -18,16 +20,24 @@ export function UnsortedDrawer({ canvasRef, selectedId, renderCard, dropHighligh
   const items = Object.values(cards)
     .filter(card => card.boardId === 'unsorted' && card.columnId === null)
     .sort((a, b) => b.updatedAt - a.updatedAt);
-  const match = useRef<HTMLLIElement>(null);
+  const list = useRef<HTMLUListElement>(null);
+  const { preview, onPlacementStart } = useUnsortedPlacement(canvasRef);
   const [fileDragOver, setFileDragOver] = useState(false);
   const [message, setMessage] = useState('');
 
   useEffect(() => {
     if (!selectedId) return;
-    match.current?.scrollIntoView({ block: 'nearest' });
     const state = useWorkspaceStore.getState();
+    const card = state.cards[selectedId];
+    if (card?.boardId !== 'unsorted') return;
+    const column = card.columnId ? state.cards[card.columnId] : undefined;
+    if (column?.type === 'column' && column.collapsed) state.toggleColumnCollapse(column.id);
     state.selectCards([selectedId]);
+    const frame = requestAnimationFrame(() => {
+      list.current?.querySelector('[data-card-id="' + CSS.escape(selectedId) + '"]')?.scrollIntoView({ block: 'nearest' });
+    });
     return () => {
+      cancelAnimationFrame(frame);
       const current = useWorkspaceStore.getState();
       if (current.selectedCardIds.includes(selectedId) && current.cards[selectedId]?.boardId === 'unsorted') {
         current.clearSelection();
@@ -36,18 +46,15 @@ export function UnsortedDrawer({ canvasRef, selectedId, renderCard, dropHighligh
   }, [selectedId]);
 
   function move(id: string) {
-    const state = useWorkspaceStore.getState();
-    const card = state.cards[id];
+    const card = useWorkspaceStore.getState().cards[id];
     if (!card) return;
     const placement = centerPlacement(canvasRef);
     const pos = snapToGrid({ x: placement.x - card.width / 2, y: placement.y });
-    const highest = Object.values(state.cards).reduce((z, other) => other.boardId === placement.boardId ? Math.max(z, other.zIndex) : z, 0);
-    state.updateCard(id, { boardId: placement.boardId, columnId: null, x: pos.x, y: pos.y, order: 0, zIndex: highest + 1 });
-    if (useWorkspaceStore.getState().cards[id]?.boardId !== placement.boardId) {
-      setMessage('看板不能移入自身。');
+    if (!commitUnsortedPlacement(id, { kind: 'canvas', boardId: placement.boardId, ...pos })) {
+      setMessage('无法移至当前看板。');
       return;
     }
-    state.selectCards([id]);
+    canvasRef.current?.focus({ preventScroll: true });
     setMessage('');
   }
 
@@ -101,20 +108,35 @@ export function UnsortedDrawer({ canvasRef, selectedId, renderCard, dropHighligh
           <p className="mt-2 text-xs leading-[1.6] text-(--text-muted)/80">支持从左侧拖入任意元素、拖入画布卡片，或双击空白新建笔记</p>
         </div>
       ) : (
-        <ul className="flex flex-col gap-3">
+        <ul ref={list} className="flex flex-col gap-3">
           {items.map(card => (
-            <li key={card.id} ref={selectedId === card.id ? match : undefined}
-              className={'group/unsorted relative rounded-(--radius-card) ' + (selectedId === card.id ? 'ring-2 ring-(--accent-primary)' : '')}>
-              {renderCard(card)}
-              <button type="button"
-                className="pointer-events-none absolute top-1.5 left-1.5 z-20 inline-flex cursor-pointer items-center gap-1 rounded-(--radius-control) bg-(--bg-card)/95 px-2 py-0.5 text-[11px] font-medium text-(--text-secondary) opacity-0 shadow-(--shadow-popover) hover:bg-(--bg-hover) hover:text-(--text-primary) group-hover/unsorted:pointer-events-auto group-hover/unsorted:opacity-100 focus-visible:pointer-events-auto focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-(--accent-primary)"
-                aria-label="移至当前看板" title="移至当前看板" onClick={() => move(card.id)}>
-                <ArrowUpLeft size={12} aria-hidden="true" />移至画布
-              </button>
+            <li key={card.id} className="flex items-start gap-1">
+              <div className="flex shrink-0 flex-col">
+                <button type="button" tabIndex={-1} aria-label="拖动到画布" title="拖动到画布或分栏"
+                  className="grid size-6 touch-none cursor-grab place-items-center rounded-(--radius-control) text-(--text-muted) hover:bg-(--bg-hover) hover:text-(--text-primary) active:cursor-grabbing"
+                  onPointerDown={event => {
+                    setMessage('');
+                    onPlacementStart(event, card.id);
+                  }}
+                  onClick={event => { if (event.detail === 0) move(card.id); }}>
+                  <GripVertical size={16} aria-hidden="true" />
+                </button>
+                <button type="button" aria-label="移至当前看板" title="移至画布"
+                  className="grid size-6 cursor-pointer place-items-center rounded-(--radius-control) text-(--text-secondary) hover:bg-(--bg-hover) hover:text-(--text-primary) focus-visible:outline-2 focus-visible:outline-(--accent-primary)"
+                  onClick={() => move(card.id)}>
+                  <ArrowUpLeft size={14} aria-hidden="true" />
+                  <span className="sr-only">移至画布</span>
+                </button>
+              </div>
+              <div className="min-w-0 flex-1">{renderCard(card)}</div>
             </li>
           ))}
         </ul>
       )}
     </div>
+    {preview && <div aria-hidden="true" data-unsorted-placement-preview={preview.kind}
+      className={'pointer-events-none fixed z-50 ' + (preview.kind === 'column' ? 'bg-(--accent-primary)' :
+        'rounded-(--radius-card) border border-(--accent-primary) bg-(--accent-primary-soft)')}
+      style={{ left: preview.left, top: preview.top, width: preview.width, height: preview.height }} />}
   </aside>;
 }
