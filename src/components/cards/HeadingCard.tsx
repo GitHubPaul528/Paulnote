@@ -102,10 +102,8 @@ export const headingChromeCss = `
 }
 `;
 
-function headingActionClass(active: boolean) {
-  return toolButton + ' shrink-0 px-1 text-meta font-semibold tracking-normal' +
-    (active ? ' text-[var(--accent-primary)] shadow-[inset_0_-2px_0_var(--accent-primary)]' : '');
-}
+const headingActionClass = toolButton + ' shrink-0 px-1 text-meta font-semibold tracking-normal ' +
+  'aria-pressed:bg-(--accent-primary-soft) aria-pressed:text-(--accent-primary) aria-pressed:hover:bg-(--accent-primary-soft)';
 
 function useHeadingChrome(anchor: RefObject<HTMLDivElement | null>, selected: boolean) {
   useLayoutEffect(() => {
@@ -142,7 +140,7 @@ export function HeadingCard({ card, ...frame }: CardProps<Heading>) {
   return <CardFrame card={card} {...frame} actions={<>
     <span role="group" aria-label="标题字号" className="inline-flex items-center">
       {headingLevelActions.map(action => <button key={action.level} type="button"
-        className={headingActionClass(card.level === action.level)}
+        className={headingActionClass}
         aria-label={action.title} aria-pressed={card.level === action.level} title={action.title}
         onMouseDown={event => event.preventDefault()}
         onClick={() => apply({ level: action.level })}>{action.label}</button>)}
@@ -150,7 +148,7 @@ export function HeadingCard({ card, ...frame }: CardProps<Heading>) {
     <span aria-hidden="true" className="mx-0.5 h-3 w-px shrink-0 bg-[var(--border-card)]" />
     <span role="group" aria-label="标题对齐" className="inline-flex items-center">
       {headingAlignActions.map(action => <button key={action.align} type="button"
-        className={headingActionClass(card.align === action.align)}
+        className={headingActionClass}
         aria-label={action.title} aria-pressed={card.align === action.align} title={action.title}
         onMouseDown={event => event.preventDefault()}
         onClick={() => apply({ align: action.align })}>{action.label}</button>)}

@@ -583,6 +583,29 @@ describe('Paulnote in Chrome', () => {
     }
   });
 
+  it('marks the current heading size and alignment with a soft fill in each theme', async () => {
+    const id = await page.evaluate(() => window.fixture.useWorkspaceStore.getState().createCard('heading', {
+      x: 460, y: 520, initialData: { text: '标题', level: 3, align: 'left' },
+    }));
+    const root = card(id);
+    for (const [theme, level, align] of [['light', '三级标题', '左对齐'], ['warm', '二级标题', '居中'], ['dark', '一级标题', '右对齐']]) {
+      await page.evaluate(mode => { document.documentElement.dataset.theme = mode; }, theme);
+      for (const label of [level, align]) await click(root + ' button[aria-label="' + label + '"]');
+      await expect.poll(() => page.evaluate(selector => {
+        const probe = document.createElement('span');
+        probe.style.cssText = 'color:var(--accent-primary);background:var(--accent-primary-soft)';
+        document.body.append(probe);
+        const expected = getComputedStyle(probe);
+        const active = [...document.querySelectorAll(selector + ' [role=group] button[aria-pressed=true]')].map(button => {
+          const css = getComputedStyle(button);
+          return [button.ariaLabel, css.color === expected.color, css.backgroundColor === expected.backgroundColor, css.boxShadow];
+        });
+        probe.remove();
+        return active;
+      }, root)).toEqual([[level, true, true, 'none'], [align, true, true, 'none']]);
+    }
+  });
+
   it('reflects note color and highlight and clears just the selected text', async () => {
     await activate(ids.note);
     await page.evaluate(root => {
