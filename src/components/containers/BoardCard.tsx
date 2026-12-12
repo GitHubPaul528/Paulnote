@@ -15,6 +15,7 @@ export function BoardCard({ card, onDragStart }: { card: BoardCardEntity; onDrag
   const nested = card.columnId !== null;
   const inUnsorted = card.boardId === 'unsorted' && !nested;
   const inFlow = nested || inUnsorted;
+  const titleType = nested ? 'text-ui font-semibold' : 'text-heading font-semibold';
   if (!board) return null;
   const enter = () => useWorkspaceStore.getState().navigateToBoard(card.targetBoardId);
 
@@ -33,15 +34,16 @@ export function BoardCard({ card, onDragStart }: { card: BoardCardEntity; onDrag
       (inUnsorted
         ? 'relative w-full gap-3 border border-[var(--border-card)] bg-[var(--bg-card)] p-2.5 text-left shadow-[var(--shadow-card)] hover:border-[var(--border-card-hover)] hover:shadow-[var(--shadow-card-hover)]'
         : nested
-          ? 'relative w-full gap-3 border border-transparent bg-[var(--bg-column-slot)] p-2.5 text-left hover:border-[var(--border-card)] hover:bg-[var(--bg-card)] hover:shadow-[var(--shadow-card)]'
+          ? 'relative w-full cursor-grab gap-1.5 bg-(--bg-column-slot) px-1.5 py-3.5 @min-[180px]/slot:gap-3 @min-[180px]/slot:px-4 text-left hover:bg-[color-mix(in_srgb,var(--bg-column-slot)_92%,var(--text-secondary))] active:cursor-grabbing'
           : 'absolute w-[144px] flex-col justify-center gap-1.5 px-2 pt-2.5 pb-2 text-center hover:bg-[var(--bg-hover)]/60')}
     style={{ left: inFlow ? undefined : card.x, top: inFlow ? undefined : card.y,
       zIndex: inFlow ? undefined : card.zIndex,
       outline: selected ? '2px solid var(--accent-primary)' : undefined }}>
-    <BoardIconPicker board={board} size={inFlow ? 'md' : 'lg'} />
+    <BoardIconPicker board={board} size={nested ? 'row' : inUnsorted ? 'md' : 'lg'} />
     <div className={'min-w-0 ' + (inFlow ? 'flex-1' : 'max-w-full')}>
       {editing ? <input autoFocus aria-label="看板标题" defaultValue={boardDisplayTitle(board)}
-        className={'w-full rounded-sm bg-[var(--bg-card)] px-1 text-heading font-semibold outline-1 outline-[var(--accent-primary)] ' + (inFlow ? '' : 'text-center')}
+        className={'w-full cursor-text select-text rounded-sm bg-(--bg-card) px-1 outline-1 outline-(--accent-primary) ' + titleType + (inFlow ? '' : ' text-center')}
+        onPointerDown={event => event.stopPropagation()}
         onFocus={e => e.target.select()}
         onBlur={e => {
           const title = e.target.value.trim();
@@ -50,21 +52,29 @@ export function BoardCard({ card, onDragStart }: { card: BoardCardEntity; onDrag
           setEditing(false);
         }}
         onKeyDown={e => {
-          if (e.nativeEvent.isComposing) return;
+          if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+          if (e.key === 'Enter' || e.key === 'Escape') {
+            e.stopPropagation();
+            e.preventDefault();
+          }
           if (e.key === 'Enter') e.currentTarget.blur();
           if (e.key === 'Escape') { e.currentTarget.value = board.title; e.currentTarget.blur(); }
-        }} /> : <div className={inFlow
-          ? 'truncate text-heading font-semibold text-[var(--text-primary)]'
-          : 'break-words text-heading font-semibold text-[var(--text-primary)]'}>{boardDisplayTitle(board)}</div>}
-      <div className="mt-0.5 tabular-nums text-meta text-[var(--text-muted)]">{counts}</div>
+        }} /> : <div data-board-title title={boardDisplayTitle(board) + ' · 双击重命名'}
+          onDoubleClick={event => {
+            event.stopPropagation();
+            setEditing(true);
+          }}
+          className={titleType + ' w-fit max-w-full cursor-text text-(--text-primary) ' +
+            (nested ? 'line-clamp-2 [overflow-wrap:anywhere]' : inUnsorted ? 'truncate' : 'mx-auto break-words')}>
+          {boardDisplayTitle(board)}
+        </div>}
+      <div className="mt-0.5 [overflow-wrap:anywhere] tabular-nums text-meta text-(--text-muted)">{counts}</div>
       <CardLabelRow labels={card.labels} className={inFlow ? 'px-0' : 'justify-center px-0'} />
     </div>
     {!editing && <div data-board-action="true"
       className={'flex shrink-0 items-center gap-0.5 rounded-[var(--radius-control)] ' +
-        (inFlow
-          ? (selected || labelsOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none group-hover/board:opacity-100 group-hover/board:pointer-events-auto focus-within:opacity-100 focus-within:pointer-events-auto')
-          : 'absolute right-0 bottom-full z-20 bg-[var(--bg-card)] p-0.5 shadow-[var(--shadow-popover)] ' +
-            (selected || labelsOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none group-hover/board:opacity-100 group-hover/board:pointer-events-auto focus-within:opacity-100 focus-within:pointer-events-auto'))}>
+        (inUnsorted ? '' : 'absolute right-0 bottom-full z-20 bg-(--bg-card) p-0.5 shadow-(--shadow-popover) ') +
+        (selected || labelsOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none group-hover/board:opacity-100 group-hover/board:pointer-events-auto focus-within:opacity-100 focus-within:pointer-events-auto')}>
       <CardStylePopover card={card} variant="icon" onOpenChange={setLabelsOpen} />
       <button type="button" aria-label="连接箭头" title="连接箭头"
         onClick={e => { e.stopPropagation(); useWorkspaceStore.getState().startConnecting(card.id); }}

@@ -21,6 +21,7 @@ export function ColumnCard({ column, renderChildCard, onDragStart, activeInsertI
   const selected = useWorkspaceStore(s => s.selectedCardIds.includes(column.id));
   const { updateCard, toggleColumnCollapse, bumpLayoutVersion } = useWorkspaceStore.getState();
   const children = Object.values(cards).filter(card => card.columnId === column.id).sort((a, b) => a.order - b.order);
+  const boardList = children.length > 0 && children.every(child => child.type === 'board');
   const siblings = children.filter(child => child.id !== draggingCardId);
   const before = activeInsertIndex != null ? siblings[activeInsertIndex]?.id : undefined;
   const after = activeInsertIndex === siblings.length ? siblings.at(-1)?.id : undefined;
@@ -39,7 +40,8 @@ export function ColumnCard({ column, renderChildCard, onDragStart, activeInsertI
 
   return <section data-card-id={column.id} data-card-type="column" data-column-id={column.id}
     data-collapsed={column.collapsed} aria-label={column.title}
-    className={'group/column rounded-[var(--radius-column)] border border-[var(--border-card)] bg-[var(--bg-column)] px-3 pb-3 shadow-[var(--shadow-card)] ' +
+    className={'group/column rounded-[var(--radius-column)] border border-[var(--border-card)] bg-[var(--bg-column)] shadow-[var(--shadow-card)] ' +
+      (boardList ? 'px-1.5 pb-1.5 ' : 'px-3 pb-3 ') +
       (inUnsorted ? 'relative w-full' : 'absolute pt-[14px]')}
     style={{ ...(inUnsorted ? {} : { left: column.x, top: column.y, width: width ?? column.width, zIndex: column.zIndex }),
       outline: selected ? '2px solid var(--accent-primary)' : undefined,
@@ -68,7 +70,7 @@ export function ColumnCard({ column, renderChildCard, onDragStart, activeInsertI
         e.stopPropagation();
         setEditingTitle(true);
       }}>
-      <div className="flex min-w-0 items-baseline justify-center gap-2">
+      <div className={boardList ? 'flex min-w-0 flex-col items-center gap-0.5' : 'flex min-w-0 items-baseline justify-center gap-2'}>
         {editingTitle ? <CardText card={column} scope="标题" strong>
           <input autoFocus key={column.title} aria-label="分栏标题" defaultValue={column.title}
             className="max-w-full truncate rounded-sm bg-[var(--bg-column-slot)] text-center text-heading font-semibold outline-1 outline-[var(--accent-primary)]"
@@ -85,15 +87,15 @@ export function ColumnCard({ column, renderChildCard, onDragStart, activeInsertI
               if (e.key === 'Escape') { e.currentTarget.value = column.title; setEditingTitle(false); }
             }} />
         </CardText>
-        : <div style={{ color: paperInk(column.tint), ...fieldStyle(column.textStyle) }} title="双击重命名分栏" className="min-w-0 truncate text-heading font-semibold">{column.title}</div>}
+        : <div style={{ color: paperInk(column.tint), ...fieldStyle(column.textStyle) }} title="双击重命名分栏" className="min-w-0 max-w-full truncate text-heading font-semibold">{column.title}</div>}
         <div style={{ color: paperInk(column.tint) }} className="shrink-0 tabular-nums text-meta text-[var(--text-muted)]">{formatCountLabel(getColumnCounts(column.id, cards))}</div>
       </div>
       <CardLabelRow labels={column.labels} className="justify-center px-0" />
     </header>
-    {!column.collapsed && <div className={'relative flex flex-col gap-2 ' + (children.length ? 'mt-8' : 'mt-3')}>
+    {!column.collapsed && <div className={'relative flex flex-col ' + (boardList ? 'mt-3 gap-1.5' : children.length ? 'mt-8 gap-2' : 'mt-3 gap-2')}>
       {children.length === 0 && <div className="h-12 rounded-[var(--radius-card)] border border-dashed border-[var(--border-card)] bg-[var(--bg-column-slot)]" />}
       {siblings.length === 0 && activeInsertIndex === 0 && <div aria-hidden="true" className={marker + ' top-0'} />}
-      {children.map(child => <div key={child.id} data-column-child={child.id} className="relative min-w-0">
+      {children.map(child => <div key={child.id} data-column-child={child.id} className={'relative min-w-0' + (child.type === 'board' ? ' @container/slot' : '')}>
         {before === child.id && <div aria-hidden="true" className={marker + ' -top-[5px]'} />}
         {renderChildCard(child)}
         {after === child.id && <div aria-hidden="true" className={marker + ' -bottom-[5px]'} />}

@@ -1119,6 +1119,50 @@ describe('Paulnote in Chrome', () => {
     await expect.poll(() => find(card(id) + ' [data-column-child]')).toBe(true);
   }, browserHookTimeout);
 
+  it('renames nested boards on title double click and opens from the rest of the row', async () => {
+    const column = await page.evaluate(({ board, nested }) => {
+      const store = window.fixture.useWorkspaceStore.getState();
+      const id = store.createCard('column', { x: 710, y: 410, initialData: { width: 294, title: '个人' } });
+      store.moveCardToColumn(board, id, 0);
+      store.updateBoard(nested, { title: '铁路与城市计划' });
+      return id;
+    }, ids);
+    const root = card(ids.board);
+    const title = root + ' [data-board-title]';
+    const edit = root + ' [aria-label="看板标题"]';
+    await expect.poll(() => find(card(column) + ' ' + title)).toBe(true);
+    expect(await page.evaluate((selector, parent) => {
+      const el = document.querySelector(selector);
+      const header = document.querySelector(parent + ' header');
+      return [getComputedStyle(el).fontSize, el.clientHeight, el.scrollWidth <= el.clientWidth,
+        header.querySelector('.tabular-nums').getBoundingClientRect().top >=
+          header.querySelector('[title="双击重命名分栏"]').getBoundingClientRect().bottom,
+        el.closest('article').querySelector('[data-drag-handle]').offsetWidth];
+    }, title, card(column))).toEqual(['14px', 20, true, true, 52]);
+    for (const [name, keyName] of [['不保存', 'Escape'], ['城市轨道交通规划记录', 'Enter']]) {
+      await doubleClick(await point(title, 0.5, 9));
+      expect(await find(edit + ':focus')).toBe(true);
+      await page.command('Input.insertText', { text: name });
+      await key(keyName);
+      expect((await persisted()).boards[ids.nested].title).toBe(keyName === 'Escape' ? '铁路与城市计划' : name);
+    }
+    await doubleClick(await point(title, 0.4, 9));
+    await page.command('Input.insertText', { text: '新城市轨道交通规划记录' });
+    const outside = { x: 1100, y: 480 };
+    await drag(outside, outside);
+    expect((await persisted()).boards[ids.nested].title).toBe('新城市轨道交通规划记录');
+    await page.evaluate(id => window.fixture.useWorkspaceStore.getState().updateCard(id, { width: 150 }), column);
+    await expect.poll(() => page.evaluate(selector => {
+      const el = document.querySelector(selector);
+      return [el.clientHeight, el.closest('article').querySelector('[data-drag-handle]').offsetWidth];
+    }, title)).toEqual([40, 32]);
+    await drag(await point(title, 0.4, 9), await point(card(ids.right) + ' header', 0.12, 5));
+    await expect.poll(() => find(card(ids.right) + ' ' + title)).toBe(true);
+    expect(await find(edit)).toBe(false);
+    await doubleClick(await point(root, 0.95, 8));
+    await expect.poll(() => find(card(ids.folder))).toBe(true);
+  });
+
   it('navigates nested boards, bookmarks and both directions of browser history', async () => {
     const position = await point(card(ids.board), 0.12, 10);
     expect(await page.evaluate(p => document.elementFromPoint(p.x, p.y)?.closest('[data-card-id]')?.dataset.cardId, position)).toBe(ids.board);
