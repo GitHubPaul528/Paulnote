@@ -17,9 +17,10 @@ export const field = 'w-full min-w-0 bg-transparent outline-none focus-visible:s
 interface FrameProps extends CardProps<Card> {
   children: ReactNode;
   actions?: ReactNode;
+  minResizeWidth?: number;
 }
 
-export function CardFrame({ card, children, actions, onDragStart, dragging = false }: FrameProps) {
+export function CardFrame({ card, children, actions, onDragStart, dragging = false, minResizeWidth = 96 }: FrameProps) {
   const selected = useWorkspaceStore(state => state.selectedCardIds.includes(card.id));
   const [styleOpen, setStyleOpen] = useState(false);
   const frame = useRef<HTMLDivElement>(null);
@@ -42,7 +43,7 @@ export function CardFrame({ card, children, actions, onDragStart, dragging = fal
   }, []);
 
   function commitSize(width: number, minHeight?: number) {
-    const patch: Partial<Card> = { width: Math.max(96, Math.round(width)) };
+    const patch: Partial<Card> = { width: Math.max(minResizeWidth, Math.round(width)) };
     if (minHeight !== undefined) patch.minHeight = Math.max(54, Math.round(minHeight));
     useWorkspaceStore.getState().updateCard(card.id, patch);
     useWorkspaceStore.getState().bumpLayoutVersion();
@@ -69,7 +70,7 @@ export function CardFrame({ card, children, actions, onDragStart, dragging = fal
     const dy = (event.clientY - drag.y) / drag.scale;
     const snap = (v: number) => event.altKey ? Math.round(v) : Math.round(v / 18) * 18;
     const rawW = drag.ratio && Math.abs(dy) > Math.abs(dx) ? drag.width + dy * drag.ratio : drag.width + dx;
-    const width = Math.max(96, drag.ratio ? Math.round(rawW) : snap(rawW));
+    const width = Math.max(minResizeWidth, drag.ratio ? Math.round(rawW) : snap(rawW));
     const height = drag.corner && !drag.ratio ? Math.max(54, snap(drag.height + dy)) : undefined;
     if (event.type === 'pointermove') {
       frame.current.style.width = width + 'px';
@@ -86,7 +87,8 @@ export function CardFrame({ card, children, actions, onDragStart, dragging = fal
 
   return <div ref={frame} data-card-id={card.id} data-card-type={card.type} data-dragging={dragging}
     data-transparent={transparent ? 'true' : undefined}
-    className={'group/card box-border min-w-0 rounded-[var(--radius-card)] text-[13.5px] leading-[1.55] text-[var(--text-primary)] motion-safe:duration-150 motion-safe:ease-[cubic-bezier(0.22,1,0.36,1)] ' + chrome}
+    className={'group/card box-border min-w-0 rounded-[var(--radius-card)] text-[13.5px] leading-[1.55] text-[var(--text-primary)] motion-safe:duration-150 motion-safe:ease-[cubic-bezier(0.22,1,0.36,1)] ' +
+      (card.type === 'table' ? 'flex flex-col ' : '') + chrome}
     style={{ backgroundColor: transparent ? 'transparent' : cardSurface(card.tint), ...(free
       ? { position: 'absolute', left: card.x, top: card.y, width: card.width, minHeight: card.minHeight, zIndex: card.zIndex }
       : { position: 'relative', width: '100%' }) }}

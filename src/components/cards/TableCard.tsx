@@ -1,5 +1,5 @@
 import { Link2, Minus, Pencil } from 'lucide-react';
-import { memo, useRef, useState, type ClipboardEvent, type FocusEventHandler } from 'react';
+import { memo, useMemo, useRef, useState, type ClipboardEvent, type FocusEventHandler } from 'react';
 import { cellFromText, mergePastedGrid, parseTabularClipboard, type PasteTarget } from '../../lib/tablePaste';
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
 import type { TableCard as TableData, TableCell } from '../../types/workspace';
@@ -10,14 +10,14 @@ export { cellFromText } from '../../lib/tablePaste';
 
 type Grid = Pick<TableData, 'headers' | 'rows' | 'columnWidths'>;
 const MIN_COL_WIDTH = 56;
+const FRAME_BORDERS = 2;
 
-export function resolvedColumnWidths(card: Pick<TableData, 'headers' | 'rows' | 'width' | 'columnWidths'>): number[] {
-  const count = tableHeaders(card).length;
+export function resolvedColumnWidths(card: Pick<TableData, 'headers' | 'rows' | 'width' | 'columnWidths'>, count = tableHeaders(card).length): number[] {
   if (!count) return [];
-  const fallback = Math.max(MIN_COL_WIDTH, Math.round(card.width / count));
+  const fallback = Math.max(MIN_COL_WIDTH, (card.width - FRAME_BORDERS) / count);
   return Array.from({ length: count }, (_, i) => {
     const w = card.columnWidths?.[i];
-    return typeof w === 'number' && Number.isFinite(w) && w >= MIN_COL_WIDTH ? Math.round(w) : fallback;
+    return typeof w === 'number' && Number.isFinite(w) && w > 0 ? w : fallback;
   });
 }
 
@@ -105,17 +105,28 @@ function Cell({ cell, label, save, paste }: {
 }
 
 export function TableCard({ card, ...frame }: CardProps<TableData>) {
-  return <CardFrame card={card} {...frame}>
-    <TableContent card={card} />
+  const [liveWidths, setLiveWidths] = useState<number[] | null>(null);
+  const headers = useMemo(() => tableHeaders({ headers: card.headers, rows: card.rows }), [card.headers, card.rows]);
+  const minWidth = headers.length * MIN_COL_WIDTH + FRAME_BORDERS;
+  // Preview divider drags on the frame too, so the divider stays under the pointer.
+  const preview = liveWidths ? { ...card, ...columnSize(card, liveWidths) } : card;
+  return <CardFrame card={preview} {...frame} minResizeWidth={Math.max(96, Math.min(card.width, minWidth))}>
+    <TableContent card={preview} headers={headers} setLiveWidths={setLiveWidths} />
   </CardFrame>;
 }
 
-const TableContent = memo(function TableContent({ card }: { card: TableData }) {
-  const headers = tableHeaders(card);
+function columnSize(card: TableData, columnWidths: number[]) {
+  if (card.columnId !== null) return { columnWidths };
+  const width = columnWidths.reduce((sum, w) => sum + w, FRAME_BORDERS);
+  return { columnWidths, width: Math.max(160, width) };
+}
+
+const TableContent = memo(function TableContent({ card, headers, setLiveWidths }: {
+  card: TableData; headers: string[]; setLiveWidths: (widths: number[] | null) => void;
+}) {
   const update = useWorkspaceStore(state => state.updateCard);
-  const [liveWidths, setLiveWidths] = useState<number[] | null>(null);
   const colDrag = useRef<{ col: number; pointer: number; startX: number; baseWidths: number[]; zoom: number } | null>(null);
-  const colWidths = liveWidths ?? resolvedColumnWidths(card);
+  const colWidths = resolvedColumnWidths(card, headers.length);
   const totalWidth = colWidths.reduce((sum, w) => sum + w, 0);
   function pasteAt(event: ClipboardEvent, target: PasteTarget) {
     const data = event.clipboardData;
@@ -137,13 +148,18 @@ const TableContent = memo(function TableContent({ card }: { card: TableData }) {
     });
     update(card.id, { rows });
   }
-  const cellClass = 'relative border border-[var(--border-table)] px-2 py-1 text-left align-top';
+  const cellClass = 'relative border border-[var(--border-table)] px-2 py-1 text-left align-middle';
   return <>
-    <div className="min-h-6 cursor-grab overflow-x-auto active:cursor-grabbing">
+    <div className="flex min-h-6 min-w-0 grow cursor-grab flex-col overflow-x-auto active:cursor-grabbing">
       <table key={headers.length + '/' + card.rows.length}
-        className="w-full table-fixed border-collapse bg-[var(--bg-card)] tabular-nums [&_th]:border-t-0 [&_tr>:first-child]:border-l-0 [&_tr>:last-child]:border-r-0 [&_tbody_tr:last-child_td]:border-b-0"
-        style={{ width: card.columnWidths || liveWidths ? totalWidth : undefined, minWidth: headers.length * MIN_COL_WIDTH }}>
-        <colgroup>{colWidths.map((w, i) => <col key={i} style={{ width: w }} />)}</colgroup>
+        onDoubleClick={event => {
+          const cell = event.target;
+          if (!(cell instanceof HTMLTableCellElement)) return;
+          cell.querySelector<HTMLInputElement | HTMLTextAreaElement>('input, textarea')?.focus({ preventScroll: true });
+        }}
+        className="w-full grow table-fixed border-collapse bg-[var(--bg-card)] tabular-nums [&_th]:border-t-0 [&_tr>:first-child]:border-l-0 [&_tr>:last-child]:border-r-0 [&_tbody_tr:last-child_td]:border-b-0"
+        style={{ minWidth: headers.length * MIN_COL_WIDTH }}>
+        <colgroup>{colWidths.map((w, i) => <col key={i} style={{ width: (100 * w / totalWidth) + '%' }} />)}</colgroup>
         <thead className="bg-[var(--bg-table-header)]"><tr>{headers.map((header, col) =>
           <th scope="col" key={col} className={cellClass + ' group/header font-medium'}>
             <div className="flex items-center" onPaste={e => pasteAt(e, { section: 'header', rowIndex: 0, colIndex: col })}>
@@ -153,15 +169,21 @@ const TableContent = memo(function TableContent({ card }: { card: TableData }) {
                 aria-label={'删除第 ' + (col + 1) + ' 列'} title="删除列" onClick={() => update(card.id, deleteColumn(card, col))}><Minus size={12} /></button>
             </div>
             <div role="separator" aria-orientation="vertical" aria-label={'调整第 ' + (col + 1) + ' 列宽度'}
-              className="absolute inset-y-0 -right-[3px] z-10 w-[6px] touch-none cursor-col-resize transition-colors duration-150 hover:bg-[var(--accent-primary)]/40"
+              className={'absolute inset-y-0 z-10 w-[6px] touch-none cursor-col-resize transition-colors duration-150 hover:bg-[var(--accent-primary)]/40 ' +
+                (col === headers.length - 1 ? 'right-0' : '-right-[3px]')}
               onPointerDown={e => {
                 if (e.button !== 0 || !e.isPrimary) return;
                 e.stopPropagation();
                 e.currentTarget.setPointerCapture(e.pointerId);
-                const baseWidths = resolvedColumnWidths(card);
                 const zoom = useWorkspaceStore.getState().boards[card.boardId]?.viewport.zoom ?? 1;
+                // Start from the displayed column boundaries, even after resizing the whole card.
+                const row = e.currentTarget.closest('tr')!;
+                const left = row.getBoundingClientRect().left;
+                const baseWidths = Array.from(row.cells, cell => {
+                  const rect = cell.getBoundingClientRect();
+                  return Math.round((rect.right - left) / zoom) - Math.round((rect.left - left) / zoom);
+                });
                 colDrag.current = { col, pointer: e.pointerId, startX: e.clientX, baseWidths, zoom };
-                setLiveWidths(baseWidths);
               }}
               onPointerMove={e => {
                 const drag = colDrag.current;
@@ -177,8 +199,8 @@ const TableContent = memo(function TableContent({ card }: { card: TableData }) {
                 next[drag.col] = Math.max(MIN_COL_WIDTH, Math.round(drag.baseWidths[drag.col] + (e.clientX - drag.startX) / drag.zoom));
                 colDrag.current = null;
                 setLiveWidths(null);
-                const nextTotal = next.reduce((sum, w) => sum + w, 0);
-                update(card.id, { columnWidths: next, ...(card.columnId === null ? { width: Math.max(160, nextTotal + 2) } : {}) });
+                if (e.clientX === drag.startX || next[drag.col] === drag.baseWidths[drag.col]) return;
+                update(card.id, columnSize(card, next));
                 useWorkspaceStore.getState().bumpLayoutVersion();
               }}
               onLostPointerCapture={() => { colDrag.current = null; setLiveWidths(null); }}

@@ -193,6 +193,67 @@ describe('Paulnote in Chrome', () => {
     expect(await find(field + ':focus')).toBe(false);
   });
 
+  it('fits a new table to the frame during resize and keeps custom column proportions', async () => {
+    const id = await page.evaluate(() => window.fixture.useWorkspaceStore.getState().createCard('table', { x: 750, y: 380 }));
+    const root = card(id);
+    const corner = root + ' [data-corner]';
+    await expect.poll(() => find(corner)).toBe(true);
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true)))));
+    const measure = () => page.evaluate(selector => {
+      const frame = document.querySelector(selector);
+      const table = frame.querySelector('table');
+      const scroll = table.parentElement;
+      return {
+        width: frame.offsetWidth, height: frame.offsetHeight,
+        overflow: scroll.scrollWidth - scroll.clientWidth,
+        gap: frame.clientHeight - table.offsetHeight,
+        columns: Array.from(table.rows[0].cells, cell => cell.getBoundingClientRect().width),
+        rows: Array.from(table.rows, row => row.getBoundingClientRect().height),
+      };
+    }, root);
+    const initial = await measure();
+    expect(initial).toMatchObject({ width: 324, overflow: 0, gap: 0 });
+    expect(initial.columns).toHaveLength(3);
+    expect(initial.rows).toHaveLength(4);
+    const divider = await point(root + ' [role=separator]', 0.5, 10);
+    await drag(divider, { x: divider.x + 54, y: divider.y });
+    await expect.poll(measure).toMatchObject({ width: 378, overflow: 0 });
+    const custom = await measure();
+    const start = await point(corner, 0.5, 8);
+    const end = { x: start.x + 144, y: start.y + 144 };
+    const mouse = params => page.command('Input.dispatchMouseEvent', { button: 'left', ...params });
+    await mouse({ type: 'mousePressed', ...start, buttons: 1, clickCount: 1 });
+    await mouse({ type: 'mouseMoved', ...end, buttons: 1 });
+    await expect.poll(measure).toMatchObject({ width: 522, overflow: 0, gap: 0 });
+    const expanded = await measure();
+    expect(expanded.height).toBeGreaterThan(custom.height + 130);
+    expanded.rows.slice(1).forEach((height, i) => expect(height).toBeGreaterThan(custom.rows[i + 1] + 20));
+    expanded.columns.forEach((width, i) => {
+      expect(width / (expanded.width - 2)).toBeCloseTo(custom.columns[i] / (custom.width - 2), 3);
+    });
+    await mouse({ type: 'mouseReleased', ...end, clickCount: 1 });
+    await expect.poll(measure).toEqual(expanded);
+    const smaller = await point(corner, 0.5, 8);
+    await drag(smaller, { x: smaller.x - 198, y: smaller.y - 90 });
+    await expect.poll(measure).toMatchObject({ width: 324, overflow: 0, gap: 0 });
+    const shrunk = await measure();
+    shrunk.rows.slice(1).forEach((height, i) => expect(height).toBeLessThan(expanded.rows[i + 1]));
+    await key('z', 4);
+    await expect.poll(measure).toEqual(expanded);
+    await doubleClick(await point(root + ' td', 0.5, 8));
+    expect(await find(root + ' td input:focus')).toBe(true);
+    await key('Escape');
+    const scaledDivider = await point(root + ' [role=separator]', 0.5, 10);
+    await drag(scaledDivider, { x: scaledDivider.x + 30, y: scaledDivider.y });
+    await expect.poll(measure).toMatchObject({ width: 552, overflow: 0, gap: 0 });
+    expect((await measure()).columns[0]).toBeCloseTo(expanded.columns[0] + 30, 0);
+    await doubleClick(await point(root + ' [role=separator]', 0.5, 10));
+    await expect.poll(async () => (await measure()).columns[0]).toBeCloseTo(550 / 3, 1);
+    const reset = await point(corner, 0.5, 8);
+    await drag(reset, { x: reset.x - 480, y: reset.y - 180 });
+    await expect.poll(measure).toMatchObject({ width: 170, height: initial.height, overflow: 0, gap: 0 });
+  });
+
   it('edits a table on double click and preserves multiline paste, links and column resizing', async () => {
     const root = card(ids.table);
     const header = root + ' [aria-label="表头 1"]';
@@ -227,7 +288,7 @@ describe('Paulnote in Chrome', () => {
     expect((await persisted()).cards[ids.table]).toMatchObject({ x: 846, y: 216 });
     const resize = await point(root + ' [role=separator]', 0.5, 9);
     await drag(resize, { x: resize.x + 30, y: resize.y });
-    expect((await persisted()).cards[ids.table]).toMatchObject({ x: 846, y: 216, columnWidths: [192, 162] });
+    expect((await persisted()).cards[ids.table]).toMatchObject({ x: 846, y: 216, width: 354, columnWidths: [191, 161] });
     await click(root + ' [aria-label="编辑链接 第 1 行第 2 列"]');
     expect(await find(root + ' form input:focus')).toBe(true);
     await key('Escape');
