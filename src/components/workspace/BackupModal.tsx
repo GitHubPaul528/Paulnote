@@ -95,7 +95,7 @@ export function BackupModal({ onClose }: { onClose: () => void }) {
           document.getElementById('tab-' + next)?.focus();
         }}
         className="option-tab flex-1">
-        {id === 'backup' ? '本地备份' : '从 Milanote 导入'}
+        {id === 'backup' ? '本地备份' : '导入 Markdown / HTML'}
       </button>)}
     </div>
     <div hidden={tab !== 'backup'} id="panel-backup" role="tabpanel" aria-labelledby="tab-backup">

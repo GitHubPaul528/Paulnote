@@ -1,6 +1,8 @@
-import { Trash2 } from 'lucide-react';
+import { Columns2, FileText, Folder, Heading, Image, Layers, Link2, ListChecks, Palette, Pencil, RotateCcw, StickyNote, Table, Trash2, Video } from 'lucide-react';
+import { SketchShape } from '../cards/SketchModal';
+import { getAssetObjectURL } from '../../lib/idb';
 import { useEffect, useMemo, useState } from 'react';
-import type { TrashEntry } from '../../types/workspace';
+import type { Card, TrashEntry } from '../../types/workspace';
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
 import { boardDisplayTitle } from '../chrome/uiCopy';
 import { control, WorkspaceDialog } from './WorkspaceCanvas';
@@ -30,50 +32,88 @@ function originLabel(entry: TrashEntry) {
   return '来自：' + boardDisplayTitle({ id: entry.originBoardId, title: entry.originBoardTitle });
 }
 
-function EmptyTrashControl({ confirming, onAsk, onCancel, onConfirm }: {
-  confirming: boolean; onAsk: () => void; onCancel: () => void; onConfirm: () => void;
-}) {
-  if (confirming) return <div className="flex flex-wrap items-center gap-2" role="group" aria-label="确认清空回收站">
-    <span className="text-ui">确认清空？</span>
-    <button type="button" className={danger} onClick={onConfirm}>清空</button>
-    <button type="button" className={control} onClick={onCancel}>取消</button>
-  </div>;
-  return <button type="button" className={danger} onClick={onAsk}>清空回收站</button>;
+const icons = {
+  note: StickyNote, heading: Heading, board: Folder, column: Columns2, color: Palette,
+  link: Link2, image: Image, document: FileText, table: Table, sketch: Pencil, media: Video, todo: ListChecks,
+};
+
+function Preview({ card }: { card?: Card }) {
+  const assetId = card?.type === 'image' ? card.assetId : undefined;
+  const [image, setImage] = useState<string | null>(null);
+  useEffect(() => {
+    if (!assetId) return;
+    let active = true;
+    void getAssetObjectURL(assetId).then(url => { if (active) setImage(url); }, () => {});
+    return () => { active = false; };
+  }, [assetId]);
+  const Icon = card ? icons[card.type] : Layers;
+  return <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-lg border border-(--border-chrome) bg-(--bg-column-slot) text-(--text-secondary)">
+    {card?.type === 'sketch' && card.strokes.length
+      ? <svg viewBox="0 0 1 1" className="size-full bg-(--swatch-ink-light) p-1">
+          {card.strokes.map(stroke => <SketchShape key={stroke.id} stroke={{ ...stroke, width: Math.max(0.035, stroke.width) }} />)}
+        </svg>
+      : image ? <img className="size-full min-h-0 object-cover" alt="" src={image} onError={() => setImage(null)} />
+      : card?.type === 'color' ? <span className="size-full" style={{ backgroundColor: card.hex }} />
+      : <Icon size={18} strokeWidth={1.7} />}
+  </span>;
 }
 
 export function TrashDrawer({ onClose }: { onClose: () => void }) {
   const trash = useWorkspaceStore(s => s.trash);
-  const [confirming, setConfirming] = useState(false);
+  const [pending, setPending] = useState<TrashEntry | 'all' | null>(null);
   const entries = useMemo(() => [...trash].sort((a, b) => b.deletedAt - a.deletedAt), [trash]);
-  useEffect(() => { if (!trash.length) setConfirming(false); }, [trash.length]);
 
-  function confirmEmpty() {
-    useWorkspaceStore.getState().emptyTrash();
-    setConfirming(false);
-  }
-  function emptyControl() {
-    if (!entries.length) return null;
-    return <EmptyTrashControl confirming={confirming} onAsk={() => setConfirming(true)}
-      onCancel={() => setConfirming(false)} onConfirm={confirmEmpty} />;
+  function confirmation(target: TrashEntry | 'all') {
+    const all = target === 'all';
+    return <div role="group" aria-label={all ? '确认清空回收站' : '确认彻底删除'}
+      className="flex flex-wrap items-center gap-1 rounded-lg bg-(--accent-danger)/5 p-2">
+      <span className="mr-auto text-meta text-(--text-secondary)">{all ? '清空全部项目' : '彻底删除此项'}后无法恢复</span>
+      <button type="button" className="editor-tool" onClick={() => setPending(null)}>取消</button>
+      <button type="button" className={danger} onClick={() => {
+        const state = useWorkspaceStore.getState();
+        if (all) state.emptyTrash();
+        else state.permanentlyDeleteTrash(target.id);
+        setPending(null);
+      }}>{all ? '清空' : '彻底删除'}</button>
+    </div>;
   }
 
   return <WorkspaceDialog title="回收站" icon={Trash2} drawer onClose={onClose}>
-    {emptyControl()}
-    {entries.length === 0
-      ? <p className="mx-auto max-w-60 py-12 text-center text-body text-(--text-secondary)">回收站为空，拖拽卡片到左下角回收站即可暂存删除。</p>
-      : <ul className="mt-4 divide-y divide-(--border-chrome)">{entries.map(entry =>
-        <li key={entry.id} className="flex flex-wrap items-center gap-2 py-4">
-          <div className="w-full min-w-0">
-            <p className="line-clamp-2 break-words text-ui font-medium">{entry.summary}</p>
-            <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-meta text-(--text-muted)">
-              <span className="max-w-full truncate">{originLabel(entry)}</span>
-              <time dateTime={new Date(entry.deletedAt).toISOString()} title={absoluteDeletedAt(entry.deletedAt)} className="tabular-nums">
-                {formatDeletedAt(entry.deletedAt)}
-              </time>
-            </p>
+    {!entries.length ? <div className="grid justify-items-center gap-3 py-16 text-ui text-(--text-muted)">
+      <Trash2 size={28} strokeWidth={1.5} />回收站为空
+    </div> : <>
+      <div className="sticky top-0 z-10 border-b border-(--border-chrome) bg-(--bg-chrome) pb-2">
+        {pending === 'all' ? confirmation('all') : <div className="flex items-center justify-between">
+          <span className="text-meta tabular-nums text-(--text-muted)">{entries.length} 项</span>
+          <button type="button" className="editor-tool hover:text-(--accent-danger)" onClick={() => setPending('all')}>清空回收站</button>
+        </div>}
+      </div>
+      <ul className="divide-y divide-(--border-chrome)">{entries.map(entry =>
+        <li key={entry.id} className="space-y-2 py-3">
+          <div className="flex items-center gap-2">
+            <Preview card={entry.rootCardIds.length === 1 ? entry.cards[entry.rootCardIds[0]] : undefined} />
+            <div className="min-w-0 flex-1">
+              <p title={entry.summary} className="truncate text-ui font-medium">{entry.summary}</p>
+              <p className="mt-0.5 flex items-center gap-1.5 text-meta text-(--text-muted)">
+                <span className="truncate" title={originLabel(entry)}>{originLabel(entry)}</span>
+                <span aria-hidden="true">·</span>
+                <time dateTime={new Date(entry.deletedAt).toISOString()} title={absoluteDeletedAt(entry.deletedAt)} className="shrink-0 tabular-nums">
+                  {formatDeletedAt(entry.deletedAt)}
+                </time>
+              </p>
+            </div>
+            <div className="flex shrink-0 items-center">
+              <button type="button" className="editor-tool inline-flex items-center gap-1 px-2" onClick={() => {
+                setPending(null);
+                useWorkspaceStore.getState().restoreFromTrash(entry.id);
+              }}><RotateCcw size={14} aria-hidden="true" />还原</button>
+              <button type="button" aria-label="彻底删除" title="彻底删除" aria-expanded={pending === entry}
+                className="dialog-close hover:bg-(--accent-danger)/10 hover:text-(--accent-danger)"
+                onClick={() => setPending(pending === entry ? null : entry)}><Trash2 size={15} /></button>
+            </div>
           </div>
-          <button type="button" className={control + ' shrink-0'} onClick={() => useWorkspaceStore.getState().restoreFromTrash(entry.id)}>还原</button>
-          <button type="button" className={danger + ' shrink-0 border-transparent'} onClick={() => useWorkspaceStore.getState().permanentlyDeleteTrash(entry.id)}>彻底删除</button>
-        </li>)}</ul>}
+          {pending === entry && confirmation(entry)}
+        </li>)}</ul>
+    </>}
   </WorkspaceDialog>;
 }

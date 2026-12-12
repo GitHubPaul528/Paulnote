@@ -1,8 +1,8 @@
-import { useWorkspaceStore } from '../store/useWorkspaceStore';
-import type { BoardId, CardId, LinkCard, NoteCard, TableCard, TableCell, TodoItem } from '../types/workspace';
+import { prepareCard, useWorkspaceStore } from '../store/useWorkspaceStore';
+import type { BoardId, Card, CardId, LinkCard, NoteCard, TableCard, TableCell, TodoItem } from '../types/workspace';
 import { GRID_STEP, screenToWorld, snapToGrid } from './geometry';
 
-type DraftItem = Pick<NoteCard, 'type' | 'html'> | Pick<LinkCard, 'type' | 'title' | 'url'>
+type DraftItem = { type: 'heading'; text: string } | Pick<NoteCard, 'type' | 'html'> | Pick<LinkCard, 'type' | 'title' | 'url'>
   | Pick<TableCard, 'type' | 'headers' | 'rows'>
   | { type: 'todo'; title: string; items: Omit<TodoItem, 'id'>[] };
 
@@ -14,6 +14,7 @@ export interface ImportedBoardDraft {
 
 export interface MilanoteParseOptions {
   mergeParagraphs?: boolean;
+  retainHeadings?: boolean;
 }
 
 function emptyDraft(title?: string): ImportedBoardDraft {
@@ -101,7 +102,13 @@ export function parseMilanoteMarkdown(md: string, fallbackTitle?: string, option
     if (heading) {
       flushNote();
       const title = plain(heading[2]);
-      if (heading[1] === '#') draft.title = title;
+      if (heading[1] === '#') {
+        draft.title = title;
+        if (options?.retainHeadings) {
+          items = draft.freeItems;
+          items.push({ type: 'heading', text: title });
+        }
+      }
       else { items = []; draft.columns.push({ title, items }); }
       continue;
     }
@@ -194,7 +201,13 @@ export function parseMilanoteHtml(html: string, fallbackTitle?: string, options?
     if (node.nodeType !== 1) { if (node.nodeType === 3) note(node); return; }
     const el = node as HTMLElement;
     switch (el.tagName) {
-      case 'H1': case 'TITLE': return;
+      case 'H1':
+        if (options?.retainHeadings && el.textContent.trim()) {
+          items = draft.freeItems;
+          items.push({ type: 'heading', text: el.textContent.trim() });
+        }
+        return;
+      case 'TITLE': return;
       case 'H2': case 'H3':
         items = [];
         draft.columns.push({ title: el.textContent.trim(), items });
@@ -246,6 +259,68 @@ export function detectAndParseMilanote(content: string, filename = '', options?:
   return isHtml ? parseMilanoteHtml(content, fallback, options) : parseMilanoteMarkdown(content, fallback, options);
 }
 
+function itemData(item: DraftItem) {
+  return item.type === 'todo'
+    ? { ...item, items: item.items.map(task => ({ ...task, id: crypto.randomUUID() })) } : item;
+}
+
+export function importIntoCanvas(draft: ImportedBoardDraft, canvas: Pick<HTMLElement, 'clientWidth' | 'clientHeight'>, store = useWorkspaceStore) {
+  const state = store.getState();
+  const boardId = state.activeBoardId;
+  const view = state.boards[boardId].viewport;
+  const margin = Math.min(36, canvas.clientWidth / 4, canvas.clientHeight / 4);
+  const bounds = {
+    ...screenToWorld(margin, margin, view),
+    width: (canvas.clientWidth - 2 * margin) / view.zoom,
+    height: (canvas.clientHeight - 2 * margin) / view.zoom,
+  };
+  const roots: Card[] = [], descendants: Card[] = [];
+  let contentWidth = 0;
+  let x = 0, y = 0, rowHeight = 0;
+  const gap = 2 * GRID_STEP;
+  function nextRow() {
+    if (x) y += Math.ceil(rowHeight / GRID_STEP) * GRID_STEP + gap;
+    x = rowHeight = 0;
+  }
+  function place(card: Card, height: number) {
+    if (x && x + card.width > bounds.width) nextRow();
+    roots.push({ ...card, x, y });
+    contentWidth = Math.max(contentWidth, x + card.width);
+    x += Math.ceil(card.width / GRID_STEP) * GRID_STEP + gap;
+    rowHeight = Math.max(rowHeight, height);
+  }
+  function estimate(item: DraftItem) {
+    switch (item.type) {
+      case 'heading': return 54 * Math.ceil(item.text.length / 14);
+      case 'table': return (item.rows.length + 1) * 40;
+      case 'todo': return 90 + item.items.reduce((h, task) => h + 28 * Math.max(1, Math.ceil(task.text.length / 10)), 0);
+      case 'link': return 54 + 24 * Math.ceil(item.title.length / 12);
+      case 'note': return 36 + item.html.split(/<br>|<\/p>/).reduce((h, part) => h + 22 * Math.ceil(part.length / 15), 0);
+    }
+  }
+  for (const item of draft.freeItems) {
+    if (item.type === 'heading') nextRow();
+    const data = item.type === 'heading' ? { ...item, width: 324 } : itemData(item);
+    place(prepareCard(item.type, boardId, null, data, 0), estimate(item));
+    if (item.type === 'heading') nextRow();
+  }
+  nextRow();
+  for (const column of draft.columns) {
+    const parent = prepareCard('column', boardId, null, { title: column.title, width: 288 }, 0);
+    place(parent, 108 + column.items.reduce((h, item) => h + estimate(item) + 8, 0));
+    column.items.forEach((item, order) => descendants.push(
+      prepareCard(item.type, boardId, parent.id, { ...itemData(item), order }, 0)));
+  }
+  // Center short imports. Keep the beginning of long ones near the visible top edge.
+  const offset = {
+    x: bounds.x + Math.max(0, (bounds.width - contentWidth) / 2),
+    y: bounds.y + Math.max(0, (bounds.height - y - rowHeight) / 2),
+  };
+  const ids = state.pasteCardSelection({ roots, descendants, boards: [], lines: [] }, boardId, snapToGrid(offset));
+  if (!ids.length) throw new Error('当前画布不可用。');
+  return ids;
+}
+
 export function commitImportedBoard(draft: ImportedBoardDraft, targetParentBoardId: BoardId, store = useWorkspaceStore): BoardId {
   const { boards, createCard, updateBoard, navigateToBoard, deleteCards } = store.getState();
   const parent = boards[targetParentBoardId];
@@ -266,9 +341,7 @@ export function commitImportedBoard(draft: ImportedBoardDraft, targetParentBoard
     const boardId = card.targetBoardId;
     updateBoard(boardId, { title: draft.title });
     function add(item: DraftItem, columnId: CardId | null, x = 0, y = 0) {
-      const initialData = item.type === 'todo'
-        ? { ...item, items: item.items.map(task => ({ ...task, id: crypto.randomUUID() })) } : item;
-      createCard(item.type, { boardId, columnId, x, y, initialData });
+      createCard(item.type, { boardId, columnId, x, y, initialData: itemData(item) });
     }
     const origin = 36;
     const stride = 324;

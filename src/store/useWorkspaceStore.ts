@@ -190,6 +190,15 @@ function normalizeCard(card: Card): Card {
   return card;
 }
 
+// Validate detached cards before committing a whole import as one history entry.
+export function prepareCard(type: CardType, boardId: BoardId, columnId: CardId | null, data: Partial<Card>, zIndex: number) {
+  const now = Date.now();
+  const initial = defaults(type);
+  return normalizeCard(backup.cardSchema.parse({ width: 240, ...initial, zIndex, order: 0, x: 0, y: 0,
+    ...data, type, id: crypto.randomUUID(), boardId, columnId,
+    ...(type === 'board' ? initial : {}), createdAt: now, updatedAt: now }));
+}
+
 function reachableParent(boards: Entities['boards'], boardId: BoardId, child: BoardId) {
   let next: string | null = boardId;
   while (next) {
@@ -357,13 +366,11 @@ export function createWorkspaceStore(seedFactory: () => WorkspaceSnapshot = crea
         const boardId = opts.boardId ?? data?.boardId ?? state.activeBoardId;
         const columnId = opts.columnId === undefined ? data?.columnId ?? null : opts.columnId;
         if (!accepts(state, type, boardId, columnId)) throw new Error('Invalid card parent');
-        const id = crypto.randomUUID();
-        const now = Date.now();
-        const initial = defaults(type);
         const highest = Object.values(state.cards).reduce((z, other) => other.boardId === boardId ? Math.max(z, other.zIndex) : z, 0);
-        const card = normalizeCard(backup.cardSchema.parse({ width: 240, ...initial, zIndex: highest + 1,
-          ...data, type, id, boardId, columnId, order: 0, x: opts.x ?? data?.x ?? 0, y: opts.y ?? data?.y ?? 0,
-          ...(type === 'board' ? initial : {}), createdAt: now, updatedAt: now }));
+        const card = prepareCard(type, boardId, columnId, {
+          ...data, order: 0, x: opts.x ?? data?.x ?? 0, y: opts.y ?? data?.y ?? 0,
+        }, highest + 1);
+        const id = card.id;
         const boards = card.type === 'board' ? { ...state.boards,
           [card.targetBoardId]: createBoard(card.targetBoardId, boardId, 'Untitled board') } : state.boards;
         const cards = { ...state.cards };

@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { Upload } from 'lucide-react';
-import { commitImportedBoard, detectAndParseMilanote } from '../../lib/importMilanote';
+import { commitImportedBoard, detectAndParseMilanote, importIntoCanvas } from '../../lib/importMilanote';
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
 import { control, primary } from './WorkspaceCanvas';
 
@@ -10,19 +10,20 @@ export function ImportMilanoteModal({ onClose }: { onClose: () => void }) {
   const input = useRef<HTMLInputElement>(null);
   const revision = useRef(0);
   const [source, setSource] = useState({ text: '', filename: '' });
+  const [current, setCurrent] = useState(true);
   const [customTitle, setCustomTitle] = useState<string | null>(null);
   const [mergeParagraphs, setMergeParagraphs] = useState(false);
   const [reading, setReading] = useState(false);
   const [error, setError] = useState('');
   const preview = useMemo(() => {
-    try { return { draft: detectAndParseMilanote(source.text, source.filename, { mergeParagraphs }) }; }
+    try { return { draft: detectAndParseMilanote(source.text, source.filename, { mergeParagraphs, retainHeadings: current }) }; }
     catch { return { error: '无法读取看板结构。' }; }
-  }, [source, mergeParagraphs]);
+  }, [source, mergeParagraphs, current]);
   const draft = preview.draft;
   const title = customTitle ?? draft?.title ?? '';
   const columns = draft?.columns.length ?? 0;
   const cards = draft ? draft.columns.reduce((n, column) => n + column.items.length, draft.freeItems.length) : 0;
-  const ready = Boolean(!reading && draft && title.trim() && (columns || cards));
+  const ready = Boolean(!reading && draft && (current || title.trim()) && (columns || cards));
 
   async function readFile(file: File) {
     const current = ++revision.current;
@@ -49,7 +50,11 @@ export function ImportMilanoteModal({ onClose }: { onClose: () => void }) {
     e.preventDefault();
     if (!ready || !draft) return;
     try {
-      commitImportedBoard({ ...draft, title: title.trim() }, useWorkspaceStore.getState().activeBoardId);
+      if (current) {
+        const canvas = document.querySelector<HTMLElement>('[data-canvas-root]');
+        if (!canvas) throw new Error('当前画布不可用。');
+        importIntoCanvas(draft, canvas);
+      } else commitImportedBoard({ ...draft, title: title.trim() }, useWorkspaceStore.getState().activeBoardId);
       onClose();
     } catch (cause) { setError(cause instanceof Error ? cause.message : '导入失败。'); }
   }}>
@@ -75,15 +80,19 @@ export function ImportMilanoteModal({ onClose }: { onClose: () => void }) {
         onChange={e => setMergeParagraphs(e.target.checked)} />
       合并连续段落为单张卡片
     </label>
-    <label className="grid gap-1.5 text-ui font-medium">目标看板名称
+    <div role="group" aria-label="导入位置" className="option-strip">
+      <button type="button" className="option-tab flex-1" aria-pressed={current} onClick={() => setCurrent(true)}>当前画布</button>
+      <button type="button" className="option-tab flex-1" aria-pressed={!current} onClick={() => setCurrent(false)}>新建看板</button>
+    </div>
+    {!current && <label className="grid gap-1.5 text-ui font-medium">目标看板名称
       <input value={source.text.trim() ? title : ''} disabled={!source.text.trim()} className={field}
         onChange={e => setCustomTitle(e.target.value)} />
-    </label>
+    </label>}
     <p role="status" className="text-ui tabular-nums text-(--text-secondary) empty:hidden">{reading ? '正在读取文件…'
-      : columns || cards ? <><strong className="break-words font-semibold">{title}</strong> · {columns} 个栏目，{cards} 张卡片</>
+      : columns || cards ? <>{!current && <strong className="break-words font-semibold">{title} · </strong>}{columns} 个分栏，{cards} 张卡片</>
       : source.filename || source.text.trim() ? '未找到栏目或卡片。' : null}</p>
     {(error || preview.error) && <p role="alert" className="text-ui text-(--accent-danger)">{error || preview.error}</p>}
     <button className={primary + ' justify-self-end'}
-      disabled={!ready}>导入为新看板</button>
+      disabled={!ready}>{current ? '导入当前画布' : '导入为新看板'}</button>
   </form>;
 }

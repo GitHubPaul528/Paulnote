@@ -1135,6 +1135,66 @@ describe('Paulnote in Chrome', () => {
     expect(saved.trash[0]).toMatchObject({ originBoardId: 'unsorted', rootCardIds: [linkId], cards: { [linkId]: added.cards[linkId] } });
   });
 
+  it('imports Markdown into the visible viewport as one undoable edit or a separate board', async () => {
+    await page.evaluate(() => window.fixture.useWorkspaceStore.getState().setViewport('home', { x: -3100, y: 1800, zoom: 0.75 }));
+    const before = await persisted();
+    await click('header [aria-label="备份"]');
+    await click('#tab-milanote');
+    const source = '# 春游\n\n出发前\n\n## 清单\n- [x] 买票\n- [ ] 订房';
+    await type('#panel-milanote textarea', source);
+    await button('导入当前画布');
+    await expect.poll(() => find(dialog)).toBe(false);
+    const result = await persisted();
+    expect(result.boards).toEqual(before.boards);
+    const inserted = Object.values(result.cards).filter(c => !before.cards[c.id]);
+    expect(inserted.map(c => c.type).sort()).toEqual(['column', 'heading', 'note', 'todo']);
+    const column = inserted.find(c => c.type === 'column');
+    expect(inserted.find(c => c.type === 'todo')).toMatchObject({ columnId: column.id, items: [{ done: true }, { done: false }] });
+    for (const item of inserted.filter(c => !c.columnId)) {
+      const pos = await point(card(item.id), 0.5, 10);
+      expect(pos.x).toBeGreaterThan(68);
+      expect(pos.x).toBeLessThan(1440);
+      expect(pos.y).toBeGreaterThan(48);
+      expect(pos.y).toBeLessThan(980);
+    }
+    await key('z', 2);
+    expect((await persisted()).cards).toEqual(before.cards);
+    await click('header [aria-label="备份"]');
+    await click('#tab-milanote');
+    const file = join(chrome.profile, 'trip.md');
+    await writeFile(file, source);
+    await pickFile(file, '#panel-milanote input[type=file]');
+    await button('新建看板');
+    await expect.poll(() => page.evaluate(() => document.querySelector('#panel-milanote input:not([type])')?.value)).toBe('春游');
+    await button('导入为新看板');
+    await expect.poll(() => find(dialog)).toBe(false);
+    expect(Object.keys((await persisted()).boards)).toHaveLength(Object.keys(before.boards).length + 1);
+  });
+
+  it('shows the ZIP explanation without an extra disclosure step', async () => {
+    await click('header [aria-label="导出"]');
+    await click('dialog[open] fieldset label:nth-of-type(2) input');
+    expect(await find('dialog details')).toBe(false);
+    expect(await page.evaluate(() => document.querySelector('dialog[open]').innerText)).toContain('assets 文件夹');
+  });
+
+  it('previews deleted sketches and requires confirmation before permanent removal', async () => {
+    await page.evaluate(() => {
+      const s = window.fixture.useWorkspaceStore.getState();
+      const id = s.createCard('sketch', { initialData: { strokes: [{ id: 's', color: 'blue', width: 0.03, points: [{ x: 0, y: 0 }, { x: 1, y: 1 }] }] } });
+      s.moveCardsToTrash([id]);
+    });
+    await click('[aria-label^="打开回收站"]');
+    expect(await find('dialog li span svg path[stroke="blue"]')).toBe(true);
+    await click('dialog li [aria-label="彻底删除"]');
+    expect((await persisted()).trash).toHaveLength(1);
+    await button('取消');
+    await click('dialog li [aria-label="彻底删除"]');
+    await button('彻底删除');
+    expect((await persisted()).trash).toHaveLength(0);
+    await expect.poll(dialogText).toContain('回收站为空');
+  });
+
   it('downloads and restores all entities and PNG bytes after clearing, and rejects bad imports', async () => {
     const dir = join(chrome.profile, 'downloads');
     await mkdir(dir, { recursive: true });

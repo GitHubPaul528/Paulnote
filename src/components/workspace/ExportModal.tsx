@@ -72,10 +72,9 @@ export function ExportModal({ boardId, onClose }: { boardId: BoardId; onClose: (
       </div>
     </>}
     {format === 'Markdown 与附件 (.zip)' && <>
-      <details className="rounded-lg bg-(--bg-column-slot) p-4 text-body text-(--text-secondary)">
-        <summary className="cursor-pointer focus-visible:outline-(--accent-primary)">附件包包含什么？</summary>
-        <p className="mt-2">解压后打开 Markdown 文件即可阅读。assets 文件夹保存原图和本地音视频。需要保留看板布局、连线和图片上的笔迹时，请选择高清 PNG 图片。</p>
-      </details>
+      <p className="rounded-lg bg-(--bg-column-slot) p-4 text-body text-(--text-secondary)">
+        解压后打开 Markdown 文件即可阅读。assets 文件夹保存原图和本地音视频。需要保留看板布局、连线和图片上的笔迹时，请选择高清 PNG 图片。
+      </p>
       <div className="mt-5 flex justify-end">
         <button type="button" className={primary} disabled={busy} aria-live="polite" onClick={download}>
           <Download size={15} aria-hidden="true" />
