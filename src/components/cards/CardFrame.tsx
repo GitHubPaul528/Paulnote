@@ -85,6 +85,18 @@ export function CardFrame({ card, children, actions, onDragStart, dragging = fal
     }
   };
 
+  const inDrawer = card.boardId === 'unsorted';
+  const toolbar = <div className={((selected || styleOpen) ? 'opacity-100 pointer-events-auto ' : revealTools + ' ') + 'absolute right-0 bottom-full z-10 flex items-center rounded-sm bg-[var(--bg-card)] shadow-[var(--shadow-popover)]'}>
+    {actions}
+    <CardStylePopover card={card} onOpenChange={setStyleOpen} />
+    <button type="button" className={toolButton} aria-label="复制副本" title="复制副本 (⌘D / Ctrl+D)"
+      onClick={() => useWorkspaceStore.getState().duplicateCards([card.id])}><Copy size={14} /></button>
+    <button type="button" className={toolButton} aria-label="连接箭头" title="连接箭头"
+      onClick={() => useWorkspaceStore.getState().startConnecting(card.id)}><CornerRightUp size={14} /></button>
+    <button type="button" className={toolButton} aria-label="删除" title="移入回收站"
+      onClick={() => useWorkspaceStore.getState().moveCardsToTrash([card.id])}><Trash2 size={14} /></button>
+  </div>;
+
   return <div ref={frame} data-card-id={card.id} data-card-type={card.type} data-dragging={dragging}
     data-transparent={transparent ? 'true' : undefined}
     className={'group/card box-border min-w-0 rounded-[var(--radius-card)] text-[13.5px] leading-[1.55] text-[var(--text-primary)] motion-safe:duration-150 motion-safe:ease-[cubic-bezier(0.22,1,0.36,1)] ' +
@@ -99,18 +111,11 @@ export function CardFrame({ card, children, actions, onDragStart, dragging = fal
     }}>
     {strip && <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 z-[1] h-[3px] rounded-t-[var(--radius-card)]"
       style={{ backgroundColor: strip }} />}
+    {/* Keep the floating actions within the drawer scrollport as a card passes under its header. */}
+    {inDrawer && <div className="sticky top-8 z-10 h-0 shrink-0">{toolbar}</div>}
     <CardLabelRow labels={card.labels} />
     {children}
-    <div className={((selected || styleOpen) ? 'opacity-100 pointer-events-auto ' : revealTools + ' ') + 'absolute right-0 bottom-full z-10 flex items-center rounded-sm bg-[var(--bg-card)] shadow-[var(--shadow-popover)]'}>
-      {actions}
-      <CardStylePopover card={card} onOpenChange={setStyleOpen} />
-      <button type="button" className={toolButton} aria-label="复制副本" title="复制副本 (⌘D / Ctrl+D)"
-        onClick={() => useWorkspaceStore.getState().duplicateCards([card.id])}><Copy size={14} /></button>
-      <button type="button" className={toolButton} aria-label="连接箭头" title="连接箭头"
-        onClick={() => useWorkspaceStore.getState().startConnecting(card.id)}><CornerRightUp size={14} /></button>
-      <button type="button" className={toolButton} aria-label="删除" title="移入回收站"
-        onClick={() => useWorkspaceStore.getState().moveCardsToTrash([card.id])}><Trash2 size={14} /></button>
-    </div>
+    {!inDrawer && toolbar}
     {free && <button type="button"
       data-corner="true"
       aria-label="缩放卡片尺寸"

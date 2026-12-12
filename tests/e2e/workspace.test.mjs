@@ -493,6 +493,78 @@ describe('Paulnote in Chrome', () => {
     }
   });
 
+  it('navigates the canvas context menu by row and creates at the original right-click point', async () => {
+    const menu = '[data-context-menu]';
+    const focus = () => page.evaluate(() => document.activeElement.getAttribute('aria-label'));
+    const position = await point('[data-canvas-root]', 0.92, 720);
+    for (const type of ['mousePressed', 'mouseReleased']) {
+      await page.command('Input.dispatchMouseEvent', { type, ...position, button: 'right', clickCount: 1 });
+    }
+    await expect.poll(focus).toBe('新建笔记');
+    const layout = await page.evaluate(selector => {
+      const menu = document.querySelector(selector);
+      const box = menu.getBoundingClientRect();
+      return {
+        right: box.right, bottom: box.bottom,
+        items: menu.querySelectorAll('[role=menuitem]').length,
+        outline: getComputedStyle(document.activeElement).outlineStyle,
+      };
+    }, menu);
+    expect(layout).toMatchObject({ items: 13, outline: 'none' });
+    expect(layout.right).toBeLessThan(position.x);
+    expect(layout.bottom).toBeLessThan(position.y);
+    await key('ArrowRight');
+    expect(await focus()).toBe('新建待办');
+    expect(await page.evaluate(() => getComputedStyle(document.activeElement).outlineStyle)).toBe('solid');
+    await key('ArrowDown');
+    expect(await focus()).toBe('新建文档');
+    await key('ArrowLeft');
+    await key('ArrowDown');
+    await key('ArrowDown');
+    expect(await focus()).toBe('新建分栏');
+    await key('ArrowRight');
+    expect(await focus()).toBe('新建子看板');
+    await key('ArrowDown');
+    expect(await focus()).toBe('适配画布');
+    await key('Home');
+    await key('ArrowRight');
+    await key('Enter');
+    expect(await find(menu)).toBe(false);
+    const created = await page.evaluate(() => {
+      const state = window.fixture.useWorkspaceStore.getState();
+      const root = document.querySelector('[data-canvas-root]').getBoundingClientRect();
+      const card = state.cards[state.selectedCardIds[0]];
+      return { type: card.type, x: card.x + root.left, y: card.y + root.top };
+    });
+    expect(created.type).toBe('todo');
+    expect(Math.abs(created.x - position.x)).toBeLessThanOrEqual(9);
+    expect(Math.abs(created.y - position.y)).toBeLessThanOrEqual(9);
+  });
+
+  it('keeps the card context menu accessible in a short window and shows only local shortcuts', async () => {
+    const header = await point(card(ids.left) + ' header', 0.5, 10);
+    for (const type of ['mousePressed', 'mouseReleased']) {
+      await page.command('Input.dispatchMouseEvent', { type, ...header, button: 'right', clickCount: 1 });
+    }
+    await expect.poll(() => find('[data-context-menu] kbd')).toBe(true);
+    const { keys, mac } = await page.evaluate(() => {
+      const keys = [...document.querySelectorAll('[data-context-menu] kbd')].map(el => el.textContent);
+      return { keys, mac: /Mac/.test(navigator.platform) };
+    });
+    expect(keys).toEqual(mac ? ['⌘D', '⌘C', '⌫'] : ['Ctrl+D', 'Ctrl+C', 'Del']);
+    await page.command('Emulation.setDeviceMetricsOverride', { width: 360, height: 260, deviceScaleFactor: 1, mobile: false });
+    await expect.poll(() => page.evaluate(() => document.querySelector('[data-context-menu]')?.offsetHeight)).toBe(244);
+    await key('End');
+    await expect.poll(() => page.evaluate(() => {
+      const item = document.activeElement;
+      const box = item.closest('[data-context-menu]')?.getBoundingClientRect();
+      return item.ariaLabel === '删除' && box && box.left >= 8 && box.right <= innerWidth - 8 &&
+        box.top >= 8 && box.bottom <= innerHeight - 8 && item.getBoundingClientRect().bottom <= box.bottom;
+    })).toBe(true);
+    await key('Escape');
+    expect(await find('[data-context-menu]')).toBe(false);
+  });
+
   it('reveals fully covered cards after a real drag, previews without mutation and persists a reversible raise', async () => {
     const [small, other, cover] = await page.evaluate(() => {
       const s = window.fixture.useWorkspaceStore.getState();
@@ -691,6 +763,42 @@ describe('Paulnote in Chrome', () => {
     await click('header [aria-label="搜索"]');
     await key('Escape');
     await expect.poll(() => find(dialog)).toBe(false);
+  });
+
+  it('keeps the first drawer toolbar below the header and clickable after scrolling', async () => {
+    await page.evaluate(() => {
+      const state = window.fixture.useWorkspaceStore.getState();
+      for (let i = 0; i < 15; i++) state.createCard('note', { boardId: 'unsorted', initialData: { html: '草稿 ' + i } });
+    });
+    await click('button[data-canvas-overlay]');
+    const first = unsortedPanel + ' li:first-child [data-card-type="note"]';
+    await expect.poll(() => find(first)).toBe(true);
+    const hover = async () => page.command('Input.dispatchMouseEvent', {
+      type: 'mouseMoved', ...await point(first, 0.25, 36),
+    });
+    const toolbar = () => page.evaluate(selector => {
+      const card = document.querySelector(selector);
+      const actions = card.querySelector('[aria-label="复制副本"]').parentElement;
+      const header = document.querySelector('[data-unsorted-panel] > header');
+      return {
+        visible: actions.getBoundingClientRect().top >= header.getBoundingClientRect().bottom,
+        above: actions.getBoundingClientRect().bottom <= card.getBoundingClientRect().top + 1,
+        clickable: [...actions.querySelectorAll('button')].every(button => {
+          const box = button.getBoundingClientRect();
+          return button.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+        }),
+      };
+    }, first);
+    await hover();
+    await expect.poll(toolbar).toEqual({ visible: true, above: true, clickable: true });
+    await page.evaluate(() => { document.querySelector('[data-unsorted-panel] ul').parentElement.scrollTop = 24; });
+    await hover();
+    await expect.poll(toolbar).toEqual({ visible: true, above: false, clickable: true });
+    const copy = await point(first + ' [aria-label="复制副本"]', 0.5, 12);
+    for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) {
+      await page.command('Input.dispatchMouseEvent', { type, ...copy, button: 'left', clickCount: 1 });
+    }
+    await expect.poll(unsortedPill).toBe('未整理（16 张卡片）');
   });
 
   it('adds a drawer note and link, finds an unsorted result, soft-deletes to trash and moves into the current board', async () => {

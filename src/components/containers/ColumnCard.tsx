@@ -37,28 +37,30 @@ export function ColumnCard({ column, renderChildCard, onDragStart, activeInsertI
 
   return <section data-card-id={column.id} data-card-type="column" data-column-id={column.id}
     data-collapsed={column.collapsed} aria-label={column.title}
-    className={'group/column rounded-[var(--radius-column)] border border-[var(--border-card)] bg-[var(--bg-column)] px-3 pt-[14px] pb-3 shadow-[var(--shadow-card)] ' +
-      (inUnsorted ? 'relative w-full' : 'absolute')}
+    className={'group/column rounded-[var(--radius-column)] border border-[var(--border-card)] bg-[var(--bg-column)] px-3 pb-3 shadow-[var(--shadow-card)] ' +
+      (inUnsorted ? 'relative w-full' : 'absolute pt-[14px]')}
     style={{ ...(inUnsorted ? {} : { left: column.x, top: column.y, width: width ?? column.width, zIndex: column.zIndex }),
       outline: selected ? '2px solid var(--accent-primary)' : undefined,
       backgroundColor: tintFill(column.tint) }}>
     {strip && <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 z-[1] h-[3px] rounded-t-[var(--radius-column)]"
       style={{ backgroundColor: strip }} />}
-    <div className={'absolute right-0 bottom-full z-20 flex items-center gap-0.5 rounded-[var(--radius-control)] bg-[var(--bg-card)] p-0.5 shadow-[var(--shadow-popover)] ' +
-      (selected || styleOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none group-hover/column:opacity-100 group-hover/column:pointer-events-auto focus-within:opacity-100 focus-within:pointer-events-auto')}>
-      <CardStylePopover card={column} variant="icon" onOpenChange={setStyleOpen} />
-      <button type="button" aria-label="连接箭头" title="连接箭头"
-        onClick={e => { e.stopPropagation(); useWorkspaceStore.getState().startConnecting(column.id); }}
-        className="grid size-6 cursor-pointer place-items-center rounded-[var(--radius-control)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)]">
-        <CornerRightUp size={13} aria-hidden="true" />
-      </button>
-      <button type="button" aria-expanded={!column.collapsed} aria-label={column.collapsed ? '展开分栏' : '折叠分栏'}
-        onClick={() => toggleColumnCollapse(column.id)}
-        className="grid size-6 cursor-pointer place-items-center rounded-[var(--radius-control)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)]">
-        {column.collapsed ? <ChevronRight size={15} /> : <ChevronDown size={15} />}
-      </button>
+    <div className={inUnsorted ? 'sticky top-8 z-20 h-0 group-has-[[data-column-child]:hover]/column:contents group-has-[[data-column-child]:focus-within]/column:contents' : 'contents'}>
+      <div className={'absolute right-0 bottom-full z-20 flex items-center gap-0.5 rounded-[var(--radius-control)] bg-[var(--bg-card)] p-0.5 shadow-[var(--shadow-popover)] ' +
+        (selected || styleOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none group-hover/column:opacity-100 group-hover/column:pointer-events-auto focus-within:opacity-100 focus-within:pointer-events-auto')}>
+        <CardStylePopover card={column} variant="icon" onOpenChange={setStyleOpen} />
+        <button type="button" aria-label="连接箭头" title="连接箭头"
+          onClick={e => { e.stopPropagation(); useWorkspaceStore.getState().startConnecting(column.id); }}
+          className="grid size-6 cursor-pointer place-items-center rounded-[var(--radius-control)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)]">
+          <CornerRightUp size={13} aria-hidden="true" />
+        </button>
+        <button type="button" aria-expanded={!column.collapsed} aria-label={column.collapsed ? '展开分栏' : '折叠分栏'}
+          onClick={() => toggleColumnCollapse(column.id)}
+          className="grid size-6 cursor-pointer place-items-center rounded-[var(--radius-control)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)]">
+          {column.collapsed ? <ChevronRight size={15} /> : <ChevronDown size={15} />}
+        </button>
+      </div>
     </div>
-    <header className="relative cursor-grab touch-none select-none text-center" onPointerDown={onDragStart}
+    <header className={'relative cursor-grab touch-none select-none text-center' + (inUnsorted ? ' mt-[14px]' : '')} onPointerDown={onDragStart}
       onDoubleClick={e => {
         if ((e.target as Element).closest('button, input')) return;
         e.stopPropagation();

@@ -100,15 +100,15 @@ export function UnsortedDrawer({ canvasRef, selectedId, renderCard, dropHighligh
         关闭
       </button>
     </header>
-    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-3.5" onDoubleClick={handleDoubleClick}>
-      {message && <p role="status" className="mb-2.5 text-center text-xs text-(--accent-danger)">{message}</p>}
+    <div className="flex min-h-0 flex-1 scroll-pt-9 flex-col overflow-y-auto px-3.5 pb-3.5" onDoubleClick={handleDoubleClick}>
+      {message && <p role="status" className="mt-3.5 text-center text-xs text-(--accent-danger)">{message}</p>}
       {items.length === 0 ? (
         <div className="flex flex-1 flex-col items-center justify-center px-6 text-center select-none">
           <p className="text-[13.5px] leading-[1.6] text-(--text-muted)">先把想法暂存在这里，决定好去处再放到画布</p>
           <p className="mt-2 text-xs leading-[1.6] text-(--text-muted)/80">支持从左侧拖入任意元素、拖入画布卡片，或双击空白新建笔记</p>
         </div>
       ) : (
-        <ul ref={list} className="flex flex-col gap-3">
+        <ul ref={list} className="flex flex-col gap-9 pt-9">
           {items.map(card => (
             <li key={card.id} className="flex items-start gap-1">
               <div className="flex shrink-0 flex-col">
