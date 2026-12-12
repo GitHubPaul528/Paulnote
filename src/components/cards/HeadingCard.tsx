@@ -77,8 +77,10 @@ export const headingAlignActions = [
 // CardFrame only clears its filled surface for transparent notes. Headings stay
 // borderless on the dot grid and pick up an outline while hovered or selected.
 export const headingChromeCss = `
-[data-card-type="heading"] {
+[data-card-type="heading"]:not([data-tinted]) {
   background-color: transparent !important;
+}
+[data-card-type="heading"] {
   border-color: transparent !important;
   box-shadow: none !important;
 }

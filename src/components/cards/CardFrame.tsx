@@ -99,6 +99,7 @@ export function CardFrame({ card, children, actions, onDragStart, dragging = fal
   </div>;
 
   return <div ref={frame} data-card-id={card.id} data-card-type={card.type} data-dragging={dragging}
+    data-tinted={card.tint && card.tint !== 'default' ? 'true' : undefined}
     data-transparent={transparent ? 'true' : undefined}
     className={'group/card box-border min-w-0 rounded-[var(--radius-card)] text-body text-[var(--text-primary)] motion-safe:duration-150 motion-safe:ease-[cubic-bezier(0.22,1,0.36,1)] ' +
       (card.type === 'table' ? 'flex flex-col ' : '') + chrome}

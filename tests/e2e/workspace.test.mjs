@@ -696,14 +696,61 @@ describe('Paulnote in Chrome', () => {
     await click(card(ids.note) + ' button[aria-label="卡片样式"]');
     await click('[aria-label="背景底色：薄荷青"]');
     await click('[aria-label="顶部色条：鸢尾紫"]');
-    await click('[aria-label="标签颜色：松石青"]');
-    await click('[aria-label="标签文字"]');
-    await page.evaluate(() => document.querySelector('[aria-label="标签文字"]').focus());
+    expect(await find('[aria-label="标签文字"]')).toBe(false);
+    await click(card(ids.note) + ' button[aria-label="卡片标签"]');
     await page.command('Input.insertText', { text: '调色' });
-    await click('[role="dialog"] button[type="submit"]');
+    await click('[aria-label="标签颜色：松石青"]');
+    expect(await find('[aria-label="标签文字"]:focus')).toBe(true);
+    await key('Enter');
     expect((await persisted()).cards[ids.note]).toMatchObject({
       tint: 'teal', topStripColor: 'plum', labels: [{ text: '调色', color: 'teal' }],
     });
+  });
+
+  it('reuses workspace labels across boards and removes only the current assignment', async () => {
+    await page.evaluate(id => {
+      window.fixture.useWorkspaceStore.getState().updateCard(id, { labels: [{ id: 'source', text: 'Design', color: '#127A84' }] });
+    }, ids.hidden);
+    for (const id of [ids.board, ids.left, ids.todo]) {
+      await click(card(id) + ' button[aria-label="卡片标签"]');
+      expect(await find('[aria-label="添加标签：重要"]')).toBe(false);
+      await page.command('Input.insertText', { text: 'design' });
+      await key('Enter');
+      const labels = (await persisted()).cards[id].labels;
+      expect(labels).toMatchObject([{ text: 'Design', color: '#127A84' }]);
+      expect(labels[0].id).not.toBe('source');
+      await page.command('Input.insertText', { text: 'Design' });
+      await key('Enter');
+      expect((await persisted()).cards[id].labels).toHaveLength(1);
+      await click('button[aria-label="移除标签：Design"]');
+      expect((await persisted()).cards[id].labels).toEqual([]);
+      await key('Escape');
+    }
+    expect((await persisted()).cards[ids.hidden].labels[0].id).toBe('source');
+  });
+
+  it('applies a matching paper and strip as one undoable change', async () => {
+    await click(card(ids.note) + ' button[aria-label="卡片样式"]');
+    await click('[aria-label="配套颜色：海湾蓝"]');
+    expect((await persisted()).cards[ids.note]).toMatchObject({ tint: 'sky', topStripColor: 'blue' });
+    await key('Escape');
+    await key('z', 2);
+    const restored = (await persisted()).cards[ids.note];
+    expect(restored.tint).toBeUndefined();
+    expect(restored.topStripColor).toBeUndefined();
+  });
+
+  it('keeps the styled card visible and fits the color panel on narrow screens', async () => {
+    await click(card(ids.left) + ' button[aria-label="分栏样式"]');
+    const fits = () => page.evaluate(id => {
+      const panel = document.querySelector('[role=dialog]');
+      const box = panel.getBoundingClientRect();
+      const card = document.querySelector('[data-card-id="' + id + '"]').getBoundingClientRect();
+      return { beside: box.left >= card.right, fits: box.left >= 0 && box.right <= innerWidth && panel.scrollWidth === panel.clientWidth };
+    }, ids.left);
+    expect(await fits()).toEqual({ beside: true, fits: true });
+    await page.command('Emulation.setDeviceMetricsOverride', { width: 320, height: 460, deviceScaleFactor: 1, mobile: false });
+    await expect.poll(fits).toMatchObject({ fits: true });
   });
 
   it('keeps workspace dialogs and their close controls usable on a narrow screen', async () => {

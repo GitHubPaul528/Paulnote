@@ -3,12 +3,14 @@ import { CornerRightUp, Pencil } from 'lucide-react';
 import { getBoardCounts, useWorkspaceStore } from '../../store/useWorkspaceStore';
 import { boardDisplayTitle, formatCountLabel } from '../chrome/uiCopy';
 import type { BoardCard as BoardCardEntity } from '../../types/workspace';
+import { CardLabelRow, CardStylePopover } from '../cards/CardStylePopover';
 import { BoardIconPicker } from './BoardIconPicker';
 
 export function BoardCard({ card, onDragStart }: { card: BoardCardEntity; onDragStart?: PointerEventHandler<HTMLElement> }) {
   const board = useWorkspaceStore(s => s.boards[card.targetBoardId]);
   const counts = useWorkspaceStore(s => formatCountLabel(getBoardCounts(card.targetBoardId, s.cards)));
   const selected = useWorkspaceStore(s => s.selectedCardIds.includes(card.id));
+  const [labelsOpen, setLabelsOpen] = useState(false);
   const [editing, setEditing] = useState(false);
   const nested = card.columnId !== null;
   const inUnsorted = card.boardId === 'unsorted' && !nested;
@@ -55,13 +57,15 @@ export function BoardCard({ card, onDragStart }: { card: BoardCardEntity; onDrag
           ? 'truncate text-heading font-semibold text-[var(--text-primary)]'
           : 'break-words text-heading font-semibold text-[var(--text-primary)]'}>{boardDisplayTitle(board)}</div>}
       <div className="mt-0.5 tabular-nums text-meta text-[var(--text-muted)]">{counts}</div>
+      <CardLabelRow labels={card.labels} className={inFlow ? 'px-0' : 'justify-center px-0'} />
     </div>
     {!editing && <div data-board-action="true"
       className={'flex shrink-0 items-center gap-0.5 rounded-[var(--radius-control)] ' +
         (inFlow
-          ? (selected ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none group-hover/board:opacity-100 group-hover/board:pointer-events-auto focus-within:opacity-100 focus-within:pointer-events-auto')
+          ? (selected || labelsOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none group-hover/board:opacity-100 group-hover/board:pointer-events-auto focus-within:opacity-100 focus-within:pointer-events-auto')
           : 'absolute right-0 bottom-full z-20 bg-[var(--bg-card)] p-0.5 shadow-[var(--shadow-popover)] ' +
-            (selected ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none group-hover/board:opacity-100 group-hover/board:pointer-events-auto focus-within:opacity-100 focus-within:pointer-events-auto'))}>
+            (selected || labelsOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none group-hover/board:opacity-100 group-hover/board:pointer-events-auto focus-within:opacity-100 focus-within:pointer-events-auto'))}>
+      <CardStylePopover card={card} variant="icon" onOpenChange={setLabelsOpen} />
       <button type="button" aria-label="连接箭头" title="连接箭头"
         onClick={e => { e.stopPropagation(); useWorkspaceStore.getState().startConnecting(card.id); }}
         className="grid size-6 cursor-pointer place-items-center rounded-[var(--radius-control)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)]">
