@@ -190,10 +190,7 @@ function PillButton({ label, onClick, disabled, pressed, primary }: {
   label: string; onClick: () => void; disabled?: boolean; pressed?: boolean; primary?: boolean;
 }) {
   return <button type="button" aria-label={label} title={label} aria-pressed={pressed} disabled={disabled} onClick={onClick}
-    className={'shrink-0 cursor-pointer rounded-full px-2.5 py-1 text-ui whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-(--accent-primary) disabled:cursor-default disabled:opacity-40 motion-safe:transition-[background-color,color] motion-safe:duration-150 ' +
-      (primary
-        ? 'bg-(--accent-primary) font-medium text-(--bg-card) hover:opacity-90'
-        : 'text-(--text-secondary) hover:bg-(--bg-hover) aria-pressed:bg-(--accent-primary-soft) aria-pressed:text-(--accent-primary)')}>
+    className={'editor-tool' + (primary ? ' editor-save' : '')}>
     {label}
   </button>;
 }
@@ -372,7 +369,7 @@ export function SketchModal({ card, aspect, onClose }: SketchModalProps) {
   const shown = live ? [...session.present, live] : session.present;
 
   return createPortal(<dialog ref={ref} aria-label="绘制草图" data-canvas-overlay
-    className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none flex-col items-center justify-center gap-4 overflow-hidden bg-transparent p-4 text-(--text-primary) open:flex backdrop:bg-[var(--text-primary)]/45"
+    className="sketch-overlay fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none flex-col items-center justify-center gap-4 overflow-auto bg-transparent p-4 text-(--text-primary) open:flex"
     onCancel={event => { event.preventDefault(); onClose(); }}
     onClick={event => { event.stopPropagation(); }}
     onDoubleClick={event => event.stopPropagation()}
@@ -388,7 +385,7 @@ export function SketchModal({ card, aspect, onClose }: SketchModalProps) {
     onKeyUp={event => event.stopPropagation()}
     onPaste={event => { event.stopPropagation(); event.preventDefault(); }}>
     <div className="grid w-[min(88vw,960px)] h-[min(74dvh,640px)] place-items-center">
-      <div className="relative overflow-hidden rounded-[var(--radius-control)] bg-[var(--bg-card)] shadow-[var(--shadow-popover)]"
+      <div className="relative overflow-hidden rounded-(--radius-popover) bg-(--bg-card) shadow-(--shadow-dialog)"
         style={{ width: sheet.width, height: sheet.height }}>
         <div aria-label="绘制区域" data-sketch-mode="draw"
           className={'absolute inset-0 touch-none select-none ' + (tool === 'pen' ? 'cursor-crosshair' : tool === 'select' ? 'cursor-default' : 'cursor-pointer')}
@@ -399,14 +396,14 @@ export function SketchModal({ card, aspect, onClose }: SketchModalProps) {
           </svg>
         </div>
         <button type="button" aria-label="关闭" title="关闭（不保存）" onClick={onClose}
-          className="absolute top-2 right-2 grid size-7 cursor-pointer place-items-center rounded-full text-(--text-muted) hover:bg-(--bg-hover) hover:text-(--text-primary) focus-visible:outline-2 focus-visible:outline-(--accent-primary)">
+          className="dialog-close absolute top-2 right-2 bg-(--bg-chrome)">
           <X size={16} aria-hidden="true" />
         </button>
       </div>
     </div>
     {error && <p role="alert" className="rounded-full bg-(--bg-chrome) px-3 py-1 text-meta text-(--accent-danger)">{error}</p>}
     <div role="toolbar" aria-label="绘制工具"
-      className="flex max-w-[calc(100vw-1.5rem)] items-center gap-1 overflow-x-auto rounded-full border border-(--border-chrome) bg-(--bg-chrome) px-2 py-1 shadow-(--shadow-popover) [scrollbar-width:none]">
+      className="editor-tools shrink-0">
       <PillButton label="画笔" pressed={tool === 'pen'} onClick={() => { setTool('pen'); setSelectedId(null); }} />
       <PillButton label="选择" pressed={tool === 'select'} onClick={() => setTool('select')} />
       <PillButton label="橡皮" pressed={tool === 'eraser'} onClick={() => { setTool('eraser'); setSelectedId(null); }} />

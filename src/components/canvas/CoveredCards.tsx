@@ -109,7 +109,7 @@ export function CoveredCards({ canvasRef, groups, openId, setOpenId }: Props) {
         onClick={() => setOpenId(open ? null : id)}>
         <Layers size={14} aria-hidden="true" />下方 {ids.length} 张
       </button>
-      {open && <div className="absolute overflow-y-auto rounded-(--radius-control) border border-(--border-chrome) bg-(--bg-chrome) p-1 shadow-(--shadow-popover)"
+      {open && <div className="tool-popover absolute overflow-y-auto p-1.5"
         style={{ left: menuLeft - left, width: menuWidth, ...(above ? { bottom: 32 } : { top: 32 }),
           maxHeight: Math.min(300, above ? top - 10 : size.height - top - 40) }}>
         <LayerList canvasRef={canvasRef} ids={ids} close={() => setOpenId(null)} />

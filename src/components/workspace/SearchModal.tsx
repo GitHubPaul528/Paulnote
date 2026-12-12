@@ -90,8 +90,8 @@ export function SearchModal({ canvasRef, onClose, onUnsorted }: {
     }
   }
 
-  return <WorkspaceDialog title="搜索" onClose={onClose}>
-    <div className="flex items-center gap-2 border-b border-(--border-chrome) pb-3 focus-within:border-(--accent-primary)">
+  return <WorkspaceDialog title="搜索" anchored onClose={onClose}>
+    <div className="dialog-input flex min-h-11 items-center gap-2.5 bg-(--bg-chrome)">
       <Search size={16} aria-hidden="true" className="text-(--text-secondary)" />
       <input ref={inputRef} data-dialog-focus type="search" role="combobox" aria-label="搜索看板与卡片"
         aria-autocomplete="list" aria-controls={listId} aria-expanded={results.length > 0}
@@ -101,31 +101,31 @@ export function SearchModal({ canvasRef, onClose, onUnsorted }: {
           setActiveIndex(0);
         }} onKeyDown={navigate} onCompositionStart={() => { composing.current = true; }}
         onCompositionEnd={() => { composing.current = false; }}
-        className="w-full bg-transparent text-ui outline-none" />
+        className="min-w-0 flex-1 bg-transparent text-ui outline-none" />
     </div>
-    <div role="group" aria-label="搜索范围" className="my-2 flex gap-1">
+    <div role="group" aria-label="搜索范围" className="option-strip mt-4 mb-1 w-fit">
       {[false, true].map(local => {
         const label = local ? '当前看板' : '整个工作区';
         return <button key={label} type="button" aria-pressed={currentBoardOnly === local} onClick={() => {
           setCurrentBoardOnly(local);
           setActiveIndex(0);
           inputRef.current?.focus();
-        }} className="cursor-pointer rounded-(--radius-control) px-2 py-1 text-meta text-(--text-secondary) hover:bg-(--bg-hover) focus-visible:outline-(--accent-primary) aria-pressed:bg-(--accent-primary-soft) aria-pressed:text-(--accent-primary)">
+        }} className="option-tab">
           {label}
         </button>;
       })}
     </div>
-    {query.trim() && !results.length && <p role="status" className="mt-4 text-ui text-(--text-secondary)">未找到匹配内容</p>}
+    {query.trim() && !results.length && <p role="status" className="py-8 text-center text-ui text-(--text-secondary)">未找到匹配内容</p>}
     <ul id={listId} role="listbox" aria-label="搜索结果" hidden={!results.length}
-      className="max-h-[48dvh] overflow-y-auto overscroll-contain">
+      className="mt-3 max-h-[48dvh] space-y-0.5 overflow-y-auto overscroll-contain">
       {results.map((result, i) => <li key={result.cardId ? 'card-' + result.cardId : 'board-' + result.boardId}
         id={listId + '-' + i} role="option" aria-selected={selectedIndex === i}
         ref={selectedIndex === i ? activeOption : undefined}
         onPointerMove={e => { if (e.pointerType === 'mouse') setActiveIndex(i); }}
         onMouseDown={e => e.preventDefault()} onClick={() => open(result)}
-        className="cursor-pointer rounded-(--radius-control) px-2 py-2 aria-selected:bg-(--accent-primary-soft)">
+        className="cursor-pointer space-y-1 rounded-lg px-3 py-2.5 aria-selected:bg-(--accent-primary-soft)">
         <span className="block truncate text-ui font-medium">{result.title}</span>
-        {result.snippet && <span className="block wrap-anywhere text-ui">{result.snippet}</span>}
+        {result.snippet && <span className="block wrap-anywhere text-body text-(--text-secondary)">{result.snippet}</span>}
         <span className="block wrap-anywhere text-meta text-(--text-secondary)">{result.context}</span>
       </li>)}
     </ul>

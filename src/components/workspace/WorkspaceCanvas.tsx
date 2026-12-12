@@ -1,5 +1,5 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
-import { X } from 'lucide-react';
+import { X, type LucideIcon } from 'lucide-react';
 import { DotGridCanvas } from '../canvas';
 import { AlignmentBar } from '../canvas/AlignmentBar';
 import { CanvasDrawOverlay } from '../canvas/CanvasDrawOverlay';
@@ -19,23 +19,26 @@ import { computeContentBounds, coveredCards, type CardLayer, type CardRect } fro
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
 import type { Card } from '../../types/workspace';
 
-export const control = 'inline-flex items-center justify-center gap-2 rounded-(--radius-control) border border-(--border-chrome) px-3 py-1.5 text-ui hover:bg-(--bg-hover) focus-visible:outline-(--accent-primary) disabled:opacity-50';
+export const control = 'dialog-action';
+export const primary = 'dialog-action dialog-primary';
 
-export function WorkspaceDialog({ title, drawer, busy, children, onClose }: {
-  title: string; drawer?: boolean; busy?: boolean; children: ReactNode; onClose: () => void;
+export function WorkspaceDialog({ title, icon: Icon, anchored, drawer, busy, children, onClose }: {
+  title: string; icon?: LucideIcon; anchored?: boolean; drawer?: boolean; busy?: boolean; children: ReactNode; onClose: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => {
     const dialog = ref.current!;
     dialog.showModal();
-    dialog.querySelector<HTMLElement>('[data-dialog-focus]')?.focus();
+    (dialog.querySelector<HTMLElement>('[data-dialog-focus]') ?? dialog.querySelector('h2'))?.focus({ preventScroll: true });
     return () => dialog.close();
   }, []);
   const placement = drawer
-    ? 'inset-y-0 right-0 left-auto m-0 h-dvh max-h-dvh w-96 motion-safe:transition-transform motion-safe:duration-150 starting:translate-x-full'
-    : 'inset-0 m-auto max-h-[80dvh] w-[30rem] rounded-(--radius-control)';
+    ? 'inset-y-0 right-0 left-auto m-0 h-dvh max-h-dvh w-[26rem] max-w-full rounded-none'
+    : 'w-[35rem] max-w-[calc(100vw-2rem)] ' + (anchored
+      ? 'inset-x-0 top-[12dvh] mx-auto mt-0 max-h-[82dvh]'
+      : 'inset-0 m-auto max-h-[86dvh]');
   return <dialog ref={ref} aria-label={title}
-    className={placement + ' fixed max-w-[96vw] flex-col overflow-hidden border border-(--border-chrome) bg-(--bg-card) text-ui text-(--text-primary) shadow-(--shadow-popover) open:flex backdrop:bg-(--text-primary)/20'}
+    className={'dialog-surface fixed ' + placement}
     onCancel={e => { e.preventDefault(); if (!busy) onClose(); }}
     onClick={e => {
       if (busy || e.target !== e.currentTarget) return;
@@ -43,12 +46,12 @@ export function WorkspaceDialog({ title, drawer, busy, children, onClose }: {
       if (e.clientX < box.left || e.clientX >= box.right || e.clientY < box.top || e.clientY >= box.bottom) onClose();
     }}
     onKeyDown={e => e.stopPropagation()} onPaste={e => e.stopPropagation()}>
-    <header className="flex shrink-0 items-center justify-between border-b border-(--border-chrome) px-5 py-3">
-      <h2 className="text-panel font-semibold">{title}</h2>
-      <button type="button" aria-label="关闭" disabled={busy} onClick={onClose}
-        className="grid size-8 place-items-center rounded-(--radius-control) text-(--text-secondary) hover:bg-(--bg-hover)"><X size={16} /></button>
+    <header className="flex shrink-0 items-center gap-3 px-4 pt-4 pb-3 sm:px-6 sm:pt-5 sm:pb-4">
+      {Icon && <Icon size={20} strokeWidth={1.75} aria-hidden="true" className="text-(--text-secondary)" />}
+      <h2 tabIndex={-1} className="min-w-0 flex-1 text-panel font-semibold outline-none">{title}</h2>
+      <button type="button" aria-label="关闭" disabled={busy} onClick={onClose} className="dialog-close"><X size={18} /></button>
     </header>
-    <div className="min-h-0 overflow-y-auto p-5">{children}</div>
+    <div className="min-h-0 overflow-y-auto overscroll-contain px-4 pt-1 pb-5 sm:px-6 sm:pb-6">{children}</div>
   </dialog>;
 }
 

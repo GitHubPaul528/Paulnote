@@ -205,7 +205,7 @@ export function ContextMenu({ request, onClose, onFitToContent, coveredCount, on
   </>;
 
   return createPortal(<div ref={ref} role="menu" aria-label={card ? '卡片菜单' : '画布菜单'} data-context-menu
-    className={'group/menu fixed z-50 transition-none max-h-[calc(100dvh-1rem)] max-w-[calc(100vw-1rem)] overflow-y-auto overscroll-contain rounded-[calc(var(--radius-control)+6px)] border border-(--border-chrome) bg-(--bg-chrome) p-1.5 shadow-(--shadow-popover) select-none ' +
+    className={'tool-popover group/menu fixed z-50 transition-none max-h-[calc(100dvh-1rem)] max-w-[calc(100vw-1rem)] overflow-y-auto overscroll-contain p-1.5 select-none ' +
       (card ? 'w-55' : 'w-62')}
     style={{ left: request.x, top: request.y }}
     onContextMenu={event => event.preventDefault()}

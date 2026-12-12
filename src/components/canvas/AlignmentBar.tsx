@@ -38,7 +38,7 @@ export function AlignmentBar({ freeCards, measure }: {
   }
 
   return <div role="group" aria-label="对齐与分布"
-    className="absolute bottom-12 left-1/2 z-10 flex max-w-full -translate-x-1/2 items-center overflow-x-auto rounded-full border border-(--border-chrome) bg-(--bg-chrome) p-1 shadow-(--shadow-card)">
+    className="editor-tools absolute bottom-12 left-1/2 z-10 max-w-full -translate-x-1/2">
     {tools.map(([mode, label, Icon]) => <button key={mode} type="button" title={label} aria-label={label}
       disabled={(mode === 'horizontal' || mode === 'vertical') && selected.length < 3}
       className="grid size-7 shrink-0 place-items-center rounded-full text-(--text-secondary) enabled:hover:bg-(--bg-hover) focus-visible:outline-(--accent-primary) disabled:opacity-40"

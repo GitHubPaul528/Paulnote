@@ -1,3 +1,4 @@
+import { positionCardPopover } from './positionCardPopover';
 import { Bold, Calendar, Plus } from 'lucide-react';
 import { memo, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { classifyDueDate, formatDueDateLabel, todayDateString, type DueDateStatus } from '../../lib/dueDate';
@@ -28,7 +29,7 @@ const dueTone: Record<DueDateStatus, string> = {
   upcoming: 'text-[var(--text-muted)]',
   done: 'text-[var(--text-muted)] line-through',
 };
-const quickAction = toolButton + ' h-6 px-1.5 text-ui';
+const quickAction = toolButton + ' h-8 flex-1 px-2 text-ui';
 
 function tomorrowDateString() {
   const now = new Date();
@@ -44,11 +45,25 @@ function DueDateControl({ item, index, open, setEditingId, onCommit }: {
 }) {
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
   const dateInput = useRef<HTMLInputElement>(null);
   const panelId = useId();
   const today = todayDateString();
   const label = item.dueDate ? formatDueDateLabel(item.dueDate, today) : '';
   const tone = item.dueDate ? dueTone[classifyDueDate(item.dueDate, item.done, today)] : '';
+
+  useLayoutEffect(() => {
+    const node = panel.current;
+    const button = trigger.current;
+    if (!open || !node || !button || !node.showPopover) return;
+    // The top layer escapes the drawer's clipping without moving the date input out of its card.
+    node.showPopover();
+    const stop = positionCardPopover(button, node);
+    return () => {
+      stop();
+      if (node.matches(':popover-open')) node.hidePopover();
+    };
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -81,11 +96,11 @@ function DueDateControl({ item, index, open, setEditingId, onCommit }: {
       onClick={() => setEditingId(open ? null : item.id)}>
       {item.dueDate ? label : <Calendar size={12} aria-hidden="true" />}
     </button>
-    {open && <div id={panelId} role="dialog" aria-label="设置截止日期"
-      className="absolute top-full right-0 z-30 mt-1 flex w-max flex-col gap-1.5 rounded-[var(--radius-control)] border border-[var(--border-card)] bg-[var(--bg-card)] p-2 shadow-[var(--shadow-popover)]"
+    {open && <div ref={panel} popover="manual" id={panelId} role="dialog" aria-label="设置截止日期" data-canvas-overlay
+      className="tool-popover absolute top-full right-0 z-30 mt-1 grid max-h-[calc(100dvh-1rem)] w-max max-w-[calc(100vw-1rem)] gap-2 overflow-auto p-3 [&:popover-open]:fixed [&:popover-open]:inset-auto [&:popover-open]:m-0"
       onPointerDown={event => event.stopPropagation()}>
       <input ref={dateInput} type="date" aria-label="截止日期" value={item.dueDate ?? ''}
-        className="h-7 rounded-[var(--radius-control)] border border-[var(--border-card)] bg-[var(--bg-card)] px-1.5 text-ui text-[var(--text-primary)] tabular-nums outline-none focus-visible:border-[var(--accent-primary)]"
+        className="dialog-input w-full tabular-nums"
         onChange={event => commit(event.target.value)} />
       <div className="flex gap-1">
         <button type="button" className={quickAction} onClick={() => commit(today)}>今天</button>

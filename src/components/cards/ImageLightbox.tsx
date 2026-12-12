@@ -17,7 +17,6 @@ import {
 import { deleteAsset, getAsset, putAsset } from '../../lib/idb';
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
 import type { ImageCard as ImageData, ImageStroke } from '../../types/workspace';
-import { toolButton } from './CardFrame';
 
 const COLORS = [
   ['红', 'red'],
@@ -66,9 +65,9 @@ function AnnotationShape({ stroke }: { stroke: ImageStroke }) {
   return <path d={d} fill="none" stroke={stroke.color} strokeWidth={stroke.width} strokeLinecap="round" strokeLinejoin="round" />;
 }
 
-function PillButton({ label, onClick, disabled, pressed }: { label: string; onClick: () => void; disabled?: boolean; pressed?: boolean }) {
+function PillButton({ label, onClick, disabled, pressed, primary }: { primary?: boolean; label: string; onClick: () => void; disabled?: boolean; pressed?: boolean }) {
   return <button type="button" aria-label={label} aria-pressed={pressed} disabled={disabled} onClick={onClick}
-    className="shrink-0 cursor-pointer rounded-full px-2.5 py-1 text-ui whitespace-nowrap text-(--text-secondary) hover:bg-(--bg-hover) focus-visible:outline-2 focus-visible:outline-(--accent-primary) aria-pressed:bg-(--accent-primary-soft) aria-pressed:text-(--accent-primary) disabled:cursor-default disabled:opacity-40">
+    className={'editor-tool' + (primary ? ' editor-save' : '')}>
     {label}
   </button>;
 }
@@ -303,11 +302,11 @@ export function ImageLightbox({ card, src, onClose }: { card: ImageData; src: st
     onDoubleClick={event => event.stopPropagation()} onPointerDown={event => event.stopPropagation()}
     onKeyDown={event => event.stopPropagation()} onKeyUp={event => event.stopPropagation()} onPaste={event => event.stopPropagation()}>
     <button type="button" aria-label="关闭" autoFocus onClick={dismiss}
-      className={toolButton + ' fixed top-3 right-3 z-20 size-9 bg-(--bg-chrome) shadow-(--shadow-card)'}>
+      className="dialog-close tool-popover fixed top-4 right-4 z-20 size-10">
       <X size={18} />
     </button>
     <figure className="grid max-w-[92vw] justify-items-center gap-2">
-      <div ref={frameRef} data-crop-frame className={'relative max-w-[92vw] ' + (mode === 'view' ? '' : 'touch-none select-none')}
+      <div ref={frameRef} data-crop-frame className={'relative max-w-[92vw] ' + (mode === 'view' ? 'dot-grid shadow-(--shadow-dialog)' : 'touch-none select-none')}
         style={{
           aspectRatio: `${shown.width} / ${shown.height}`,
           height: `min(64dvh, calc(92vw * ${shown.height} / ${shown.width}))`,
@@ -338,7 +337,7 @@ export function ImageLightbox({ card, src, onClose }: { card: ImageData; src: st
       {status === 'error' && <p role="alert" className="text-center text-meta text-(--accent-danger)">{errorText}</p>}
     </figure>
     <div role="toolbar" aria-label={mode === 'edit' ? '编辑图片' : mode === 'draw' ? '图上标注' : '图片'}
-      className="fixed bottom-4 left-1/2 z-20 flex max-w-[calc(100vw-1.5rem)] -translate-x-1/2 items-center gap-1 overflow-x-auto rounded-full border border-(--border-chrome) bg-(--bg-chrome) px-2 py-1 text-(--text-primary) shadow-(--shadow-popover) [scrollbar-width:none]">
+      className="editor-tools fixed bottom-5 left-1/2 z-20 -translate-x-1/2">
       {mode === 'view' && <>
         <PillButton label="编辑图片" onClick={enterEdit} />
         <PillButton label="图上标注" onClick={enterDraw} />
@@ -351,7 +350,7 @@ export function ImageLightbox({ card, src, onClose }: { card: ImageData; src: st
         <PillButton label="垂直翻转" pressed={edit.flipV} disabled={status === 'saving'} onClick={() => setEdit(current => ({ ...current, flipV: !current.flipV }))} />
         <Divider />
         <PillButton label="取消" disabled={status === 'saving'} onClick={dismiss} />
-        <PillButton label={status === 'saving' ? '保存中' : '保存'} disabled={status === 'saving' || natural.w <= 0 || natural.h <= 0} onClick={() => { void saveEdit(); }} />
+        <PillButton primary label={status === 'saving' ? '保存中' : '保存'} disabled={status === 'saving' || natural.w <= 0 || natural.h <= 0} onClick={() => { void saveEdit(); }} />
       </>}
       {mode === 'draw' && <>
         <PillButton label="画笔" pressed={tool === 'pen'} onClick={() => setTool('pen')} />
@@ -366,7 +365,7 @@ export function ImageLightbox({ card, src, onClose }: { card: ImageData; src: st
         <Divider />
         <PillButton label="撤销" disabled={!canUndo} onClick={undoStroke} />
         <PillButton label="放弃" onClick={dismiss} />
-        <PillButton label="保存" onClick={saveDraw} />
+        <PillButton primary label="保存" onClick={saveDraw} />
       </>}
     </div>
   </dialog>, document.body);

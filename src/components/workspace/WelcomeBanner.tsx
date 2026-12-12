@@ -45,8 +45,8 @@ export async function dismissWelcome(): Promise<void> {
   sessionDismissed = true;
 }
 
-const primaryButton = 'inline-flex h-8 items-center rounded-(--radius-control) bg-(--accent-primary) px-3 text-ui font-medium text-(--bg-card) hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--accent-primary) motion-safe:transition-opacity motion-safe:duration-150 motion-safe:ease-[cubic-bezier(0.22,1,0.36,1)]';
-const quietButton = 'inline-flex h-8 items-center rounded-(--radius-control) border border-(--border-chrome) bg-(--bg-card) px-3 text-ui text-(--text-primary) hover:bg-(--bg-hover) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--accent-primary) motion-safe:transition-[background-color] motion-safe:duration-150 motion-safe:ease-[cubic-bezier(0.22,1,0.36,1)]';
+const primaryButton = 'dialog-action dialog-primary';
+const quietButton = 'dialog-action';
 
 export function WelcomeBanner({ onOpenBackup }: { onOpenBackup?: () => void }) {
   const [dismissed, setDismissed] = useState(welcomeDismissedInSession);
@@ -67,7 +67,7 @@ export function WelcomeBanner({ onOpenBackup }: { onOpenBackup?: () => void }) {
   }
 
   return <section role="region" aria-label={WELCOME_TITLE} data-canvas-overlay data-welcome-banner
-    className="absolute top-1/2 left-1/2 z-10 max-h-[calc(100%-5rem)] w-[min(26rem,calc(100%-2rem))] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-(--radius-control) border border-(--border-card) bg-(--bg-card) px-5 py-5 text-(--text-primary) shadow-(--shadow-card)"
+    className="absolute top-1/2 left-1/2 z-10 max-h-[calc(100%-5rem)] w-[min(26rem,calc(100%-2rem))] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-(--radius-dialog) border border-(--border-chrome) bg-(--bg-chrome) p-6 text-(--text-primary) shadow-(--shadow-dialog)"
     onPointerDown={event => event.stopPropagation()}
     onDoubleClick={event => event.stopPropagation()}
     onWheel={event => event.stopPropagation()}>

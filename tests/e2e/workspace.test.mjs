@@ -493,6 +493,44 @@ describe('Paulnote in Chrome', () => {
     }
   });
 
+  it('keeps workspace dialogs and their close controls usable on a narrow screen', async () => {
+    const resize = (width, height) => page.command('Emulation.setDeviceMetricsOverride', {
+      width, height, deviceScaleFactor: 1, mobile: false,
+    });
+    const fits = () => page.evaluate(() => {
+      const modal = document.querySelector('dialog[open]');
+      if (!modal) return false;
+      const box = modal.getBoundingClientRect();
+      const close = modal.querySelector('[aria-label="关闭"]');
+      const rect = close.getBoundingClientRect();
+      return box.top >= 0 && box.left >= 0 && box.bottom <= innerHeight && box.right <= innerWidth &&
+        [...modal.querySelectorAll(':scope > div, :scope > header')].every(el => el.scrollWidth <= el.clientWidth) &&
+        close.contains(document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2));
+    });
+    for (const action of ['搜索', '备份', '导出', '快捷键']) {
+      await click('header [aria-label="' + action + '"]');
+      await expect.poll(() => find(dialog)).toBe(true);
+      await resize(360, 480);
+      await expect.poll(fits, { message: action }).toBe(true);
+      if (action === '搜索') {
+        const top = () => page.evaluate(() => document.querySelector('dialog[open] input').getBoundingClientRect().top);
+        const initial = await top();
+        await page.command('Input.insertText', { text: 'Bird' });
+        await expect.poll(() => find(dialog + ' [role=option]')).toBe(true);
+        expect(await top()).toBe(initial);
+      }
+      if (action === '备份') await click('#tab-milanote');
+      await page.evaluate(() => {
+        const content = document.querySelector('dialog[open] > div');
+        content.scrollTop = content.scrollHeight;
+      });
+      await expect.poll(fits, { message: action }).toBe(true);
+      await click(dialog + ' [aria-label="关闭"]');
+      await expect.poll(() => find(dialog)).toBe(false);
+      await resize(1440, 980);
+    }
+  });
+
   it('uses consistent type for menus, card titles, body text, counts and dialog headings', async () => {
     const metrics = selector => page.evaluate(selector => {
       const style = getComputedStyle(document.querySelector(selector));

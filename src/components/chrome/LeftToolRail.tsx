@@ -232,11 +232,11 @@ export function LeftToolRail({ canvasRef, onOpenTrash, drawMode = false, onToggl
       })}
     </div>
     {moreOpen && createPortal(<div ref={morePanel} role="dialog" aria-label="更多卡片" data-canvas-overlay
-      className="fixed z-50 grid w-44 grid-cols-2 gap-1 rounded-(--radius-control) border border-(--border-chrome) bg-(--bg-card) p-2 text-(--text-primary) shadow-(--shadow-popover)"
+      className="tool-popover fixed z-50 grid max-h-[calc(100dvh-1rem)] w-44 max-w-[calc(100vw-5rem)] overflow-y-auto p-1.5"
       style={morePos ? { top: morePos.top, left: morePos.left } : { top: -9999, left: -9999 }}>
       {moreTools.map(({ type, label, Icon }) => (
         <button key={type} type="button"
-          className={button + ' py-2.5'}
+          className="group flex h-10 touch-none items-center gap-3 rounded-(--radius-control) px-3 text-left hover:bg-(--bg-hover) focus-visible:outline-(--accent-primary)"
           onPointerDown={e => begin(e, type)} onPointerMove={move} onPointerUp={e => finish(e)}
           onPointerCancel={e => finish(e, true)} onLostPointerCapture={e => finish(e, true)}
           onClick={e => {
@@ -246,7 +246,7 @@ export function LeftToolRail({ canvasRef, onOpenTrash, drawMode = false, onToggl
             }
             skipClick.current = false;
           }}>
-          <Icon size={18} strokeWidth={1.65} aria-hidden="true" />
+          <Icon size={16} strokeWidth={1.7} aria-hidden="true" className="text-(--text-secondary) group-hover:text-(--accent-primary)" />
           {label}
         </button>
       ))}

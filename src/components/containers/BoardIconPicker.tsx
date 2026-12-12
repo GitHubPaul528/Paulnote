@@ -1,3 +1,4 @@
+import { positionCardPopover } from '../cards/positionCardPopover';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { ImageOff } from 'lucide-react';
@@ -23,7 +24,8 @@ const tabs: { id: TabId; label: string }[] = [
 ];
 
 const option = 'grid size-7 place-items-center rounded-[var(--radius-control)] text-[var(--text-primary)] hover:bg-[var(--bg-hover)] focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)] aria-pressed:outline-2 aria-pressed:outline-[var(--accent-primary)]';
-const field = 'min-w-0 flex-1 rounded-[var(--radius-control)] border border-[var(--border-card)] bg-[var(--bg-column-slot)] px-2 py-1 text-ui text-[var(--text-primary)] outline-none focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)]';
+const field = 'dialog-input flex-1';
+
 const quietButton = 'shrink-0 rounded-[var(--radius-control)] px-2 py-1 text-ui text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)]';
 
 function readColorInputValue(iconColor: string): string | null {
@@ -142,33 +144,8 @@ export function BoardIconPicker({ board, size = 'md' }: { board: Board; size?: '
     const node = panel.current;
     const button = trigger.current;
     if (!node || !button) return;
-    function place() {
-      if (!node || !button) return;
-      const rect = button.getBoundingClientRect();
-      const margin = 8;
-      const width = node.offsetWidth;
-      const height = node.offsetHeight;
-      let left = rect.left;
-      let top = rect.bottom + 6;
-      if (left + width > window.innerWidth - margin) left = Math.max(margin, window.innerWidth - margin - width);
-      if (top + height > window.innerHeight - margin && rect.top - height - 6 >= margin) top = rect.top - height - 6;
-      node.style.left = left + 'px';
-      node.style.top = top + 'px';
-      node.style.visibility = 'visible';
-    }
-    place();
-    const capture = true;
-    window.addEventListener('resize', place);
-    window.addEventListener('scroll', place, capture);
-    window.addEventListener('wheel', place, capture);
-    window.addEventListener('pointermove', place);
-    return () => {
-      window.removeEventListener('resize', place);
-      window.removeEventListener('scroll', place, capture);
-      window.removeEventListener('wheel', place, capture);
-      window.removeEventListener('pointermove', place);
-    };
-  }, [open, tab, library, query, icons.length]);
+    return positionCardPopover(button, node, 'start');
+  }, [open]);
 
   useLayoutEffect(() => {
     if (!open || colorDirty.current) return;
@@ -284,21 +261,20 @@ export function BoardIconPicker({ board, size = 'md' }: { board: Board; size?: '
 }
 
   const dialog = <div ref={panel} id={panelId} role="dialog" aria-label="更换图标与颜色"
-    style={{ left: 0, top: 0, visibility: 'hidden' }}
-    className="fixed z-50 flex max-h-[min(32rem,calc(100dvh-1rem))] w-[26rem] max-w-[calc(100vw-1rem)] flex-col gap-2 rounded-[var(--radius-control)] border border-[var(--border-card)] bg-[var(--bg-card)] p-2 text-[var(--text-primary)] shadow-[var(--shadow-popover)]"
+    className="tool-popover fixed z-50 flex max-h-[min(34rem,calc(100dvh-1rem))] w-[28rem] max-w-[calc(100vw-1rem)] flex-col gap-3 overflow-auto overscroll-contain p-4"
     onKeyDown={closeFromEscape}
     onPointerDown={event => event.stopPropagation()}
     onWheel={event => event.stopPropagation()}
     onDoubleClick={event => event.stopPropagation()}>
     <input ref={search} aria-label="搜索图标" placeholder="搜索图标..." value={query}
       onChange={event => setQuery(event.target.value)} className={field + ' w-full flex-none'} />
-    <div className="flex min-h-0 flex-1 gap-2">
-      <div role="tablist" aria-label="图标分类" className="flex w-24 shrink-0 flex-col gap-0.5 border-r border-[var(--border-card)] pr-1">
+    <div className="flex min-h-40 flex-1 gap-3">
+      <div role="tablist" aria-label="图标分类" className="flex w-24 shrink-0 flex-col gap-1 overflow-y-auto border-r border-(--border-chrome) pr-1">
         {tabs.map(item => <button key={item.id} type="button" role="tab" aria-selected={tab === item.id} aria-controls={panelId + '-panel'}
           className="rounded-[var(--radius-control)] px-2 py-1.5 text-left text-ui text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)] aria-selected:bg-[var(--accent-primary-soft)] aria-selected:text-[var(--text-primary)]"
           onClick={() => setTab(item.id)}>{item.label}</button>)}
       </div>
-      <div id={panelId + '-panel'} role="tabpanel" className="flex min-w-0 flex-1 flex-col">
+      <div id={panelId + '-panel'} role="tabpanel" className="flex min-w-0 flex-1 flex-col overflow-y-auto">
         {tab === 'library' && <div role="group" aria-label="图标库分类" className="mb-1 flex flex-wrap gap-1">
           <button type="button" aria-pressed={library === 'all'} className={quietButton + ' aria-pressed:bg-[var(--accent-primary-soft)] aria-pressed:text-[var(--text-primary)]'}
             onClick={() => setLibrary('all')}>全部</button>
@@ -307,7 +283,7 @@ export function BoardIconPicker({ board, size = 'md' }: { board: Board; size?: '
             onClick={() => setLibrary(item)}>{item}</button>)}
         </div>}
         <div className="max-h-56 overflow-y-auto overscroll-contain">
-          {(tab === 'featured' || tab === 'library') && (icons.length ? <div role="group" aria-label="图标" className="grid grid-cols-6 gap-1">
+          {(tab === 'featured' || tab === 'library') && (icons.length ? <div role="group" aria-label="图标" className="grid grid-cols-[repeat(auto-fill,minmax(2rem,1fr))] justify-items-center gap-1 p-0.5">
             {icons.map(entry => <IconChoice key={entry.name} entry={entry} pressed={resolved.kind === 'lucide' && resolved.name === entry.name} onPick={pickIcon} />)}
           </div> : <p className="px-1 py-6 text-center text-meta text-[var(--text-muted)]">没有匹配的图标</p>)}
           {tab === 'text' && <div className="flex flex-col gap-2">
@@ -326,12 +302,12 @@ export function BoardIconPicker({ board, size = 'md' }: { board: Board; size?: '
             </div>}
             {digits.length > 0 && <div>
               <div className="mb-1 text-meta text-[var(--text-muted)]">数字</div>
-              <div className="grid grid-cols-6 gap-1">{digits.map(digit => <TextChoice key={digit} value={digit} color={shownColor}
+              <div className="grid grid-cols-[repeat(auto-fill,minmax(2rem,1fr))] justify-items-center gap-1 p-0.5">{digits.map(digit => <TextChoice key={digit} value={digit} color={shownColor}
                 pressed={resolved.kind === 'text' && resolved.value === digit} onPick={pickText} />)}</div>
             </div>}
             {letters.length > 0 && <div>
               <div className="mb-1 text-meta text-[var(--text-muted)]">字母</div>
-              <div className="grid grid-cols-6 gap-1">{letters.map(letter => <TextChoice key={letter} value={letter} color={shownColor}
+              <div className="grid grid-cols-[repeat(auto-fill,minmax(2rem,1fr))] justify-items-center gap-1 p-0.5">{letters.map(letter => <TextChoice key={letter} value={letter} color={shownColor}
                 pressed={resolved.kind === 'text' && resolved.value === letter} onPick={pickText} />)}</div>
             </div>}
             {shortcuts.length + digits.length + letters.length === 0 && <p className="px-1 py-6 text-center text-meta text-[var(--text-muted)]">没有匹配的图标</p>}
@@ -345,7 +321,7 @@ export function BoardIconPicker({ board, size = 'md' }: { board: Board; size?: '
               <button type="button" className={quietButton} onClick={applyEmoji}>使用</button>
             </div>
             {emojiError && <p role="alert" className="text-meta text-[var(--accent-danger)]">{emojiError}</p>}
-            {emojis.length ? <div role="group" aria-label="表情" className="grid grid-cols-6 gap-1">
+            {emojis.length ? <div role="group" aria-label="表情" className="grid grid-cols-[repeat(auto-fill,minmax(2rem,1fr))] justify-items-center gap-1 p-0.5">
               {emojis.map(preset => <button key={preset.value} type="button" title={preset.label} aria-label={preset.label}
                 aria-pressed={resolved.kind === 'emoji' && resolved.value === preset.value} className={option + ' text-[16px]'}
                 onClick={() => pickEmoji(preset)}>{preset.value}</button>)}
@@ -366,7 +342,7 @@ export function BoardIconPicker({ board, size = 'md' }: { board: Board; size?: '
         </div>
       </div>
     </div>
-    <div role="group" aria-label="颜色" className="flex flex-wrap items-center gap-1 border-t border-[var(--border-card)] pt-2">
+    <div role="group" aria-label="颜色" className="flex flex-wrap items-center gap-1 border-t border-(--border-chrome) pt-3">
       {BOARD_ICON_COLOR_PRESETS.map(color => <button key={color} type="button" aria-label={BOARD_ICON_COLOR_LABELS[color]}
         aria-pressed={board.iconColor === color} className={option + ' size-6'}
         onPointerDown={() => { colorDirty.current = false; }}

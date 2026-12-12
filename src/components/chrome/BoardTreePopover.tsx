@@ -61,7 +61,7 @@ function BoardDirectory({ onSelect }: { onSelect: (id: BoardId) => void }) {
           {expanded ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
         </button> : <span className="w-6 shrink-0" />}
         <button type="button" aria-current={current ? 'page' : undefined} title={boardDisplayTitle(board)} onClick={() => onSelect(board.id)}
-          className="flex min-w-0 flex-1 items-center gap-2 rounded-(--radius-control) py-1.5 pr-2 text-left">
+          className="flex min-w-0 flex-1 items-center gap-2 rounded-(--radius-control) py-2 pr-2 text-left">
           <span aria-hidden="true" className="size-2 shrink-0 rounded-full" style={{ backgroundColor: resolveBoardColorStyle(board.iconColor) }} />
           <span className={'truncate ' + (current ? 'font-semibold' : '')}>{boardDisplayTitle(board)}</span>
           <span className="ml-auto shrink-0 text-meta text-(--text-muted) tabular-nums">{formatCountLabel(getBoardCounts(board.id, cards))}</span>
@@ -70,7 +70,7 @@ function BoardDirectory({ onSelect }: { onSelect: (id: BoardId) => void }) {
       {expanded && children.length > 0 && <ul className="ml-3">{children.map(row)}</ul>}
     </li>;
   }
-  return <nav aria-label="看板目录" className="absolute top-full left-0 z-30 mt-1 max-h-[65dvh] w-72 max-w-[calc(100vw-4rem)] overflow-auto rounded-(--radius-control) border border-(--border-chrome) bg-(--bg-chrome) p-1.5 shadow-(--shadow-popover)">
+  return <nav aria-label="看板目录" className="tool-popover absolute top-full left-0 z-30 mt-2 max-h-[65dvh] w-72 max-w-[calc(100vw-4rem)] overflow-auto p-1.5">
     <ul>{root && row(root)}</ul>
   </nav>;
 }

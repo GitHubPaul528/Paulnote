@@ -108,7 +108,7 @@ export function LineToolbar({ line, midpoint, offset, zoom, zIndex }: LineToolba
   const strokeWidth = resolveLineStrokeWidth(line.strokeWidth);
   return (
     <div data-canvas-overlay role="group" aria-label="连线"
-      className="absolute flex w-max flex-col gap-0.5 rounded-(--radius-control) border border-(--border-chrome) bg-(--bg-chrome) p-1 text-(--text-secondary) shadow-(--shadow-popover)"
+      className="tool-popover absolute flex w-max flex-col gap-1 p-1.5 text-(--text-secondary)"
       style={{ left: midpoint.x, top: midpoint.y - 18 / zoom, zIndex,
         transform: `translate(-50%, -100%) scale(${1 / zoom})`, transformOrigin: 'center bottom' }}
       onPointerDown={event => event.stopPropagation()} onClick={event => event.stopPropagation()}

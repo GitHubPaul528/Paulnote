@@ -4,7 +4,6 @@ import { createPortal } from 'react-dom';
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
 import type { DocumentCard } from '../../types/workspace';
 import { countDocumentChars, countDocumentWords } from './DocumentCard';
-import { toolButton } from './CardFrame';
 
 type Block =
   | { kind: 'h'; level: 1 | 2 | 3; text: string }
@@ -109,7 +108,7 @@ function MarkdownPreview({ source }: { source: string }) {
   </div>;
 }
 
-const modeButton = 'cursor-pointer rounded-(--radius-control) px-2.5 py-1 text-ui text-(--text-secondary) hover:text-(--text-primary) focus-visible:outline-2 focus-visible:outline-(--accent-primary) aria-pressed:bg-(--bg-card) aria-pressed:font-medium aria-pressed:text-(--text-primary)';
+const modeButton = 'option-tab';
 
 export function DocumentEditorModal({ card, onClose }: { card: DocumentCard; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -153,7 +152,7 @@ export function DocumentEditorModal({ card, onClose }: { card: DocumentCard; onC
   }, []);
 
   const dialog = <dialog ref={ref} aria-label="编辑长文档"
-    className="fixed inset-0 m-auto h-[82dvh] w-full max-w-3xl flex-col overflow-hidden rounded-(--radius-control) border border-(--border-chrome) bg-(--bg-card) text-(--text-primary) shadow-(--shadow-popover) open:flex backdrop:bg-(--text-primary)/20"
+    className="dialog-surface fixed inset-0 m-auto h-[86dvh] w-[calc(100vw-2rem)] max-w-3xl"
     onCancel={event => { event.preventDefault(); close(); }}
     onClick={event => {
       if (event.target !== event.currentTarget) return;
@@ -171,25 +170,25 @@ export function DocumentEditorModal({ card, onClose }: { card: DocumentCard; onC
     }}
     onKeyUp={event => event.stopPropagation()}
     onPaste={event => event.stopPropagation()}>
-    <header className="flex shrink-0 items-start gap-3 border-b border-(--border-chrome) px-6 py-4">
-      <div className="min-w-0 flex-1">
+    <header className="flex shrink-0 flex-wrap items-start gap-3 border-b border-(--border-chrome) px-5 py-5 sm:px-8 sm:py-6">
+      <div className="min-w-0 flex-1 basis-52">
         <input data-dialog-focus aria-label="文档标题" placeholder="未命名文档" autoComplete="off" value={card.title}
           className="w-full min-w-0 bg-transparent text-[1.75rem] font-semibold leading-[1.25] tracking-[-0.02em] outline-none placeholder:text-(--text-muted) focus-visible:shadow-[inset_0_-1px_var(--accent-primary)]"
           onChange={event => save({ title: event.target.value })} />
         <p className="mt-1 text-meta text-(--text-muted) tabular-nums">{words} 字 · {chars} 字符</p>
       </div>
-      <div className="flex shrink-0 items-center gap-1.5 pt-1">
-        <div role="group" aria-label="写作模式" className="flex rounded-(--radius-control) bg-(--bg-hover) p-0.5">
+      <div className="flex shrink-0 items-center gap-2">
+        <div role="group" aria-label="写作模式" className="option-strip">
           <button type="button" aria-pressed={!preview} className={modeButton} onClick={() => setPreview(false)}>编辑</button>
           <button type="button" aria-pressed={preview} className={modeButton} onClick={() => setPreview(true)}>预览</button>
         </div>
-        <button type="button" aria-label="关闭" title="关闭" className={toolButton + ' size-8'} onClick={close}><X size={16} /></button>
+        <button type="button" aria-label="关闭" title="关闭" className="dialog-close" onClick={close}><X size={16} /></button>
       </div>
     </header>
     {preview
-      ? <div className="min-h-0 flex-1 overflow-y-auto px-8 py-6 text-heading leading-[1.75]"><MarkdownPreview source={card.body} /></div>
+      ? <div className="min-h-0 flex-1 overflow-y-auto px-5 py-6 text-heading sm:px-8 leading-[1.75]"><MarkdownPreview source={card.body} /></div>
       : <textarea aria-label="正文" placeholder="从这里开始写作" value={card.body}
-        className="min-h-0 w-full flex-1 resize-none bg-transparent px-8 py-6 text-heading leading-[1.75] outline-none placeholder:text-(--text-muted)"
+        className="min-h-0 w-full flex-1 resize-none bg-transparent px-5 py-6 text-heading sm:px-8 leading-[1.75] outline-none placeholder:text-(--text-muted)"
         onChange={event => save({ body: event.target.value })} />}
   </dialog>;
 

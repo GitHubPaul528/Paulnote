@@ -12,7 +12,7 @@ type Gesture = { id: number; tool: DrawTool; before: WorldStroke[]; selectedId?:
 type Session = { strokes: WorldStroke[]; past: WorldStroke[][]; future: WorldStroke[][] };
 
 const fallbackView = { x: 0, y: 0, zoom: 1 };
-const chip = 'inline-flex h-8 items-center justify-center gap-1.5 rounded-full px-3 text-ui text-(--text-secondary) hover:bg-(--bg-hover) hover:text-(--text-primary) focus-visible:outline-(--accent-primary) disabled:opacity-40 disabled:hover:bg-transparent motion-safe:transition-[background-color,color] motion-safe:duration-150';
+const chip = 'inline-flex h-8 items-center justify-center gap-1.5 rounded-(--radius-control) px-3 text-ui text-(--text-secondary) hover:bg-(--bg-hover) hover:text-(--text-primary) focus-visible:outline-(--accent-primary) disabled:opacity-40 disabled:hover:bg-transparent motion-safe:transition-[background-color,color] motion-safe:duration-150';
 const chipOn = ' bg-(--accent-primary-soft) text-(--accent-primary) hover:bg-(--accent-primary-soft) hover:text-(--accent-primary)';
 const divider = <span aria-hidden="true" className="mx-1 h-5 w-px shrink-0 bg-(--border-chrome)" />;
 
@@ -227,7 +227,7 @@ export function CanvasDrawOverlay({ canvasRef, onExit }: { canvasRef: CanvasRef;
       </div>
     </div>
     <div role="toolbar" aria-label="涂鸦工具" onPointerDown={e => e.stopPropagation()}
-      className="absolute bottom-5 left-1/2 flex -translate-x-1/2 items-center gap-0.5 whitespace-nowrap rounded-full border border-(--border-chrome) bg-(--bg-card) px-2 py-1.5 text-(--text-primary) shadow-(--shadow-popover)">
+      className="editor-tools absolute bottom-5 left-1/2 max-w-[calc(100%-1rem)] -translate-x-1/2 whitespace-nowrap [&>*]:shrink-0">
       <button type="button" aria-pressed={tool === 'pen'} className={chip + (tool === 'pen' ? chipOn : '')} onClick={() => { setTool('pen'); setSelectedId(null); }}>
         <PencilLine size={15} strokeWidth={1.75} aria-hidden="true" />画笔
       </button>
@@ -263,7 +263,7 @@ export function CanvasDrawOverlay({ canvasRef, onExit }: { canvasRef: CanvasRef;
       {divider}
       <button type="button" className={chip} onClick={onExit}>放弃</button>
       <button type="button" disabled={!strokes.length}
-        className="inline-flex h-8 items-center justify-center rounded-full bg-(--accent-primary) px-4 text-ui font-medium text-(--bg-card) hover:opacity-90 focus-visible:outline-(--accent-primary) disabled:opacity-40 motion-safe:transition-opacity motion-safe:duration-150"
+        className="inline-flex h-8 items-center justify-center rounded-(--radius-control) bg-(--text-primary) px-4 text-ui font-medium text-(--bg-chrome) hover:opacity-90 focus-visible:outline-(--accent-primary) disabled:opacity-40 motion-safe:transition-opacity motion-safe:duration-150"
         onClick={save}>
         保存
       </button>

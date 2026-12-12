@@ -47,3 +47,62 @@
   outline-offset: 2px;
   pointer-events: none;
 }
+
+@layer components {
+  .dialog-surface {
+    @apply flex-col overflow-hidden rounded-(--radius-dialog) border border-(--border-chrome) bg-(--bg-chrome) text-ui text-(--text-primary) shadow-(--shadow-dialog) open:flex;
+  }
+  .dialog-surface::backdrop, .sketch-overlay::backdrop {
+    background: var(--dialog-scrim);
+    backdrop-filter: blur(3px);
+  }
+  .dialog-close {
+    @apply grid size-8 shrink-0 cursor-pointer place-items-center rounded-lg text-(--text-muted) hover:bg-(--bg-hover) hover:text-(--text-primary) focus-visible:outline-2 focus-visible:outline-(--accent-primary) disabled:cursor-default disabled:opacity-50;
+  }
+  .dialog-action {
+    @apply inline-flex min-h-9 cursor-pointer items-center justify-center gap-2 rounded-lg border border-(--border-chrome) bg-(--bg-chrome) px-3.5 py-2 text-ui font-medium shadow-(--shadow-card) enabled:hover:bg-(--bg-hover) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--accent-primary) disabled:cursor-default disabled:opacity-45;
+  }
+  .dialog-action > svg { flex-shrink: 0; }
+  .dialog-primary {
+    @apply border-transparent bg-(--text-primary) text-(--bg-chrome) enabled:hover:bg-(--text-primary)/90;
+  }
+  .dialog-danger {
+    @apply text-(--accent-danger) shadow-none enabled:hover:bg-(--accent-danger)/10;
+  }
+  .dialog-input {
+    @apply min-w-0 rounded-lg border border-(--border-chrome) bg-(--bg-column-slot) px-3 py-2 text-ui outline-none focus-within:border-(--accent-primary) focus-within:ring-2 focus-within:ring-(--accent-primary-soft) disabled:opacity-60;
+  }
+  .option-strip {
+    @apply flex min-w-0 gap-1 rounded-[10px] bg-(--bg-hover) p-1;
+  }
+  .option-tab {
+    @apply flex min-h-8 cursor-pointer items-center justify-center gap-1.5 rounded-(--radius-control) px-3 py-1.5 text-center text-ui text-(--text-secondary) hover:text-(--text-primary) focus-visible:outline-2 focus-visible:outline-(--accent-primary) disabled:cursor-default;
+  }
+  .option-tab:is([aria-selected="true"], [aria-pressed="true"]), input:checked + .option-tab {
+    @apply bg-(--bg-card) font-medium text-(--text-primary) shadow-(--shadow-card);
+  }
+  input:focus-visible + .option-tab { @apply outline-2 outline-(--accent-primary); }
+  .tool-popover {
+    @apply rounded-(--radius-popover) border border-(--border-chrome) bg-(--bg-chrome) text-ui text-(--text-primary) shadow-(--shadow-popover);
+  }
+  .editor-tools {
+    @apply flex max-w-[calc(100vw-1.5rem)] items-center gap-1 overflow-x-auto overscroll-contain rounded-(--radius-popover) border border-(--border-chrome) bg-(--bg-chrome) p-1.5 text-ui text-(--text-primary) shadow-(--shadow-popover);
+    scrollbar-width: thin;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .dialog-action, .dialog-close, .dialog-input, .option-tab {
+      transition-property: color, background-color, border-color, box-shadow;
+      transition-duration: 150ms;
+      transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+  }
+}
+
+@layer components {
+  .editor-tool {
+    @apply h-8 shrink-0 cursor-pointer rounded-(--radius-control) px-2.5 text-ui whitespace-nowrap text-(--text-secondary) hover:bg-(--bg-hover) focus-visible:outline-2 focus-visible:outline-(--accent-primary) aria-pressed:bg-(--accent-primary-soft) aria-pressed:text-(--accent-primary) disabled:cursor-default disabled:opacity-40;
+  }
+  .editor-save {
+    @apply bg-(--text-primary) px-4 font-medium text-(--bg-chrome) hover:bg-(--text-primary)/90;
+  }
+}

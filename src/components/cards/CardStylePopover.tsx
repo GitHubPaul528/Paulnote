@@ -1,3 +1,4 @@
+import { positionCardPopover } from './positionCardPopover';
 import { Palette } from 'lucide-react';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -28,7 +29,7 @@ export const labelPresets: Array<{ text: string; color: StripPreset }> = [
 
 const barButton = 'inline-flex min-h-6 min-w-6 cursor-pointer items-center justify-center rounded-sm text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)]';
 const iconButton = 'grid size-6 shrink-0 cursor-pointer place-items-center rounded-[var(--radius-control)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)]';
-const swatchButton = 'grid size-6 place-items-center rounded-sm hover:bg-[var(--bg-hover)] focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)]';
+const swatchButton = 'grid size-7 place-items-center rounded-sm hover:bg-[var(--bg-hover)] focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)]';
 const colorInput = 'size-3.5 cursor-pointer rounded-full border border-[var(--border-card-hover)] bg-transparent p-0 [&::-moz-color-swatch]:border-none [&::-webkit-color-swatch]:border-none [&::-webkit-color-swatch-wrapper]:p-0';
 
 function isPresetColor(value: string): value is StripPreset {
@@ -87,7 +88,7 @@ function useTokenHex(token: string) {
 
 function Swatch({ label, color, pressed, onClick }: { label: string; color: string; pressed: boolean; onClick: () => void }) {
   return <button type="button" aria-label={label} title={label} aria-pressed={pressed} className={swatchButton} onClick={onClick}>
-    <span aria-hidden="true" className={'size-3.5 rounded-full border border-[var(--border-card-hover)] ' +
+    <span aria-hidden="true" className={'size-4 rounded-full border border-[var(--border-card-hover)] ' +
       (pressed ? 'outline outline-offset-1 outline-[var(--accent-primary)]' : '')} style={{ backgroundColor: color }} />
   </button>;
 }
@@ -106,7 +107,6 @@ export function CardStylePopover({ card, variant = 'toolbar', onOpenChange }: {
   onOpenChange?: (open: boolean) => void;
 }) {
   const [open, setOpen] = useState(false);
-  const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
   const [draft, setDraft] = useState('');
   const [draftColor, setDraftColor] = useState<string>('rose');
   const root = useRef<HTMLDivElement>(null);
@@ -170,22 +170,9 @@ export function CardStylePopover({ card, variant = 'toolbar', onOpenChange }: {
     const panelEl = panel.current;
     const triggerEl = trigger.current;
     if (!open || !panelEl || !triggerEl) return;
-    const place = () => {
-      const box = triggerEl.getBoundingClientRect();
-      const pw = panelEl.offsetWidth;
-      const ph = panelEl.offsetHeight;
-      const margin = 8;
-      const left = Math.min(Math.max(box.right - pw, margin), Math.max(margin, window.innerWidth - pw - margin));
-      const below = window.innerHeight - box.bottom - margin;
-      const top = below >= ph || below >= box.top
-        ? Math.min(box.bottom + 6, Math.max(margin, window.innerHeight - ph - margin))
-        : Math.max(margin, box.top - ph - 6);
-      setPos({ top, left });
-    };
-    place();
-    panelEl.focus();
-    window.addEventListener('resize', place);
-    return () => window.removeEventListener('resize', place);
+    const stop = positionCardPopover(triggerEl, panelEl);
+    panelEl.focus({ preventScroll: true });
+    return stop;
   }, [open]);
 
   return <div ref={root} className="relative" onPointerDown={event => event.stopPropagation()}
@@ -204,15 +191,14 @@ export function CardStylePopover({ card, variant = 'toolbar', onOpenChange }: {
         setOpenState(false);
         trigger.current?.focus();
       }}
-      className="fixed z-50 max-h-[70dvh] w-[18.5rem] overflow-auto overscroll-contain rounded-[var(--radius-control)] border border-[var(--border-card)] bg-[var(--bg-card)] p-3 text-[var(--text-primary)] shadow-[var(--shadow-popover)] outline-none"
-      style={pos ? { top: pos.top, left: pos.left } : { top: -9999, left: -9999 }}>
-      <div className="grid gap-2.5">
+      className="tool-popover fixed z-50 max-h-[min(80dvh,calc(100dvh-1rem))] w-80 max-w-[calc(100vw-1rem)] overflow-auto overscroll-contain p-4 outline-none">
+      <div className="grid gap-4">
         <div role="group" aria-label="背景底色" className="grid gap-1">
-          <p className="text-meta text-[var(--text-secondary)]">背景底色</p>
+          <p className="text-ui font-medium">背景底色</p>
           <div className="flex flex-wrap gap-0.5">
             {card.type === 'note' && <button type="button" aria-label="背景底色：透明无框底" title="透明无框底" aria-pressed={transparent} className={swatchButton}
               onClick={() => { if (!transparent) commit({ transparent: true }); }}>
-              <span aria-hidden="true" className={'size-3.5 rounded-full border border-[var(--border-card-hover)] bg-[var(--bg-card)] ' +
+              <span aria-hidden="true" className={'size-4 rounded-full border border-[var(--border-card-hover)] bg-[var(--bg-card)] ' +
                 (transparent ? 'outline outline-offset-1 outline-[var(--accent-primary)]' : '')}
                 style={{ backgroundImage: 'linear-gradient(to top right, transparent 46%, var(--text-muted) 46%, var(--text-muted) 54%, transparent 54%)' }} />
             </button>}
@@ -225,11 +211,11 @@ export function CardStylePopover({ card, variant = 'toolbar', onOpenChange }: {
           </div>
         </div>
         <div role="group" aria-label="顶部色条" className="grid gap-1">
-          <p className="text-meta text-[var(--text-secondary)]">顶部色条</p>
-          <div className="flex flex-wrap items-center gap-0.5">
+          <p className="text-ui font-medium">顶部色条</p>
+          <div className="grid grid-cols-10 items-center justify-items-center [&>*]:max-w-full">
             <button type="button" aria-label="无顶部色条" title="无" aria-pressed={!accentValue(card.topStripColor)} className={swatchButton}
               onClick={() => { if (card.topStripColor && card.topStripColor !== clearedStrip) commitStrip(clearedStrip, true); }}>
-              <span aria-hidden="true" className={'size-3.5 rounded-full border border-[var(--border-card-hover)] bg-[var(--bg-card)] ' +
+              <span aria-hidden="true" className={'size-4 rounded-full border border-[var(--border-card-hover)] bg-[var(--bg-card)] ' +
                 (!accentValue(card.topStripColor) ? 'outline outline-offset-1 outline-[var(--accent-primary)]' : '')}
                 style={{ backgroundImage: 'linear-gradient(to top right, transparent 46%, var(--text-muted) 46%, var(--text-muted) 54%, transparent 54%)' }} />
             </button>
@@ -244,7 +230,7 @@ export function CardStylePopover({ card, variant = 'toolbar', onOpenChange }: {
           </div>
         </div>
       </div>
-      <form className="mt-2.5 grid gap-1.5 border-t border-[var(--border-card)] pt-2"
+      <form className="mt-4 grid gap-2 border-t border-(--border-chrome) pt-4"
         onSubmit={event => {
           event.preventDefault();
           const next = addCardLabel(card.labels, draft, draftColor);
@@ -252,7 +238,7 @@ export function CardStylePopover({ card, variant = 'toolbar', onOpenChange }: {
           commit({ labels: next });
           setDraft('');
         }}>
-        <p className="text-meta text-[var(--text-muted)]">卡片标签</p>
+        <p className="text-ui font-medium">卡片标签</p>
         <div className="flex flex-wrap gap-1">
           {labelPresets.map(preset => {
             const on = card.labels?.some(label => label.text === preset.text) ?? false;
@@ -269,12 +255,12 @@ export function CardStylePopover({ card, variant = 'toolbar', onOpenChange }: {
             style={{ backgroundColor: labelSurface(label.color) }} aria-label={'移除标签：' + label.text}
             onClick={() => commit({ labels: removeCardLabel(card.labels, label.id) })}>{label.text}</button>)}
         </div>}
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-2">
           <input aria-label="标签文字" placeholder="自定义标签" maxLength={40} value={draft} autoComplete="off"
-            className="min-w-0 flex-1 bg-transparent text-ui outline-none focus-visible:shadow-[inset_0_-1px_var(--accent-primary)]"
+            className="dialog-input flex-1"
             onChange={event => setDraft(event.target.value)}
             onKeyDown={event => { if (event.key === 'Enter' && event.nativeEvent.isComposing) event.preventDefault(); }} />
-          <button type="submit" className={barButton + ' px-1.5 text-ui disabled:cursor-default disabled:opacity-40'} disabled={!draft.trim()}>添加</button>
+          <button type="submit" className="dialog-action dialog-primary" disabled={!draft.trim()}>添加</button>
         </div>
         <div className="flex flex-wrap items-center gap-0.5" role="group" aria-label="标签颜色">
           {stripPresets.map(preset => <Swatch key={preset} label={'标签颜色：' + stripLabel[preset]}

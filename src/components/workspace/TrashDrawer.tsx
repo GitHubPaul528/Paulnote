@@ -1,10 +1,11 @@
+import { Trash2 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import type { TrashEntry } from '../../types/workspace';
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
 import { boardDisplayTitle } from '../chrome/uiCopy';
 import { control, WorkspaceDialog } from './WorkspaceCanvas';
 
-const danger = control + ' text-(--accent-danger)';
+const danger = control + ' dialog-danger';
 
 function formatDeletedAt(deletedAt: number, now = Date.now()) {
   const delta = now - deletedAt;
@@ -56,23 +57,23 @@ export function TrashDrawer({ onClose }: { onClose: () => void }) {
       onCancel={() => setConfirming(false)} onConfirm={confirmEmpty} />;
   }
 
-  return <WorkspaceDialog title="回收站" drawer onClose={onClose}>
+  return <WorkspaceDialog title="回收站" icon={Trash2} drawer onClose={onClose}>
     {emptyControl()}
     {entries.length === 0
-      ? <p className="mt-5 text-ui text-(--text-secondary)">回收站为空，拖拽卡片到左下角回收站即可暂存删除。</p>
+      ? <p className="mx-auto max-w-60 py-12 text-center text-body text-(--text-secondary)">回收站为空，拖拽卡片到左下角回收站即可暂存删除。</p>
       : <ul className="mt-4 divide-y divide-(--border-chrome)">{entries.map(entry =>
-        <li key={entry.id} className="flex items-start gap-2 py-3">
-          <div className="min-w-0 flex-1">
-            <p className="line-clamp-2 break-words text-ui">{entry.summary}</p>
+        <li key={entry.id} className="flex flex-wrap items-center gap-2 py-4">
+          <div className="w-full min-w-0">
+            <p className="line-clamp-2 break-words text-ui font-medium">{entry.summary}</p>
             <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-meta text-(--text-muted)">
-              <span className="max-w-full truncate rounded-(--radius-control) bg-(--bg-hover) px-1.5 py-0.5">{originLabel(entry)}</span>
+              <span className="max-w-full truncate">{originLabel(entry)}</span>
               <time dateTime={new Date(entry.deletedAt).toISOString()} title={absoluteDeletedAt(entry.deletedAt)} className="tabular-nums">
                 {formatDeletedAt(entry.deletedAt)}
               </time>
             </p>
           </div>
           <button type="button" className={control + ' shrink-0'} onClick={() => useWorkspaceStore.getState().restoreFromTrash(entry.id)}>还原</button>
-          <button type="button" className={danger + ' shrink-0'} onClick={() => useWorkspaceStore.getState().permanentlyDeleteTrash(entry.id)}>彻底删除</button>
+          <button type="button" className={danger + ' shrink-0 border-transparent'} onClick={() => useWorkspaceStore.getState().permanentlyDeleteTrash(entry.id)}>彻底删除</button>
         </li>)}</ul>}
   </WorkspaceDialog>;
 }

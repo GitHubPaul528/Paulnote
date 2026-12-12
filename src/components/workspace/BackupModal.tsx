@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Download, FolderDown, FolderOpen, FolderSync, RefreshCw, Unlink, Upload } from 'lucide-react';
+import { Archive, Download, FolderDown, FolderOpen, FolderSync, RefreshCw, Unlink, Upload } from 'lucide-react';
 import { getWorkspaceMeta, setWorkspaceMeta } from '../../lib/idb';
 import { formatBytes, getLocalStorageStats, type LocalStorageStats } from '../../lib/imageCompress';
 import {
@@ -9,7 +9,7 @@ import {
 } from '../../lib/localFolderSync';
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
 import { ImportMilanoteModal } from './ImportMilanoteModal';
-import { control, WorkspaceDialog } from './WorkspaceCanvas';
+import { control, primary, WorkspaceDialog } from './WorkspaceCanvas';
 
 const validationMessages: Record<string, string> = {
   INVALID_JSON: '这不是有效的 Paulnote 备份文件。请检查文件内容及附件是否完整。',
@@ -83,8 +83,8 @@ export function BackupModal({ onClose }: { onClose: () => void }) {
       void getLocalStorageStats().then(setStats, () => setStats(null));
     } else setError(validationMessages[result.error] ?? result.error);
   }
-  return <WorkspaceDialog title="备份" busy={busy} onClose={onClose}>
-    <div role="tablist" aria-label="备份与导入" className="mb-4 flex border-b border-(--border-chrome)">
+  return <WorkspaceDialog title="备份" icon={Archive} busy={busy} onClose={onClose}>
+    <div role="tablist" aria-label="备份与导入" className="option-strip mb-5">
       {(['backup', 'milanote'] as const).map(id => <button key={id} id={'tab-' + id} role="tab"
         aria-selected={tab === id} aria-controls={'panel-' + id} tabIndex={tab === id ? 0 : -1}
         disabled={busy} onClick={() => setTab(id)} onKeyDown={e => {
@@ -94,31 +94,36 @@ export function BackupModal({ onClose }: { onClose: () => void }) {
           setTab(next);
           document.getElementById('tab-' + next)?.focus();
         }}
-        className={'border-b-2 px-3 py-2 text-ui focus-visible:outline-(--accent-primary) ' +
-          (tab === id ? 'border-(--accent-primary) font-semibold' : 'border-transparent text-(--text-secondary) hover:bg-(--bg-hover)')}>
+        className="option-tab flex-1">
         {id === 'backup' ? '本地备份' : '从 Milanote 导入'}
       </button>)}
     </div>
     <div hidden={tab !== 'backup'} id="panel-backup" role="tabpanel" aria-labelledby="tab-backup">
-      {stats && <p className="mb-4 text-meta text-(--text-muted) tabular-nums">
-        本地占用：{stats.boardCount} 个看板 · {stats.cardCount} 张卡片 · {stats.imageCount} 张图片 ({formatBytes(stats.totalAssetBytes)})
-      </p>}
+      {stats && <dl className="mb-5 grid grid-cols-3 divide-x divide-(--border-chrome) text-center tabular-nums">
+        {[
+          ['看板', stats.boardCount], ['卡片', stats.cardCount],
+          ['图片 · ' + formatBytes(stats.totalAssetBytes), stats.imageCount],
+        ].map(([label, value]) => <div key={label} className="flex flex-col-reverse items-center gap-0.5 px-1">
+          <dt className="text-meta text-(--text-muted)">{label}</dt>
+          <dd className="text-panel font-semibold">{value}</dd>
+        </div>)}
+      </dl>}
       {manualBackupStale && <p className="mb-3 text-meta text-(--text-muted)">距上次手动导出备份已超过 7 天，建议尽快再导出一份。</p>}
-      <div className="flex gap-2">
-        <button className={control} disabled={busy} onClick={() => void run(download)}><Download size={15} />导出备份文件 (.paulnote.json)</button>
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <button className={primary + ' flex-1'} disabled={busy} onClick={() => void run(download)}><Download size={15} />导出备份文件 (.paulnote.json)</button>
         <button className={control} disabled={busy} onClick={() => input.current?.click()}><Upload size={15} />导入备份文件</button>
         <input hidden ref={input} type="file" accept=".json,.paulnote.json,application/json" onChange={e => {
           setFile(e.target.files?.[0] ?? null); setError(''); setStatus(''); e.target.value = '';
         }} />
       </div>
-      {file && <section className="mt-4 border-t border-(--border-chrome) pt-4">
+      {file && <section className="mt-4 rounded-lg bg-(--accent-danger)/5 p-4">
         <p className="text-ui break-words">要用 <strong>{file.name}</strong> 替换本机整个工作区吗？看板、卡片、回收站和附件都会被替换。你可以先导出备份。</p>
         <div className="mt-3 flex justify-end gap-2"><button className={control} disabled={busy} onClick={() => setFile(null)}>取消</button>
-          <button className={control + ' text-(--accent-danger)'} disabled={busy} onClick={() => void run(restore)}>替换工作区</button></div>
+          <button className={control + ' dialog-danger'} disabled={busy} onClick={() => void run(restore)}>替换工作区</button></div>
       </section>}
       {error && <p role="alert" className="mt-4 text-ui text-(--accent-danger)">{error}</p>}
       {(busy || status) && <p role="status" className="mt-4 text-ui text-(--text-secondary)">{busy ? '处理中…' : status}</p>}
-      <section className="mt-4 border-t border-(--border-chrome) pt-4" aria-labelledby="local-folder-sync-title">
+      <section className="mt-6 border-t border-(--border-chrome) pt-5" aria-labelledby="local-folder-sync-title">
         <h3 id="local-folder-sync-title" className="text-ui font-semibold">本地文件夹自动同步</h3>
         <FolderControls sync={sync} disabled={busy || sync.syncing || !!file} run={run} onComplete={action => {
           setStatus(action === 'restore' ? '工作区已恢复。' : '文件夹中的备份已替换。');
@@ -164,7 +169,7 @@ function FolderControls({ sync, disabled, run, onComplete }: {
           : <>要用当前工作区覆盖 <strong>{pending.folderName} / {SYNC_FILE_NAME}</strong> 吗？该文件中的原备份将被替换。</>}</p>
         <div className="flex flex-wrap gap-2">
           <button type="button" className={control} onClick={() => setConfirmation(null)}>返回</button>
-          <button type="button" className={control + ' text-(--accent-danger)'} onClick={() => void run(confirm)}>
+          <button type="button" className={control + ' dialog-danger'} onClick={() => void run(confirm)}>
             {action === 'restore' ? '替换工作区' : '确认替换文件'}
           </button>
         </div>

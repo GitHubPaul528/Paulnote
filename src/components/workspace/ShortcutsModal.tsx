@@ -1,3 +1,4 @@
+import { Keyboard } from 'lucide-react';
 import { DESKTOP_INSTALL_LINES, LOCAL_DATA_NOTE } from './WelcomeBanner';
 import { WorkspaceDialog } from './WorkspaceCanvas';
 
@@ -35,24 +36,26 @@ const groups = [
 ] as const;
 
 export function ShortcutsModal({ onClose }: { onClose: () => void }) {
-  return <WorkspaceDialog title="快捷键" onClose={onClose}>
+  return <WorkspaceDialog title="快捷键" icon={Keyboard} onClose={onClose}>
     <div tabIndex={-1} data-dialog-focus className="flex flex-col gap-5 outline-none">
       {groups.map(group => <section key={group.title}>
-        <h3 className="mb-1 text-meta text-(--text-muted)">{group.title}</h3>
+        <h3 className="mb-2 text-ui font-semibold">{group.title}</h3>
         <dl>
-          {group.items.map(item => <div key={item.keys} className="flex items-baseline justify-between gap-4 border-b border-(--border-chrome) py-2 last:border-b-0">
-            <dt className="text-ui text-(--text-primary)">{item.label}</dt>
-            <dd className="shrink-0 text-meta whitespace-nowrap text-(--text-secondary) tabular-nums">{item.keys}</dd>
+          {group.items.map(item => <div key={item.keys} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-(--radius-control) py-1.5">
+            <dt className="text-ui text-(--text-secondary)">{item.label}</dt>
+            <dd aria-label={item.keys} className="flex items-center gap-2 text-meta tabular-nums">
+              {(item.keys.includes('滚轮') ? [item.keys] : item.keys.split(' / ')).map(key => <kbd key={key} className="rounded-md border border-(--border-chrome) bg-(--bg-column-slot) px-1.5 py-0.5 font-sans">{key}</kbd>)}
+            </dd>
           </div>)}
         </dl>
       </section>)}
-      <section className="border-t border-(--border-chrome) pt-4">
-        <h3 className="mb-2 text-meta text-(--text-muted)">安装到桌面与本地数据说明</h3>
-        <div className="flex flex-col gap-2 text-body text-(--text-secondary)">
+      <details className="border-t border-(--border-chrome) pt-4">
+        <summary className="cursor-pointer text-ui font-medium">安装到桌面与本地数据说明</summary>
+        <div className="mt-3 flex flex-col gap-2 text-body text-(--text-secondary)">
           {DESKTOP_INSTALL_LINES.map(line => <p key={line}>{line}</p>)}
           <p>{LOCAL_DATA_NOTE}</p>
         </div>
-      </section>
+      </details>
     </div>
   </WorkspaceDialog>;
 }
