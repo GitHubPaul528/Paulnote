@@ -545,6 +545,29 @@ describe('Paulnote in Chrome', () => {
     expect(await find('[aria-label="分栏标题"]:focus')).toBe(true);
   });
 
+  it('opens an untitled document ready to type and preserves authored titles', async () => {
+    const id = await page.evaluate(() => window.fixture.useWorkspaceStore.getState().createCard('document', { x: 650, y: 460 }));
+    const root = card(id) + ' [data-document-view]';
+    const title = 'dialog[open] [aria-label="文档标题"]';
+    const open = async () => {
+      await doubleClick(await point(root, 0.5, 30));
+      await expect.poll(() => find(title + ':focus')).toBe(true);
+      return page.evaluate(selector => {
+        const input = document.querySelector(selector);
+        return [input.value, getComputedStyle(input, '::placeholder').opacity];
+      }, title);
+    };
+    expect(await open()).toEqual(['', '0']);
+    await type('dialog[open] [aria-label="正文"]', '正文草稿');
+    await key('Escape');
+    expect((await persisted()).cards[id]).toMatchObject({ title: '未命名文档', body: '正文草稿' });
+    expect(await open()).toEqual(['', '0']);
+    await page.command('Input.insertText', { text: '项目计划' });
+    await key('Escape');
+    expect((await open())[0]).toBe('项目计划');
+    await key('Escape');
+  });
+
   it('activates titles, samples, media, documents, sketches, images and nested boards', async () => {
     const created = await page.evaluate(() => {
       const state = window.fixture.useWorkspaceStore.getState();
@@ -907,6 +930,8 @@ describe('Paulnote in Chrome', () => {
 
   it('saves the selected paper, strip and label independently', async () => {
     await click(card(ids.note) + ' button[aria-label="卡片样式"]');
+    expect(await page.evaluate(() => [...document.querySelectorAll('[role=dialog] [role=group] p[title]')]
+      .map(el => el.textContent))).toEqual(['底色', '色条', '组合']);
     await click('[aria-label="背景底色：薄荷青"]');
     await click('[aria-label="顶部色条：鸢尾紫"]');
     expect(await find('[aria-label="标签文字"]')).toBe(false);

@@ -116,6 +116,9 @@ export function DocumentEditorModal({ card, onClose }: { card: DocumentCard; onC
   const closed = useRef(false);
   const closeRef = useRef<() => void>(() => {});
   const [preview, setPreview] = useState(false);
+  const [titleEdited, setTitleEdited] = useState(false);
+  // Existing documents can store the default label as their actual title.
+  const titleValue = !titleEdited && card.title === '未命名文档' ? '' : card.title;
   const words = countDocumentWords(card.body);
   const chars = countDocumentChars(card.body);
 
@@ -172,9 +175,12 @@ export function DocumentEditorModal({ card, onClose }: { card: DocumentCard; onC
     onPaste={event => event.stopPropagation()}>
     <header className="flex shrink-0 flex-wrap items-start gap-3 border-b border-(--border-chrome) px-5 py-5 sm:px-8 sm:py-6">
       <div className="min-w-0 flex-1 basis-52">
-        <input data-dialog-focus aria-label="文档标题" placeholder="未命名文档" autoComplete="off" value={card.title}
-          className="w-full min-w-0 bg-transparent text-[1.75rem] font-semibold leading-[1.25] tracking-[-0.02em] outline-none placeholder:text-(--text-muted) focus-visible:shadow-[inset_0_-1px_var(--accent-primary)]"
-          onChange={event => save({ title: event.target.value })} />
+        <input data-dialog-focus aria-label="文档标题" placeholder="未命名文档" autoComplete="off" value={titleValue}
+          className="w-full min-w-0 bg-transparent text-[1.75rem] font-semibold leading-[1.25] tracking-[-0.02em] outline-none placeholder:text-(--text-muted) focus:placeholder:opacity-0 focus-visible:shadow-[inset_0_-1px_var(--accent-primary)]"
+          onChange={event => {
+            setTitleEdited(true);
+            save({ title: event.target.value });
+          }} />
         <p className="mt-1 text-meta text-(--text-muted) tabular-nums">{words} 字 · {chars} 字符</p>
       </div>
       <div className="flex shrink-0 items-center gap-2">

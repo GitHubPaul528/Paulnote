@@ -106,6 +106,7 @@ export function CardStylePopover({ card, variant = 'toolbar', onOpenChange }: {
     const paper = kind !== 'strip';
     const stripe = kind !== 'paper';
     const title = kind === 'paper' ? '背景底色' : kind === 'strip' ? '顶部色条' : '底色与色条';
+    const label = kind === 'paper' ? '底色' : kind === 'strip' ? '色条' : '组合';
     const group = kind === 'pair' ? '配套颜色' : title;
     const reset = kind === 'paper' ? '背景底色：默认' : kind === 'strip' ? '无顶部色条' : '重置';
     const base = readTokenHex('--bg-card') ?? '#ffffff';
@@ -134,7 +135,7 @@ export function CardStylePopover({ card, variant = 'toolbar', onOpenChange }: {
 
     return <div role="group" aria-label={group} className="grid gap-1.5">
       <div className="flex items-center justify-between">
-        <p className="text-ui font-medium">{title}</p>
+        <p className="text-ui font-medium" title={title}>{label}</p>
         <div className="flex items-center gap-1">
           {kind === 'paper' && card.type === 'note' && <button type="button" className={action} aria-label="背景底色：透明无框底"
             aria-pressed={transparent} onClick={() => commit({ transparent: !transparent })}>透明</button>}
