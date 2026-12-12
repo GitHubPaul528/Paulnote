@@ -24,10 +24,14 @@
   --bg-column-slot: #f6f7f8;
   --bg-table-header: #e0e4e9;
   --bg-hover: #f3f4f6;
-  --tint-sand: #f7ecd9;
-  --tint-sage: #e7efdf;
-  --tint-sky: #e5eff6;
-  --tint-blush: #fae7e5;
+  --tint-slate: #e9edf3;
+  --tint-blush: #ffe4e6;
+  --tint-sand: #fff0ca;
+  --tint-sage: #e4f2d7;
+  --tint-teal: #d6f3ec;
+  --tint-sky: #dfecff;
+  --tint-plum: #eae5ff;
+  --tint-mauve: #f6e2f5;
 
   /* Borders & Hairlines */
   --border-chrome: #e5e7eb;
@@ -39,31 +43,35 @@
   --text-primary: #1f2328;
   --text-secondary: #57606a;
   --text-muted: #5b636c;
-  --text-link: #a83c22;
-  --text-heading-accent: #1359a4;
+  --text-link: #a53c29;
+  --text-heading-accent: #2453a6;
 
   /* Interactive Accent & States */
   --accent-primary: #2563eb;      /* Selection ring, column drop line, active focus */
   --accent-primary-soft: rgba(37, 99, 235, 0.10);
   --accent-danger: #dc2626;       /* Trash drop active / destructive confirm */
 
-  /* Note Highlight Presets (Matching User Workflows) */
+  /* Fixed swatch ink matches contrastInk's black/white luminance threshold. */
+  --swatch-ink-dark: #000000;
+  --swatch-ink-light: #ffffff;
+
+  /* Note highlights */
   --hl-black-bg: #1f2328;
   --hl-black-fg: #ffffff;
-  --hl-cyan-bg: #7dd3fc;
-  --hl-cyan-fg: #0f172a;
-  --hl-yellow-bg: #e5e83a;
+  --hl-cyan-bg: #acebe4;
+  --hl-cyan-fg: #133934;
+  --hl-yellow-bg: #ffe28a;
   --hl-yellow-fg: #1f2328;
 
-  /* Board Icon Muted Studio Palette */
-  --icon-slate: #9aa5b1;
-  --icon-teal: #7ea3ad;
-  --icon-sage: #92b878;
-  --icon-rose: #d96b7c;
-  --icon-mauve: #c9a6b0;
-  --icon-plum: #b58d99;
-  --icon-blue: #4f86f7;
-  --icon-amber: #d9a45b;
+  /* Accents for board icons, strips, labels and connectors */
+  --icon-slate: #68758c;
+  --icon-rose: #cf5166;
+  --icon-amber: #bc721f;
+  --icon-sage: #588347;
+  --icon-teal: #10877e;
+  --icon-blue: #436fce;
+  --icon-plum: #7960c4;
+  --icon-mauve: #ac519c;
 
   /* Shadows */
   --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.05), 0 1px 1px rgba(15, 23, 42, 0.03);
@@ -99,10 +107,14 @@
   --text-primary: #302d27;
   --text-secondary: #595448;
   --text-muted: #676051;
-  --tint-sand: #f3e5ce;
-  --tint-sage: #e5ead6;
-  --tint-sky: #e2ebed;
-  --tint-blush: #f5e2d9;
+  --tint-slate: #eae9e7;
+  --tint-blush: #fbe2de;
+  --tint-sand: #f8eac8;
+  --tint-sage: #e7edd2;
+  --tint-teal: #dceee5;
+  --tint-sky: #e0e9f6;
+  --tint-plum: #ede5f9;
+  --tint-mauve: #f5e2ef;
 }
 
 [data-theme="dark"] {
@@ -127,16 +139,28 @@
   --accent-primary: #8abaff;
   --accent-primary-soft: rgba(138, 186, 255, 0.14);
   --accent-danger: #ff9393;
+  --icon-slate: #a6b3c9;
+  --icon-rose: #ff899b;
+  --icon-amber: #eeb05d;
+  --icon-sage: #9bc87a;
+  --icon-teal: #5bcbbc;
+  --icon-blue: #86acff;
+  --icon-plum: #b5a1ff;
+  --icon-mauve: #e392d7;
   --hl-black-bg: #111317;
   --hl-black-fg: #f3f5f7;
-  --hl-cyan-bg: #26536a;
+  --hl-cyan-bg: #18514f;
   --hl-cyan-fg: #d6f4ff;
-  --hl-yellow-bg: #595328;
+  --hl-yellow-bg: #59471e;
   --hl-yellow-fg: #fff4b1;
-  --tint-sand: #352e25;
-  --tint-sage: #293329;
-  --tint-sky: #25313b;
-  --tint-blush: #382b30;
+  --tint-slate: #303743;
+  --tint-blush: #472d36;
+  --tint-sand: #433621;
+  --tint-sage: #2f3d29;
+  --tint-teal: #213e3c;
+  --tint-sky: #263853;
+  --tint-plum: #35304f;
+  --tint-mauve: #422e44;
   --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.24);
   --shadow-card-hover: 0 4px 12px rgba(0, 0, 0, 0.28);
   --shadow-card-drag: 0 14px 28px rgba(0, 0, 0, 0.4);

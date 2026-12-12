@@ -86,7 +86,7 @@ describe('color card presentation', () => {
     expect(html).toContain('>复制<');
     expect(html).toContain('aria-label="取色"');
     expect(html).toContain('type="color"');
-    expect(html).toContain('var(--hl-black-bg)');
+    expect(html).toContain('var(--swatch-ink-dark)');
     expect(html).toContain('bg-[var(--bg-card)]');
     expect(html).not.toContain('aria-label="色名"');
     expect(html.match(/<input/g)).toHaveLength(1);
@@ -94,8 +94,8 @@ describe('color card presentation', () => {
 
   it('flips the hex ink for a deep swatch and shows a placeholder for a blank name', () => {
     const navy = markup('#0A1628', '深夜蓝');
-    expect(navy).toContain('var(--hl-black-fg)');
-    expect(navy).not.toContain('var(--hl-black-bg)');
+    expect(navy).toContain('var(--swatch-ink-light)');
+    expect(navy).not.toContain('var(--swatch-ink-dark)');
     expect(markup('#FFFFFF', '')).toContain('未命名颜色');
   });
 });
@@ -115,7 +115,7 @@ describe('color card store updates', () => {
 
   it('persists a normalized swatch and ignores invalid hex writes', async () => {
     const id = store.getState().createCard('color', {});
-    expect(store.getState().cards[id]).toMatchObject({ type: 'color', hex: '#C5A87A', name: '暖沙棕' });
+    expect(store.getState().cards[id]).toMatchObject({ type: 'color', hex: '#436FCE', name: '海湾蓝' });
 
     const next = colorCardFields('aabbcc', '  雾蓝  ');
     expect(next).toEqual({ hex: '#AABBCC', name: '雾蓝' });

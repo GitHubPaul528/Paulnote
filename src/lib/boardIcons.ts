@@ -9,6 +9,7 @@ import {
   Shapes, Ship, Shirt, ShoppingBag, Sparkles, Speaker, Star, Sun, Target, Tent, Terminal, TrainFront, Trees, Trophy,
   Tv, Umbrella, Users, Utensils, UtensilsCrossed, WandSparkles, Wine, Wrench, type LucideIcon,
 } from 'lucide-react';
+import { accents, accentNames } from './palette';
 
 /** Stored board icons: 14 legacy names, `lucide:<kebab>`, `emoji:<grapheme>`, `text:<1-2 chars>`, `asset:<assetId>`. */
 export const BOARD_ICON_CATEGORIES = ['推荐', '知识写作', '影音艺术', '旅行运动', '生活饮食', '工作开发'] as const;
@@ -19,12 +20,9 @@ export const LEGACY_BOARD_ICON_NAMES = [
 ] as const;
 export type LegacyBoardIconName = typeof LEGACY_BOARD_ICON_NAMES[number];
 
-export const BOARD_ICON_COLOR_PRESETS = ['slate', 'teal', 'sage', 'rose', 'mauve', 'plum', 'blue', 'amber'] as const;
+export const BOARD_ICON_COLOR_PRESETS = accents;
 export type BoardIconColorPreset = typeof BOARD_ICON_COLOR_PRESETS[number];
-
-export const BOARD_ICON_COLOR_LABELS: Record<BoardIconColorPreset, string> = {
-  slate: '石板', teal: '青绿', sage: '鼠尾草', rose: '玫瑰', mauve: '藕荷', plum: '梅子', blue: '蓝', amber: '琥珀',
-};
+export const BOARD_ICON_COLOR_LABELS = accentNames;
 
 export interface BoardIconEntry {
   name: string;

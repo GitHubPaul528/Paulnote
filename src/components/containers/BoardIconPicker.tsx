@@ -344,16 +344,17 @@ export function BoardIconPicker({ board, size = 'md' }: { board: Board; size?: '
     </div>
     <div role="group" aria-label="颜色" className="flex flex-wrap items-center gap-1 border-t border-(--border-chrome) pt-3">
       {BOARD_ICON_COLOR_PRESETS.map(color => <button key={color} type="button" aria-label={BOARD_ICON_COLOR_LABELS[color]}
-        aria-pressed={board.iconColor === color} className={option + ' size-6'}
+        aria-pressed={board.iconColor === color} title={BOARD_ICON_COLOR_LABELS[color]}
+        className="grid size-7 cursor-pointer place-items-center rounded-full hover:bg-(--bg-hover) aria-pressed:outline-2 aria-pressed:outline-(--accent-primary) focus-visible:outline-(--accent-primary)"
         onPointerDown={() => { colorDirty.current = false; }}
         onClick={() => { setDraftColor(null); updateBoard(board.id, { iconColor: color }); }}>
-        <span className="size-4 rounded-full" style={{ backgroundColor: 'var(--icon-' + color + ')' }} />
+        <span className="size-5 rounded-full" style={{ backgroundColor: 'var(--icon-' + color + ')' }} />
       </button>)}
       <label className="ml-auto flex items-center gap-1 text-ui text-[var(--text-secondary)]">
         自定义颜色
         {pickerHex && <input ref={colorInput} type="color" aria-label="自定义颜色" value={pickerHex}
           onInput={onColorInput} onBlur={event => commitColor(event.currentTarget.value)}
-          className="size-6 cursor-pointer rounded-full border border-[var(--border-card)] bg-transparent p-0" />}
+          className="size-5 cursor-pointer overflow-hidden rounded-full border border-(--border-card) bg-transparent p-0 [&::-moz-color-swatch]:border-none [&::-webkit-color-swatch]:border-none [&::-webkit-color-swatch-wrapper]:p-0" />}
       </label>
     </div>
   </div>;

@@ -1,3 +1,4 @@
+import { defaultSample, inks } from '../lib/palette';
 import type { Board, Card, ConnectorLine, WorkspaceSnapshot } from '../types/workspace';
 import { createBoard } from './seed';
 
@@ -174,8 +175,7 @@ export function createStarterShowcase(): WorkspaceSnapshot {
       y: 162,
       width: 180,
       zIndex: 9,
-      hex: '#C5A87A',
-      name: '暖沙棕',
+      ...defaultSample,
       createdAt: now,
       updatedAt: now,
     },
@@ -210,7 +210,7 @@ export function createStarterShowcase(): WorkspaceSnapshot {
       strokes: [
         {
           id: 'starter-s1',
-          color: 'black',
+          color: inks[0].value,
           width: 0.014,
           points: [
             { x: 0.14, y: 0.68 },
@@ -223,7 +223,7 @@ export function createStarterShowcase(): WorkspaceSnapshot {
         },
         {
           id: 'starter-s2',
-          color: 'blue',
+          color: inks[4].value,
           width: 0.012,
           points: [
             { x: 0.24, y: 0.78 },
@@ -270,7 +270,7 @@ export function createStarterShowcase(): WorkspaceSnapshot {
       strokes: [
         {
           id: 'starter-draw-1',
-          color: '#e5484d',
+          color: inks[1].value,
           width: 0.016,
           points: [
             { x: 0.08, y: 0.62 },

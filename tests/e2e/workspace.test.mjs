@@ -1,3 +1,4 @@
+import { accents, samples, connectorColors } from '../../src/lib/palette';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createServer } from 'vite';
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
@@ -491,6 +492,60 @@ describe('Paulnote in Chrome', () => {
       expect(image).toMatchObject({ id, type: 'image', boardId: 'home', columnId: null, naturalWidth: 96, naturalHeight: 64 });
       expect(after.assets.find(asset => asset.id === image.assetId)).toMatchObject({ mimeType: 'image/png', dataUrl: data });
     }
+  });
+
+  it('keeps text, highlights and connectors legible in all three themes', async () => {
+    const problems = await page.evaluate((accents, samples, connectorColors) => {
+      const root = document.documentElement;
+      const css = getComputedStyle(root);
+      const read = name => css.getPropertyValue('--' + name).trim();
+      const issues = [];
+      function luminance(name) {
+        const [r, g, b] = read(name).slice(1).match(/../g).map(value => {
+          const c = parseInt(value, 16) / 255;
+          return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      }
+      function contrast(a, b, minimum) {
+        const x = luminance(a), y = luminance(b);
+        const ratio = (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+        if (!(ratio >= minimum)) issues.push([root.dataset.theme, a, b, ratio]);
+      }
+      for (const mode of ['light', 'warm', 'dark']) {
+        root.dataset.theme = mode;
+        for (const tint of ['slate', 'blush', 'sand', 'sage', 'teal', 'sky', 'plum', 'mauve']) {
+          for (const ink of ['primary', 'secondary', 'heading-accent', 'link']) contrast('text-' + ink, 'tint-' + tint, 4.5);
+        }
+        for (const key of ['black', 'yellow', 'cyan']) contrast('hl-' + key + '-bg', 'hl-' + key + '-fg', 4.5);
+        for (const key of accents) {
+          const token = 'icon-' + key;
+          contrast(token, 'bg-card', 3);
+          if (mode === 'light') contrast(token, luminance(token) > 0.179 ? 'swatch-ink-dark' : 'swatch-ink-light', 4.5);
+          if (mode === 'light' && read('icon-' + key).toUpperCase() !== samples[key]) issues.push(key);
+        }
+        for (const { token, fallback } of connectorColors) {
+          contrast(token.slice(2), 'bg-canvas', 3);
+          if (mode === 'light' && read(token.slice(2)).toUpperCase() !== fallback) issues.push(token);
+        }
+      }
+      return issues;
+    }, accents, samples, connectorColors);
+    expect(problems).toEqual([]);
+  });
+
+  it('saves the selected paper, strip and label independently', async () => {
+    await click(card(ids.note) + ' button[aria-label="卡片样式"]');
+    await click('[aria-label="背景底色：薄荷青"]');
+    await click('[aria-label="顶部色条：鸢尾紫"]');
+    await click('[aria-label="标签颜色：松石青"]');
+    await click('[aria-label="标签文字"]');
+    await page.evaluate(() => document.querySelector('[aria-label="标签文字"]').focus());
+    await page.command('Input.insertText', { text: '调色' });
+    await click('[role="dialog"] button[type="submit"]');
+    expect((await persisted()).cards[ids.note]).toMatchObject({
+      tint: 'teal', topStripColor: 'plum', labels: [{ text: '调色', color: 'teal' }],
+    });
   });
 
   it('keeps workspace dialogs and their close controls usable on a narrow screen', async () => {

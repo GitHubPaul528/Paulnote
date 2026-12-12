@@ -1,3 +1,4 @@
+import { annotationInks as COLORS } from '../../lib/palette';
 import { X } from 'lucide-react';
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
@@ -18,13 +19,6 @@ import { deleteAsset, getAsset, putAsset } from '../../lib/idb';
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
 import type { ImageCard as ImageData, ImageStroke } from '../../types/workspace';
 
-const COLORS = [
-  ['红', 'red'],
-  ['黑', 'black'],
-  ['蓝', 'blue'],
-  ['黄', 'yellow'],
-  ['白', 'white'],
-] as const;
 const WIDTHS = [
   ['细', 0.006],
   ['中', 0.012],
@@ -136,7 +130,7 @@ export function ImageLightbox({ card, src, onClose }: { card: ImageData; src: st
   const [strokes, setStrokes] = useState<ImageStroke[]>(card.annotations ?? []);
   const [live, setLive] = useState<ImageStroke | null>(null);
   const [tool, setTool] = useState<'pen' | 'eraser'>('pen');
-  const [color, setColor] = useState<(typeof COLORS)[number][1]>('black');
+  const [color, setColor] = useState<(typeof COLORS)[number]['value']>(COLORS[0].value);
   const [brush, setBrush] = useState<(typeof WIDTHS)[number][1]>(0.012);
   const [canUndo, setCanUndo] = useState(false);
   const [status, setStatus] = useState<'idle' | 'saving' | 'error'>('idle');
@@ -356,7 +350,7 @@ export function ImageLightbox({ card, src, onClose }: { card: ImageData; src: st
         <PillButton label="画笔" pressed={tool === 'pen'} onClick={() => setTool('pen')} />
         <PillButton label="橡皮" pressed={tool === 'eraser'} onClick={() => setTool('eraser')} />
         <Divider />
-        {COLORS.map(([label, value]) => <button key={value} type="button" aria-label={label} title={label} aria-pressed={color === value} onClick={() => { setColor(value); setTool('pen'); }}
+        {COLORS.map(({ label, value }) => <button key={value} type="button" aria-label={label} title={label} aria-pressed={color === value} onClick={() => { setColor(value); setTool('pen'); }}
           className="grid size-6 shrink-0 cursor-pointer place-items-center rounded-full border border-(--border-card) focus-visible:outline-2 focus-visible:outline-(--accent-primary) aria-pressed:ring-2 aria-pressed:ring-(--accent-primary)">
           <span className="size-3.5 rounded-full border border-(--border-card)" style={{ backgroundColor: value }} />
         </button>)}

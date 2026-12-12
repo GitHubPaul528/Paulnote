@@ -1,17 +1,11 @@
+import { connectorColors } from '../../lib/palette';
 import type { ComponentType } from 'react';
 import { ArrowLeft, ArrowRight, FlipVertical2, Minus, Plus, Spline, Trash2 } from 'lucide-react';
 import type { Point } from '../../lib/geometry';
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
 import type { ConnectorLine, LineEndMarker } from '../../types/workspace';
 
-export const LINE_COLOR_PRESETS = [
-  { id: 'slate', label: '默认深灰', token: '--text-secondary' },
-  { id: 'blue', label: '主题蓝', token: '--accent-primary' },
-  { id: 'terracotta', label: '陶红', token: '--text-link' },
-  { id: 'green', label: '翠绿', token: '--icon-sage' },
-  { id: 'amber', label: '暖橙', token: '--icon-amber' },
-  { id: 'rose', label: '玫红', token: '--icon-rose' },
-] as const;
+export const LINE_COLOR_PRESETS = connectorColors;
 
 export const LINE_STROKE_WIDTHS = [
   { id: 'thin', label: '细', width: 1.5 },
@@ -108,24 +102,24 @@ export function LineToolbar({ line, midpoint, offset, zoom, zIndex }: LineToolba
   const strokeWidth = resolveLineStrokeWidth(line.strokeWidth);
   return (
     <div data-canvas-overlay role="group" aria-label="连线"
-      className="tool-popover absolute flex w-max flex-col gap-1 p-1.5 text-(--text-secondary)"
+      className="tool-popover absolute flex w-max max-w-[calc(100vw-1rem)] flex-col gap-1 p-1.5 text-(--text-secondary)"
       style={{ left: midpoint.x, top: midpoint.y - 18 / zoom, zIndex,
         transform: `translate(-50%, -100%) scale(${1 / zoom})`, transformOrigin: 'center bottom' }}
       onPointerDown={event => event.stopPropagation()} onClick={event => event.stopPropagation()}
       onDoubleClick={event => event.stopPropagation()}>
-      <div className="flex items-center gap-0.5">
-        <div role="group" aria-label="配色" className="flex items-center">
+      <div className="flex flex-wrap items-center gap-0.5">
+        <div role="group" aria-label="配色" className="flex w-full items-center justify-between border-b border-(--border-chrome) pb-1 min-[520px]:w-auto min-[520px]:border-0 min-[520px]:pb-0">
           {LINE_COLOR_PRESETS.map(preset => (
             <button key={preset.id} type="button" title={preset.label} aria-label={preset.label}
               aria-pressed={colorId === preset.id}
               onClick={() => updateLine(line.id, { color: preset.id })}
               className="grid size-6 shrink-0 cursor-pointer place-items-center rounded-(--radius-control) hover:bg-(--bg-hover) aria-pressed:outline-2 aria-pressed:outline-offset-1 aria-pressed:outline-(--accent-primary) focus-visible:outline-(--accent-primary)">
-              <span aria-hidden="true" className="size-3 rounded-full border border-(--border-card-hover)"
+              <span aria-hidden="true" className="size-3.5 rounded-full border border-(--border-card-hover)"
                 style={{ backgroundColor: `var(${preset.token})` }} />
             </button>
           ))}
         </div>
-        <Divider />
+        <span className="hidden min-[520px]:contents"><Divider /></span>
         <Tool label="起点箭头" icon={ArrowLeft} pressed={line.startMarker === 'arrow'}
           onClick={() => updateLine(line.id, { startMarker: line.startMarker === 'arrow' ? 'none' : 'arrow' })} />
         <Tool label="终点箭头" icon={ArrowRight} pressed={line.endMarker === 'arrow'}

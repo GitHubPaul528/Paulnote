@@ -1,24 +1,16 @@
+import { accents as stripPresets, accentNames as stripLabel, samples, type Accent as StripPreset } from '../../lib/palette';
 import { positionCardPopover } from './positionCardPopover';
-import { Palette } from 'lucide-react';
+import { Palette, Pipette } from 'lucide-react';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
 import type { Card, CardLabel, CardTint } from '../../types/workspace';
 
 export const clearedStrip = 'none';
-const stripPresets = ['slate', 'teal', 'sage', 'rose', 'mauve', 'plum', 'blue', 'amber'] as const;
-type StripPreset = typeof stripPresets[number];
-const stripLabel: Record<StripPreset, string> = {
-  slate: '石板', teal: '青绿', sage: '鼠尾草', rose: '玫瑰', mauve: '藕荷', plum: '梅子', blue: '蓝', amber: '琥珀',
-};
-const tintOrder: CardTint[] = ['default', 'sand', 'sage', 'sky', 'blush'];
-const tintLabel: Record<CardTint, string> = { default: '默认', sand: '沙色', sage: '草绿', sky: '天蓝', blush: '粉' };
-const tintSwatch: Record<CardTint, string> = {
-  default: 'var(--bg-card)',
-  sand: 'var(--tint-sand, color-mix(in srgb, var(--icon-amber) 20%, var(--bg-card)))',
-  sage: 'var(--tint-sage, color-mix(in srgb, var(--icon-sage) 20%, var(--bg-card)))',
-  sky: 'var(--tint-sky, color-mix(in srgb, var(--icon-blue) 16%, var(--bg-card)))',
-  blush: 'var(--tint-blush, color-mix(in srgb, var(--icon-rose) 16%, var(--bg-card)))',
+const tintOrder: CardTint[] = ['slate', 'blush', 'sand', 'sage', 'teal', 'sky', 'plum', 'mauve', 'default'];
+const tintLabel: Record<CardTint, string> = {
+  slate: '雾灰', blush: '樱粉', sand: '奶油黄', sage: '春芽绿', teal: '薄荷青',
+  sky: '晴空蓝', plum: '薰衣草', mauve: '浅丁香', default: '默认',
 };
 export const labelPresets: Array<{ text: string; color: StripPreset }> = [
   { text: '重要', color: 'rose' },
@@ -29,8 +21,8 @@ export const labelPresets: Array<{ text: string; color: StripPreset }> = [
 
 const barButton = 'inline-flex min-h-6 min-w-6 cursor-pointer items-center justify-center rounded-sm text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)]';
 const iconButton = 'grid size-6 shrink-0 cursor-pointer place-items-center rounded-[var(--radius-control)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)]';
-const swatchButton = 'grid size-7 place-items-center rounded-sm hover:bg-[var(--bg-hover)] focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)]';
-const colorInput = 'size-3.5 cursor-pointer rounded-full border border-[var(--border-card-hover)] bg-transparent p-0 [&::-moz-color-swatch]:border-none [&::-webkit-color-swatch]:border-none [&::-webkit-color-swatch-wrapper]:p-0';
+const swatchButton = 'grid size-7 max-w-full cursor-pointer place-items-center rounded-md hover:bg-[var(--bg-hover)] focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)]';
+const colorInput = 'absolute inset-0 size-full cursor-pointer opacity-0';
 
 function isPresetColor(value: string): value is StripPreset {
   return (stripPresets as readonly string[]).includes(value);
@@ -50,16 +42,16 @@ export function accentValue(color: string | undefined): string | undefined {
 
 export function tintFill(tint: CardTint | undefined): string | undefined {
   if (!tint || tint === 'default') return undefined;
-  return tintSwatch[tint];
+  return tintOrder.includes(tint) ? 'var(--tint-' + tint + ')' : undefined;
 }
 
 export function cardSurface(tint: CardTint | undefined) {
-  return tintFill(tint) ?? tintSwatch.default;
+  return tintFill(tint) ?? 'var(--bg-card)';
 }
 
 export function labelSurface(color: string) {
   const accent = accentValue(color) ?? 'var(--border-card-hover)';
-  return 'color-mix(in srgb, ' + accent + ' 24%, var(--bg-card))';
+  return 'color-mix(in srgb, ' + accent + ' 18%, var(--bg-card))';
 }
 
 export function addCardLabel(labels: readonly CardLabel[] | undefined, text: string, color: string, id: string = crypto.randomUUID()): CardLabel[] | null {
@@ -80,16 +72,31 @@ function readTokenHex(token: string) {
   return isHexColor(raw) ? raw : null;
 }
 
-function useTokenHex(token: string) {
-  const [hex, setHex] = useState<string | null>(() => readTokenHex(token));
-  useEffect(() => { setHex(readTokenHex(token)); }, [token]);
-  return hex;
+function pickerHex(color: string | undefined) {
+  if (color && isHexColor(color)) return color;
+  const key = color && isPresetColor(color) ? color : 'blue';
+  return readTokenHex('--icon-' + key) ?? samples[key];
+}
+
+function CustomColor({ label, color, onChange, onCommit }: {
+  label: string;
+  color?: string;
+  onChange: (value: string) => void;
+  onCommit?: (value: string) => void;
+}) {
+  return <label title={label} className={swatchButton + ' relative text-(--text-secondary) focus-within:outline-2 focus-within:outline-(--accent-primary)'}>
+    {color && isHexColor(color)
+      ? <span className="size-5 rounded-full border border-(--border-card) outline-2 outline-offset-1 outline-(--accent-primary)" style={{ backgroundColor: color }} />
+      : <Pipette size={15} />}
+    <input type="color" aria-label={label} className={colorInput} value={pickerHex(color)}
+      onChange={event => onChange(event.target.value)} onBlur={event => onCommit?.(event.target.value)} />
+  </label>;
 }
 
 function Swatch({ label, color, pressed, onClick }: { label: string; color: string; pressed: boolean; onClick: () => void }) {
   return <button type="button" aria-label={label} title={label} aria-pressed={pressed} className={swatchButton} onClick={onClick}>
-    <span aria-hidden="true" className={'size-4 rounded-full border border-[var(--border-card-hover)] ' +
-      (pressed ? 'outline outline-offset-1 outline-[var(--accent-primary)]' : '')} style={{ backgroundColor: color }} />
+    <span aria-hidden="true" className={'size-5 rounded-full border border-(--border-card) ' +
+      (pressed ? 'outline-2 outline-offset-1 outline-[var(--accent-primary)]' : '')} style={{ backgroundColor: color }} />
   </button>;
 }
 
@@ -114,13 +121,10 @@ export function CardStylePopover({ card, variant = 'toolbar', onOpenChange }: {
   const panel = useRef<HTMLDivElement>(null);
   const stripPreview = useRef(false);
   const panelId = useId();
-  const stripProbe = useTokenHex('--icon-blue');
-  const labelProbe = useTokenHex('--icon-rose');
   const name = card.type === 'column' ? '分栏样式' : '卡片样式';
   const transparent = card.type === 'note' && card.transparent === true;
   const presetTexts = new Set(labelPresets.map(preset => preset.text));
   const customLabels = (card.labels ?? []).filter(label => !presetTexts.has(label.text));
-  const customStrip = isHexColor(card.topStripColor ?? '') ? card.topStripColor! : stripProbe;
 
   function setOpenState(next: boolean) {
     setOpen(next);
@@ -193,40 +197,49 @@ export function CardStylePopover({ card, variant = 'toolbar', onOpenChange }: {
       }}
       className="tool-popover fixed z-50 max-h-[min(80dvh,calc(100dvh-1rem))] w-80 max-w-[calc(100vw-1rem)] overflow-auto overscroll-contain p-4 outline-none">
       <div className="grid gap-4">
+        {card.type === 'color' && <div role="group" aria-label="色卡颜色" className="grid gap-1">
+          <p className="text-ui font-medium">色卡颜色</p>
+          <div className="grid grid-cols-10 justify-items-center">
+            {stripPresets.map(key => <Swatch key={key} label={'色卡颜色：' + stripLabel[key]}
+              color={samples[key]} pressed={card.hex.toUpperCase() === samples[key]}
+              onClick={() => {
+                if (card.hex.toUpperCase() === samples[key]) return;
+                const autoName = !card.name || stripPresets.some(id => card.name === stripLabel[id] && card.hex.toUpperCase() === samples[id]);
+                commit({ hex: samples[key], name: autoName ? stripLabel[key] : card.name });
+              }} />)}
+          </div>
+        </div>}
         <div role="group" aria-label="背景底色" className="grid gap-1">
           <p className="text-ui font-medium">背景底色</p>
-          <div className="flex flex-wrap gap-0.5">
-            {card.type === 'note' && <button type="button" aria-label="背景底色：透明无框底" title="透明无框底" aria-pressed={transparent} className={swatchButton}
-              onClick={() => { if (!transparent) commit({ transparent: true }); }}>
-              <span aria-hidden="true" className={'size-4 rounded-full border border-[var(--border-card-hover)] bg-[var(--bg-card)] ' +
-                (transparent ? 'outline outline-offset-1 outline-[var(--accent-primary)]' : '')}
-                style={{ backgroundImage: 'linear-gradient(to top right, transparent 46%, var(--text-muted) 46%, var(--text-muted) 54%, transparent 54%)' }} />
-            </button>}
-            {tintOrder.map(tint => <Swatch key={tint} label={'背景底色：' + tintLabel[tint]} color={tintSwatch[tint]}
+          <div className="grid grid-cols-10 justify-items-center">
+            {tintOrder.map(tint => <Swatch key={tint} label={'背景底色：' + tintLabel[tint]} color={cardSurface(tint)}
               pressed={!transparent && (card.tint ?? 'default') === tint}
               onClick={() => {
                 if (transparent) commit({ transparent: false, tint });
                 else if ((card.tint ?? 'default') !== tint) commit({ tint });
               }} />)}
+            {card.type === 'note' && <button type="button" aria-label="背景底色：透明无框底" title="透明无框底" aria-pressed={transparent} className={swatchButton}
+              onClick={() => { if (!transparent) commit({ transparent: true }); }}>
+              <span aria-hidden="true" className={'size-5 rounded-full border border-(--border-card) bg-[var(--bg-card)] ' +
+                (transparent ? 'outline-2 outline-offset-1 outline-[var(--accent-primary)]' : '')}
+                style={{ backgroundImage: 'linear-gradient(to top right, transparent 46%, var(--text-muted) 46%, var(--text-muted) 54%, transparent 54%)' }} />
+            </button>}
           </div>
         </div>
         <div role="group" aria-label="顶部色条" className="grid gap-1">
           <p className="text-ui font-medium">顶部色条</p>
           <div className="grid grid-cols-10 items-center justify-items-center [&>*]:max-w-full">
-            <button type="button" aria-label="无顶部色条" title="无" aria-pressed={!accentValue(card.topStripColor)} className={swatchButton}
-              onClick={() => { if (card.topStripColor && card.topStripColor !== clearedStrip) commitStrip(clearedStrip, true); }}>
-              <span aria-hidden="true" className={'size-4 rounded-full border border-[var(--border-card-hover)] bg-[var(--bg-card)] ' +
-                (!accentValue(card.topStripColor) ? 'outline outline-offset-1 outline-[var(--accent-primary)]' : '')}
-                style={{ backgroundImage: 'linear-gradient(to top right, transparent 46%, var(--text-muted) 46%, var(--text-muted) 54%, transparent 54%)' }} />
-            </button>
             {stripPresets.map(preset => <Swatch key={preset} label={'顶部色条：' + stripLabel[preset]}
               color={'var(--icon-' + preset + ')'} pressed={card.topStripColor === preset}
               onClick={() => commitStrip(preset, true)} />)}
-            {customStrip && <label className={swatchButton + (isHexColor(card.topStripColor ?? '') ? ' outline outline-offset-1 outline-[var(--accent-primary)]' : '')} title="自定义色">
-              <input type="color" aria-label="自定义顶部色条" className={colorInput} value={customStrip}
-                onChange={event => commitStrip(event.target.value, false)}
-                onBlur={event => commitStrip(event.target.value, true)} />
-            </label>}
+            <button type="button" aria-label="无顶部色条" title="无" aria-pressed={!accentValue(card.topStripColor)} className={swatchButton}
+              onClick={() => { if (card.topStripColor && card.topStripColor !== clearedStrip) commitStrip(clearedStrip, true); }}>
+              <span aria-hidden="true" className={'size-5 rounded-full border border-(--border-card) bg-[var(--bg-card)] ' +
+                (!accentValue(card.topStripColor) ? 'outline-2 outline-offset-1 outline-[var(--accent-primary)]' : '')}
+                style={{ backgroundImage: 'linear-gradient(to top right, transparent 46%, var(--text-muted) 46%, var(--text-muted) 54%, transparent 54%)' }} />
+            </button>
+            <CustomColor label="自定义顶部色条" color={card.topStripColor}
+              onChange={value => commitStrip(value, false)} onCommit={value => commitStrip(value, true)} />
           </div>
         </div>
       </div>
@@ -245,7 +258,7 @@ export function CardStylePopover({ card, variant = 'toolbar', onOpenChange }: {
             return <button key={preset.text} type="button" aria-pressed={on}
               aria-label={(on ? '移除标签：' : '添加标签：') + preset.text}
               className={'rounded-full px-2 py-0.5 text-ui text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)] ' +
-                (on ? 'outline outline-offset-1 outline-[var(--accent-primary)]' : '')}
+                (on ? 'outline-2 outline-offset-1 outline-[var(--accent-primary)]' : '')}
               style={{ backgroundColor: labelSurface(preset.color) }}
               onClick={() => toggleLabel(preset.text, preset.color)}>{preset.text}</button>;
           })}
@@ -262,14 +275,10 @@ export function CardStylePopover({ card, variant = 'toolbar', onOpenChange }: {
             onKeyDown={event => { if (event.key === 'Enter' && event.nativeEvent.isComposing) event.preventDefault(); }} />
           <button type="submit" className="dialog-action dialog-primary" disabled={!draft.trim()}>添加</button>
         </div>
-        <div className="flex flex-wrap items-center gap-0.5" role="group" aria-label="标签颜色">
+        <div className="grid grid-cols-10 justify-items-center" role="group" aria-label="标签颜色">
           {stripPresets.map(preset => <Swatch key={preset} label={'标签颜色：' + stripLabel[preset]}
             color={'var(--icon-' + preset + ')'} pressed={draftColor === preset} onClick={() => setDraftColor(preset)} />)}
-          {labelProbe && <label className={swatchButton + (isHexColor(draftColor) ? ' outline outline-offset-1 outline-[var(--accent-primary)]' : '')} title="自定义色">
-            <input type="color" aria-label="自定义标签颜色" className={colorInput}
-              value={isHexColor(draftColor) ? draftColor : labelProbe}
-              onChange={event => setDraftColor(event.target.value)} />
-          </label>}
+          <CustomColor label="自定义标签颜色" color={draftColor} onChange={setDraftColor} />
         </div>
       </form>
     </div>, document.body)}

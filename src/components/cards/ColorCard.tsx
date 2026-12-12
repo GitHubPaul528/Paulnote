@@ -26,7 +26,7 @@ export function ColorCard({ card, ...frame }: CardProps<ColorData>) {
 
   const shown = normalizeHex(card.hex);
   const swatch = shown ?? 'var(--bg-column-slot)';
-  const ink = shown && contrastInk(shown) === 'light' ? 'var(--hl-black-fg)' : 'var(--hl-black-bg)';
+  const ink = shown && contrastInk(shown) === 'light' ? 'var(--swatch-ink-light)' : 'var(--swatch-ink-dark)';
   const rgb = shown ? formatRgb(shown) : '';
   const pickerValue = (shown ?? normalizeHex('000'))!.toLowerCase();
 

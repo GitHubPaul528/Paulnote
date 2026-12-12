@@ -116,7 +116,7 @@ describe('board Markdown export', () => {
 
 const tokens: Record<string, string> = {
   'text-secondary': '#57606a',
-  'accent-primary': '#2563eb',
+  'icon-blue': '#2563eb',
   'text-link': '#d94b2b',
   'icon-sage': '#92b878',
   'icon-amber': '#d9a45b',
@@ -138,7 +138,7 @@ describe('PNG export paint helpers', () => {
     expect(EXPORT_LINE_DASH).toEqual([6, 4]);
     expect(resolveExportLinePaint({ color: '#D96B7C', strokeWidth: 2.5, endMarker: 'arrow' }, () => '').color).toBe('#d96b7c');
     expect(resolveExportLinePaint({ color: 'rose', strokeWidth: 9, endMarker: 'arrow' }, () => '')).toMatchObject({
-      color: '#d96b7c', strokeWidth: 1.5,
+      color: '#cf5166', strokeWidth: 1.5,
     });
     expect(resolveExportLinePaint({ color: '#fff', endMarker: 'arrow' }, () => '').color).toBe('#57606a');
     expect(resolveExportLinePaint({ color: 'terracotta', endMarker: 'arrow' }, readToken).color).toBe('#d94b2b');
@@ -160,8 +160,8 @@ describe('PNG export paint helpers', () => {
     expect(resolveExportBoardFill('sage', readToken)).toBe('#92b878');
     expect(resolveExportBoardFill('#D96B7C', readToken)).toBe('#d96b7c');
     expect(resolveExportBoardFill('#D96B7C', () => '')).toBe('#d96b7c');
-    expect(resolveExportBoardFill('sage', () => '')).toBe('#92b878');
-    expect(resolveExportBoardFill('nope', () => '')).toBe('#9aa5b1');
+    expect(resolveExportBoardFill('sage', () => '')).toBe('#588347');
+    expect(resolveExportBoardFill('nope', () => '')).toBe('#68758c');
     expect(resolveExportBoardFill('#fff', readToken)).toBe('#9aa5b1');
   });
 

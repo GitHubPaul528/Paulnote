@@ -1,3 +1,4 @@
+import { accents } from './palette';
 import DOMPurify from 'dompurify';
 import { z } from 'zod';
 import type { PaulnoteBackupFile, StoredAsset, WorkspaceSnapshot } from '../types/workspace';
@@ -7,7 +8,7 @@ const id = z.string().min(1).refine(value => !(value in Object.prototype) && val
 const number = z.number().finite();
 const text = z.string();
 const timestamps = { createdAt: number, updatedAt: number };
-const presetColor = z.enum(['slate', 'teal', 'sage', 'rose', 'mauve', 'plum', 'blue', 'amber']);
+const presetColor = z.enum(accents);
 const hexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/);
 const boardColor = z.union([presetColor, hexColor]);
 const boardIcon = z.string().min(1).max(64);
@@ -18,7 +19,7 @@ export const boardSchema = z.object({
   viewport: z.object({ x: number, y: number, zoom: number.min(0.2).max(2) }),
   ...timestamps,
 });
-const tint = z.enum(['default', 'sand', 'sage', 'sky', 'blush']).optional();
+const tint = z.enum(['default', 'slate', 'blush', 'sand', 'sage', 'teal', 'sky', 'plum', 'mauve']).optional();
 const cardLabel = z.object({ id, text: text.max(40), color: z.string().min(1).max(32) });
 const base = { id, boardId: id, columnId: id.nullable(), order: number.int().nonnegative(),
   x: number, y: number, width: number.positive(), minHeight: number.positive().optional(), zIndex: number, tint,

@@ -1,3 +1,4 @@
+import { initialInk } from '../../lib/palette';
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { Eraser, MousePointer2, PencilLine, Redo2, Undo2 } from 'lucide-react';
 import { canvasPoint, currentViewport, type CanvasRef } from '../../hooks/useCanvasViewport';
@@ -22,7 +23,7 @@ export function CanvasDrawOverlay({ canvasRef, onExit }: { canvasRef: CanvasRef;
   const [draft, setDraft] = useState<WorldStroke | null>(null);
   const [tool, setTool] = useState<DrawTool>('pen');
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [color, setColor] = useState<string>(DRAW_COLORS[0].value);
+  const [color, setColor] = useState<string>(initialInk);
   const [widthPx, setWidthPx] = useState<number>(DRAW_WIDTHS[1].value);
   const [error, setError] = useState<string | null>(null);
   const veil = useRef<HTMLDivElement>(null);

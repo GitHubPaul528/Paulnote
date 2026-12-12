@@ -1,3 +1,4 @@
+import { accents, connectorColors, samples } from './palette';
 import { GFM, parser as markdownParser } from '@lezer/markdown';
 import { countDocumentWords } from '../components/cards/DocumentCard';
 import { headingFontSize } from '../components/cards/HeadingCard';
@@ -200,34 +201,14 @@ function wrapText(ctx: CanvasRenderingContext2D, value: string, width: number) {
 /** Canvas dash pattern shared with `LineItem` (`strokeDasharray="6 4"`). */
 export const EXPORT_LINE_DASH = [6, 4] as const;
 
-const LINE_COLOR_FALLBACKS: Record<string, { token: string; fallback: string }> = {
-  slate: { token: 'text-secondary', fallback: '#57606a' },
-  blue: { token: 'accent-primary', fallback: '#2563eb' },
-  terracotta: { token: 'text-link', fallback: '#d94b2b' },
-  green: { token: 'icon-sage', fallback: '#92b878' },
-  amber: { token: 'icon-amber', fallback: '#d9a45b' },
-  rose: { token: 'icon-rose', fallback: '#d96b7c' },
-};
-
-const BOARD_COLOR_FALLBACKS: Record<string, string> = {
-  'icon-slate': '#9aa5b1',
-  'icon-teal': '#7ea3ad',
-  'icon-sage': '#92b878',
-  'icon-rose': '#d96b7c',
-  'icon-mauve': '#c9a6b0',
-  'icon-plum': '#b58d99',
-  'icon-blue': '#4f86f7',
-  'icon-amber': '#d9a45b',
-};
-
 function isExportHex(value: string | undefined): value is string {
   return !!value && value.length === 7 && value.charCodeAt(0) === 35 && /^[0-9a-f]{6}$/i.test(value.slice(1));
 }
 
 export function resolveExportLineColor(color: string | undefined, readToken: (token: string) => string): string {
   if (isExportHex(color)) return color.toLowerCase();
-  const preset = LINE_COLOR_FALLBACKS[color ?? ''] ?? LINE_COLOR_FALLBACKS.slate;
-  return readToken(preset.token).trim() || preset.fallback;
+  const preset = connectorColors.find(entry => entry.id === color) ?? connectorColors[0];
+  return readToken(preset.token.slice(2)).trim() || preset.fallback.toLowerCase();
 }
 
 export function resolveExportLineStrokeWidth(width?: number): number {
@@ -277,7 +258,8 @@ export function resolveExportBoardFill(iconColor: string, readToken: (token: str
   if (style.startsWith('#')) return style;
   const token = /^var\(--([^)]+)\)$/.exec(style)?.[1];
   if (!token) return style;
-  return readToken(token).trim() || BOARD_COLOR_FALLBACKS[token] || BOARD_COLOR_FALLBACKS['icon-slate'];
+  const preset = accents.find(key => token === 'icon-' + key) ?? 'slate';
+  return readToken(token).trim() || samples[preset].toLowerCase();
 }
 
 export interface ScaledAnnotationStroke {
@@ -585,7 +567,7 @@ export async function exportBoardToPng(boardId: BoardId, entities: Entities, { s
         content.push(() => {
           ctx.fillStyle = shown ?? (color('bg-column-slot') || '#f6f7f8');
           ctx.fillRect(0, 0, width, block);
-          ctx.fillStyle = swatch.ink === 'light' ? (color('hl-black-fg') || '#ffffff') : (color('hl-black-bg') || '#1f2328');
+          ctx.fillStyle = swatch.ink === 'light' ? (color('swatch-ink-light') || '#ffffff') : (color('swatch-ink-dark') || '#000000');
           ctx.font = '500 15px ' + family;
           ctx.textAlign = 'center';
           ctx.fillText(swatch.hex, width / 2, block / 2 + 5);

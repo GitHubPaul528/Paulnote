@@ -1,3 +1,4 @@
+import { inks } from './palette';
 import type { ImageStroke } from '../types/workspace';
 
 /** A freehand stroke drawn directly on the canvas, in world coordinates. */
@@ -29,13 +30,7 @@ export const MIN_NORMALIZED_WIDTH = 0.004;
 export const MAX_NORMALIZED_WIDTH = 0.08;
 export const DEFAULT_CLUSTER_GAP = 48;
 
-export const DRAW_COLORS = [
-  { label: '红', value: '#e5484d' },
-  { label: '黑', value: '#1f2328' },
-  { label: '蓝', value: '#2563eb' },
-  { label: '绿', value: '#16a34a' },
-  { label: '橙', value: '#f97316' },
-] as const;
+export const DRAW_COLORS = inks;
 
 export const DRAW_WIDTHS = [
   { label: '细', value: 2 },

@@ -24,7 +24,7 @@ describe('line style helpers', () => {
     expect(LINE_STYLE_DEFAULTS).toEqual({
       color: 'slate', startMarker: 'none', endMarker: 'arrow', dashed: false, strokeWidth: 1.5,
     });
-    expect(LINE_COLOR_PRESETS.map(preset => preset.label)).toEqual(['默认深灰', '主题蓝', '陶红', '翠绿', '暖橙', '玫红']);
+    expect(LINE_COLOR_PRESETS.map(preset => preset.label)).toEqual(['默认深灰', '玫红', '陶红', '暖橙', '翠绿', '松石青', '海湾蓝', '鸢尾紫', '兰花粉']);
     expect(LINE_STROKE_WIDTHS.map(item => [item.label, item.width])).toEqual([['细', 1.5], ['中', 2.5], ['粗', 4]]);
     expect(resolveLineColorId(undefined)).toBe('slate');
     expect(resolveLineColor(undefined)).toBe('var(--text-secondary)');
@@ -59,11 +59,11 @@ describe('rendered line style controls', () => {
     createdAt: 0, updatedAt: 0,
   };
 
-  it('shows the six colors, both arrows, dash, and stroke weights in Chinese', () => {
+  it('shows the preset colors, both arrows, dash, and stroke weights in Chinese', () => {
     const html = renderToStaticMarkup(createElement(LineToolbar, {
       line, midpoint: { x: 10, y: 20 }, offset: 0, zoom: 1, zIndex: 3,
     }));
-    for (const label of ['默认深灰', '主题蓝', '陶红', '翠绿', '暖橙', '玫红', '起点箭头', '终点箭头', '虚线', '细', '中', '粗', '直线', '删除连线', '连线标签']) {
+    for (const label of [...LINE_COLOR_PRESETS.map(item => item.label), '起点箭头', '终点箭头', '虚线', '细', '中', '粗', '直线', '删除连线', '连线标签']) {
       expect(html).toContain(`aria-label="${label}"`);
     }
     expect(html).toContain('aria-label="陶红" aria-pressed="true"');

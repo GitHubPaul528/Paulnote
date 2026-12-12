@@ -38,7 +38,7 @@ export interface Board {
   updatedAt: number;
 }
 
-export type CardTint = 'default' | 'sand' | 'sage' | 'sky' | 'blush';
+export type CardTint = 'default' | 'slate' | 'blush' | 'sand' | 'sage' | 'teal' | 'sky' | 'plum' | 'mauve';
 
 export interface CardLabel {
   id: string;

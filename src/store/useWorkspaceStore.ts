@@ -1,3 +1,4 @@
+import { defaultSample } from '../lib/palette';
 import { create } from 'zustand';
 import type { Board, BoardId, Card, CardId, CardType, ConnectorLine, LineId, LineStyle, TrashEntry, Viewport, WorkspaceSnapshot, StoredAsset } from '../types/workspace';
 import { createBoard, createSeed } from './seed';
@@ -177,7 +178,7 @@ function defaults(type: CardType) {
     case 'image': return { caption: '', naturalWidth: 0, naturalHeight: 0 };
     case 'document': return { title: '未命名文档', body: '', viewMode: 'card' as const };
     case 'heading': return { text: '', level: 1 as const, align: 'left' as const };
-    case 'color': return { hex: '#C5A87A', name: '暖沙棕' };
+    case 'color': return { ...defaultSample };
     case 'media': return { mediaKind: 'audio' as const, url: '', title: '' };
     case 'sketch': return { strokes: [] };
   }

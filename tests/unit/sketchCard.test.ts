@@ -45,8 +45,8 @@ const line = (id: string, color: string, width = 0.02): ImageStroke => ({
 
 describe('sketch stroke edits', () => {
   it('exposes the drawing palette in Chinese', () => {
-    expect(SKETCH_COLORS.map(item => item.label)).toEqual(['黑', '红', '蓝', '绿', '橙']);
-    expect(SKETCH_COLORS.map(item => item.value)).toEqual(['black', 'red', 'blue', 'green', 'orange']);
+    expect(SKETCH_COLORS.map(item => item.label)).toEqual(['黑', '红', '橙', '绿', '蓝', '紫']);
+    for (const ink of SKETCH_COLORS) expect(ink.value).toMatch(/^#[0-9A-F]{6}$/);
     expect(SKETCH_WIDTHS.map(item => [item.label, item.value])).toEqual([['细', 0.006], ['中', 0.012], ['粗', 0.022]]);
   });
 
@@ -201,7 +201,7 @@ describe('sketch modal session', () => {
 
 describe('sketch modal toolbar copy', () => {
   it('keeps the Chinese palette available for the floating pill', () => {
-    expect(SKETCH_COLORS).toHaveLength(5);
+    expect(SKETCH_COLORS).toHaveLength(6);
     expect(SKETCH_WIDTHS.map(item => item.label)).toEqual(['细', '中', '粗']);
   });
 });

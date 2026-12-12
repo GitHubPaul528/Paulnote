@@ -1,3 +1,4 @@
+import { inks, initialInk } from '../../lib/palette';
 import { X } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
@@ -6,13 +7,7 @@ import { sanitizeStrokes, strokeHitsPoint, strokePointsToSvgPath } from '../../l
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
 import type { ImageStroke, SketchCard as Sketch } from '../../types/workspace';
 
-export const SKETCH_COLORS = [
-  { label: '黑', value: 'black' },
-  { label: '红', value: 'red' },
-  { label: '蓝', value: 'blue' },
-  { label: '绿', value: 'green' },
-  { label: '橙', value: 'orange' },
-] as const;
+export const SKETCH_COLORS = inks;
 
 export const SKETCH_WIDTHS = [
   { label: '细', value: 0.006 },
@@ -212,7 +207,7 @@ export function SketchModal({ card, aspect, onClose }: SketchModalProps) {
   const [live, setLive] = useState<ImageStroke | null>(null);
   const [tool, setTool] = useState<'pen' | 'select' | 'eraser'>('pen');
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [color, setColor] = useState<(typeof SKETCH_COLORS)[number]['value']>('black');
+  const [color, setColor] = useState<(typeof SKETCH_COLORS)[number]['value']>(initialInk);
   const [brush, setBrush] = useState<(typeof SKETCH_WIDTHS)[number]['value']>(0.012);
   const [error, setError] = useState('');
   const [sheet, setSheet] = useState(() => typeof window === 'undefined'
