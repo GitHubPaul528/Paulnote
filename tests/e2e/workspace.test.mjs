@@ -1178,6 +1178,27 @@ describe('Paulnote in Chrome', () => {
     expect(await page.evaluate(() => document.querySelector('dialog[open]').innerText)).toContain('assets 文件夹');
   });
 
+  it('keeps the trash actions outside the scrollport for 50 deleted items', async () => {
+    await page.command('Emulation.setDeviceMetricsOverride', { width: 416, height: 360, deviceScaleFactor: 1, mobile: false });
+    await page.evaluate(() => {
+      const s = window.fixture.useWorkspaceStore.getState();
+      for (let i = 0; i < 50; i++) s.moveCardsToTrash([s.createCard('note', { initialData: { html: 'Note ' + i } })]);
+    });
+    await click('[aria-label^="打开回收站"]');
+    const geometry = () => page.evaluate(() => {
+      const list = document.querySelector('dialog[open] ul');
+      const actions = list.previousElementSibling.getBoundingClientRect();
+      return { y: actions.top, gap: list.getBoundingClientRect().top - actions.bottom, scroll: list.scrollTop };
+    });
+    const initial = await geometry();
+    await page.evaluate(() => { document.querySelector('dialog[open] ul').scrollTop = 137; });
+    expect(await geometry()).toEqual({ y: initial.y, gap: 0, scroll: 137 });
+    await button('清空回收站');
+    expect((await geometry()).gap).toBe(0);
+    await button('取消');
+    expect(await geometry()).toEqual({ y: initial.y, gap: 0, scroll: 137 });
+  });
+
   it('previews deleted sketches and requires confirmation before permanent removal', async () => {
     await page.evaluate(() => {
       const s = window.fixture.useWorkspaceStore.getState();

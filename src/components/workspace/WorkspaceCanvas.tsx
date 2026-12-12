@@ -51,7 +51,7 @@ export function WorkspaceDialog({ title, icon: Icon, anchored, drawer, busy, chi
       <h2 tabIndex={-1} className="min-w-0 flex-1 text-panel font-semibold outline-none">{title}</h2>
       <button type="button" aria-label="关闭" disabled={busy} onClick={onClose} className="dialog-close"><X size={18} /></button>
     </header>
-    <div className="min-h-0 overflow-y-auto overscroll-contain px-4 pt-1 pb-5 sm:px-6 sm:pb-6">{children}</div>
+    {drawer ? children : <div className="min-h-0 overflow-y-auto overscroll-contain px-4 pt-1 pb-5 sm:px-6 sm:pb-6">{children}</div>}
   </dialog>;
 }
 

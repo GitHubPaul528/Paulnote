@@ -82,13 +82,13 @@ export function TrashDrawer({ onClose }: { onClose: () => void }) {
     {!entries.length ? <div className="grid justify-items-center gap-3 py-16 text-ui text-(--text-muted)">
       <Trash2 size={28} strokeWidth={1.5} />回收站为空
     </div> : <>
-      <div className="sticky top-0 z-10 border-b border-(--border-chrome) bg-(--bg-chrome) pb-2">
+      <div className="mx-4 shrink-0 border-b border-(--border-chrome) pb-2 sm:mx-6">
         {pending === 'all' ? confirmation('all') : <div className="flex items-center justify-between">
           <span className="text-meta tabular-nums text-(--text-muted)">{entries.length} 项</span>
           <button type="button" className="editor-tool hover:text-(--accent-danger)" onClick={() => setPending('all')}>清空回收站</button>
         </div>}
       </div>
-      <ul className="divide-y divide-(--border-chrome)">{entries.map(entry =>
+      <ul aria-label="已删除项目" className="min-h-0 flex-1 divide-y divide-(--border-chrome) overflow-y-auto overscroll-contain px-4 pb-5 sm:px-6 sm:pb-6 [scrollbar-width:thin]">{entries.map(entry =>
         <li key={entry.id} className="space-y-2 py-3">
           <div className="flex items-center gap-2">
             <Preview card={entry.rootCardIds.length === 1 ? entry.cards[entry.rootCardIds[0]] : undefined} />
