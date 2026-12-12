@@ -1,5 +1,6 @@
-import { useEffect, useSyncExternalStore } from 'react';
+import { useSyncExternalStore } from 'react';
 import { deleteWorkspaceMeta, getWorkspaceMeta, setWorkspaceMeta } from './idb';
+import { importBackupJSON } from './backup';
 import { useWorkspaceStore } from '../store/useWorkspaceStore';
 
 export const SYNC_FILE_NAME = 'paulnote-workspace.paulnote.json';
@@ -14,15 +15,18 @@ export type SyncPermission = 'granted' | 'denied' | 'prompt';
 export interface SyncWritable {
   write(data: string): Promise<void>;
   close(): Promise<void>;
+  abort?(): Promise<void>;
 }
 
 export interface SyncFileHandle {
   getFile(): Promise<File>;
-  createWritable(): Promise<SyncWritable>;
+  isSameEntry(other: SyncFileHandle): Promise<boolean>;
+  createWritable(options?: { mode: 'exclusive' }): Promise<SyncWritable>;
 }
 
 export interface SyncDirectoryHandle {
   readonly name: string;
+  isSameEntry?(other: SyncDirectoryHandle): Promise<boolean>;
   queryPermission(descriptor: { mode: 'readwrite' }): Promise<SyncPermission>;
   requestPermission(descriptor: { mode: 'readwrite' }): Promise<SyncPermission>;
   getFileHandle(name: string, options: { create: boolean }): Promise<SyncFileHandle>;
@@ -36,6 +40,8 @@ export interface DirectoryPickerOptions {
 export type DirectoryPicker = (options: DirectoryPickerOptions) => Promise<SyncDirectoryHandle>;
 
 export interface LocalFolderSyncState {
+  pending: { token: string; folderName: string; modifiedAt: number; boardCount: number; cardCount: number } | null;
+  candidateName: string | null;
   supported: boolean;
   status: 'connected' | 'needs-permission' | 'disconnected';
   folderName: string | null;
@@ -51,25 +57,26 @@ const restoreErrors: Record<string, string> = {
 };
 
 const listeners = new Set<() => void>();
-let handle: SyncDirectoryHandle | null = null;
+// Keep the directory and its last accepted contents in one IndexedDB record.
+interface Binding {
+  directory: SyncDirectoryHandle;
+  fingerprint: string | null;
+  lastSyncedAt: number | null;
+}
+let active: Binding | null = null;
+let candidate: SyncDirectoryHandle | null = null;
+let reviewed: FileIdentity | null = null;
+// A cancelled re-pick of the same authorized directory may resume its previous binding.
+let previousBinding: Binding | null = null;
+// Only retry a zero-byte placeholder if this session created that exact handle.
+const unfinishedFiles = new WeakMap<SyncDirectoryHandle, SyncFileHandle>();
+let epoch = 0;
 let tail: Promise<void> = Promise.resolve();
-let snapshot: LocalFolderSyncState = {
-  supported: isLocalFolderSyncSupported(),
-  status: 'disconnected',
-  folderName: null,
-  lastSyncedAt: null,
-  syncing: false,
-  error: null,
-};
-
 const serverSnapshot: LocalFolderSyncState = {
-  supported: false,
-  status: 'disconnected',
-  folderName: null,
-  lastSyncedAt: null,
-  syncing: false,
-  error: null,
+  supported: false, status: 'disconnected', folderName: null, candidateName: null,
+  lastSyncedAt: null, syncing: false, error: null, pending: null,
 };
+let snapshot = { ...serverSnapshot, supported: isLocalFolderSyncSupported() };
 
 function patch(partial: Partial<LocalFolderSyncState>) {
   snapshot = { ...snapshot, ...partial };
@@ -125,191 +132,316 @@ function browserPicker(): DirectoryPicker | undefined {
   return options => picker.call(host, options);
 }
 
-async function performSync() {
-  const dir = handle;
-  if (!dir) {
-    patch({ status: 'disconnected', folderName: null, syncing: false });
-    return;
+function currentDirectory() {
+  return candidate ?? active?.directory;
+}
+
+async function sha256(bytes: ArrayBuffer) {
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+  return Array.from(digest, byte => byte.toString(16).padStart(2, '0')).join('');
+}
+
+async function readCurrent(dir: SyncDirectoryHandle) {
+  let handle: SyncFileHandle;
+  try {
+    handle = await dir.getFileHandle(SYNC_FILE_NAME, { create: false });
+  } catch (error) {
+    // NotFound from getFile()/arrayBuffer() is a failed read of an existing entry.
+    if (error instanceof Error && error.name === 'NotFoundError') return null;
+    throw error;
   }
+  const file = await handle.getFile();
+  const bytes = await file.arrayBuffer();
+  return { handle, bytes, fingerprint: await sha256(bytes), modifiedAt: file.lastModified };
+}
+
+type DiskFile = NonNullable<Awaited<ReturnType<typeof readCurrent>>>;
+type FileIdentity = Pick<DiskFile, 'handle' | 'fingerprint'>;
+
+async function sameVersion(file: FileIdentity | null, expected: FileIdentity | null) {
+  if (!file || !expected) return file === expected;
+  return file.fingerprint === expected.fingerprint &&
+    (file.handle === expected.handle || await file.handle.isSameEntry(expected.handle));
+}
+
+async function forgetFingerprint() {
+  if (active?.fingerprint) {
+    const untrusted = { ...active, fingerprint: null };
+    await setWorkspaceMeta(SYNC_HANDLE_KEY, untrusted);
+    active = untrusted;
+  }
+}
+
+function clearChoice() {
+  reviewed = null;
+  patch({ pending: null });
+}
+
+async function showChoice(dir: SyncDirectoryHandle, file: DiskFile) {
+  if (!candidate) await forgetFingerprint();
+  if (snapshot.pending && await sameVersion(file, reviewed)) return;
+  clearChoice();
+  const result = importBackupJSON(new TextDecoder().decode(file.bytes));
+  if (!result.ok) throw new Error(restoreErrors[result.error]);
+  reviewed = { handle: file.handle, fingerprint: file.fingerprint };
+  patch({ pending: {
+    token: crypto.randomUUID(), folderName: dir.name, modifiedAt: file.modifiedAt,
+    boardCount: Object.keys(result.snapshot.boards).length, cardCount: Object.keys(result.snapshot.cards).length,
+  } });
+}
+
+async function checkPermission(dir: SyncDirectoryHandle, request = false) {
+  const permission = request
+    ? await dir.requestPermission({ mode: 'readwrite' })
+    : await dir.queryPermission({ mode: 'readwrite' });
+  if (normalizePermission(permission) !== 'granted') {
+    previousBinding = null;
+    if (!candidate) await forgetFingerprint();
+    clearChoice();
+    patch({ status: 'needs-permission', error: '需要文件夹读写授权。' });
+    return false;
+  }
+  patch({ status: 'connected' });
+  return true;
+}
+
+async function guarded(task: () => Promise<void>) {
   patch({ syncing: true, error: null });
   try {
-    let permission: SyncPermission;
-    try {
-      permission = normalizePermission(await dir.queryPermission({ mode: 'readwrite' }));
-    } catch {
-      patch({ status: 'needs-permission' });
-      return;
-    }
-    if (permission !== 'granted') {
-      patch({ status: 'needs-permission', error: null });
-      return;
-    }
-    const json = await useWorkspaceStore.getState().exportBackupJSON();
-    const fileHandle = await dir.getFileHandle(SYNC_FILE_NAME, { create: true });
-    const writable = await fileHandle.createWritable();
-    try {
-      await writable.write(json);
-    } finally {
-      await writable.close();
-    }
-    const lastSyncedAt = Date.now();
-    await setWorkspaceMeta(SYNC_LAST_AT_KEY, lastSyncedAt);
-    patch({ status: 'connected', folderName: dir.name || null, lastSyncedAt, error: null });
+    await task();
   } catch (error) {
+    clearChoice();
     if (isDenied(error)) {
-      patch({ status: 'needs-permission', error: null });
-      return;
+      previousBinding = null;
+      patch({ status: 'needs-permission', error: '需要文件夹读写授权。' });
+      if (!candidate) {
+        try { await forgetFingerprint(); }
+        catch { patch({ error: '无法保存文件夹授权状态，请重试。' }); }
+      }
+    } else {
+      patch({ error: error instanceof Error && error.message ? error.message : '读取或写入同步文件失败，请重试。' });
     }
-    patch({ error: error instanceof Error && error.message ? error.message : '同步到本地文件夹失败。' });
   } finally {
     patch({ syncing: false });
   }
 }
 
+async function acceptFile(directory: SyncDirectoryHandle, fingerprint: string, lastSyncedAt: number | null) {
+  const binding = { directory, fingerprint, lastSyncedAt };
+  await setWorkspaceMeta(SYNC_HANDLE_KEY, binding);
+  active = binding;
+  previousBinding = null;
+  candidate = null;
+  clearChoice();
+  patch({ status: 'connected', folderName: directory.name, candidateName: null, lastSyncedAt });
+}
+
+async function matches(dir: SyncDirectoryHandle, expected: FileIdentity | null) {
+  const file = await readCurrent(dir);
+  if (await sameVersion(file, expected)) return true;
+  if (!file) throw new Error('同步文件已移除，请重新选择文件夹。');
+  await showChoice(dir, file);
+  patch({ error: '同步文件已变化，请重新选择。' });
+  return false;
+}
+
+async function writeCurrent(dir: SyncDirectoryHandle, original: DiskFile | null) {
+  const json = await useWorkspaceStore.getState().exportBackupJSON();
+  const fingerprint = await sha256(new TextEncoder().encode(json).buffer);
+  if (!await matches(dir, original)) return false;
+  const handle = original?.handle ?? await dir.getFileHandle(SYNC_FILE_NAME, { create: true });
+  if (!original) unfinishedFiles.set(dir, handle);
+  // Chrome stages writes until close. Never close a partial write.
+  const writable = await handle.createWritable({ mode: 'exclusive' });
+  let committed = false;
+  try {
+    await writable.write(json);
+    const beforeClose = original ?? { handle, fingerprint: await sha256(new ArrayBuffer(0)) };
+    if (!await matches(dir, beforeClose)) return false;
+    await writable.close();
+    committed = true;
+  } finally {
+    if (!committed) await writable.abort?.().catch(() => {});
+  }
+  unfinishedFiles.delete(dir);
+  await acceptFile(dir, fingerprint, Date.now());
+  return true;
+}
+
+async function inspect(intent: 'hydrate' | 'sync' | 'review') {
+  const dir = currentDirectory();
+  if (!dir || !await checkPermission(dir)) return;
+  const file = await readCurrent(dir);
+  if (!file) {
+    if (snapshot.pending || intent === 'review') throw new Error('文件夹中没有同步文件，请重新选择文件夹。');
+    if (intent === 'sync') await writeCurrent(dir, null);
+    return;
+  }
+  const unfinished = unfinishedFiles.get(dir);
+  if (unfinished && intent === 'sync' && file.bytes.byteLength === 0 &&
+      (file.handle === unfinished || await file.handle.isSameEntry(unfinished))) {
+    await writeCurrent(dir, file);
+    return;
+  }
+  if (candidate || intent === 'review' || snapshot.pending || file.fingerprint !== active?.fingerprint) {
+    await showChoice(dir, file);
+    return;
+  }
+  if (intent === 'sync') await writeCurrent(dir, file);
+}
+
 export function hydrateLocalFolderSync() {
   return enqueue(async () => {
-    if (handle) return;
-    const supported = isLocalFolderSyncSupported();
-    try {
-      const [saved, last] = await Promise.all([
-        getWorkspaceMeta<SyncDirectoryHandle>(SYNC_HANDLE_KEY),
-        getWorkspaceMeta<number>(SYNC_LAST_AT_KEY),
-      ]);
-      const lastSyncedAt = typeof last === 'number' ? last : null;
-      if (!isDirectoryHandle(saved)) {
-        handle = null;
-        patch({ supported, status: 'disconnected', folderName: null, lastSyncedAt: null, error: null, syncing: false });
-        return;
+    if (active || candidate) return;
+    await guarded(async () => {
+      const saved = await getWorkspaceMeta<SyncDirectoryHandle | Binding>(SYNC_HANDLE_KEY);
+      if (!saved) return;
+      if (isDirectoryHandle(saved)) {
+        // Older versions persisted only the directory and a separate timestamp.
+        active = { directory: saved, fingerprint: null, lastSyncedAt: await getWorkspaceMeta<number>(SYNC_LAST_AT_KEY) ?? null };
+      } else if (isDirectoryHandle(saved.directory)) {
+        active = saved;
+      } else {
+        throw new Error('无法读取本地同步设置，请重新选择文件夹。');
       }
-      handle = saved;
-      let permission: SyncPermission;
-      try {
-        permission = normalizePermission(await saved.queryPermission({ mode: 'readwrite' }));
-      } catch {
-        permission = 'prompt';
-      }
-      patch({
-        supported,
-        status: permission === 'granted' ? 'connected' : 'needs-permission',
-        folderName: saved.name || null,
-        lastSyncedAt,
-        error: null,
-      });
-    } catch {
-      handle = null;
-      patch({ supported, status: 'disconnected', folderName: null, lastSyncedAt: null, syncing: false, error: '无法读取本地同步设置。' });
-    }
+      patch({ folderName: active.directory.name, lastSyncedAt: active.lastSyncedAt });
+      await inspect('hydrate');
+    });
   });
 }
 
 export function connectLocalFolder(picker?: DirectoryPicker) {
-  const ready = enqueue(async () => {
+  return enqueue(() => guarded(async () => {
     const choose = picker ?? browserPicker();
-    if (!choose) {
-      patch({ error: '当前浏览器不支持文件夹自动同步。' });
-      return false;
-    }
+    if (!choose) throw new Error('当前浏览器不支持文件夹自动同步。');
     let next: SyncDirectoryHandle;
     try {
       next = await choose({ mode: 'readwrite', id: 'paulnote-sync' });
     } catch (error) {
-      if (isAbort(error)) return false;
-      patch({ error: '无法关联本地文件夹。' });
-      return false;
+      if (isAbort(error)) return;
+      throw error;
     }
-    try {
-      await setWorkspaceMeta(SYNC_HANDLE_KEY, next);
-    } catch {
-      patch({ error: '无法保存文件夹授权。' });
-      return false;
+    epoch++;
+    previousBinding = null;
+    if (active?.fingerprint && (next === active.directory || await next.isSameEntry?.(active.directory))) {
+      const prior = active;
+      await forgetFingerprint();
+      previousBinding = prior;
     }
-    handle = next;
-    patch({ status: 'connected', folderName: next.name || null, error: null });
-    return true;
-  });
-  return ready.then(linked => linked ? syncNow() : undefined);
+    candidate = next;
+    clearChoice();
+    patch({ candidateName: next.name, folderName: next.name, lastSyncedAt: null });
+    await inspect('sync');
+  }));
 }
 
 export function requestLocalFolderPermission() {
-  const ready = enqueue(async () => {
-    const dir = handle;
-    if (!dir) return false;
-    try {
-      const permission = normalizePermission(await dir.requestPermission({ mode: 'readwrite' }));
-      if (permission !== 'granted') {
-        patch({ status: 'needs-permission', error: null });
-        return false;
-      }
-      patch({ status: 'connected', folderName: dir.name || null, error: null });
-      return true;
-    } catch (error) {
-      if (isAbort(error)) return false;
-      patch({ status: 'needs-permission', error: '需要重新授权才能同步。' });
-      return false;
-    }
-  });
-  return ready.then(granted => granted ? syncNow() : undefined);
+  return enqueue(() => guarded(async () => {
+    const dir = currentDirectory();
+    if (!dir) return;
+    previousBinding = null;
+    epoch++;
+    if (!candidate) await forgetFingerprint();
+    if (await checkPermission(dir, true)) await inspect('sync');
+  }));
 }
 
 export function syncNow() {
-  return enqueue(() => performSync());
+  const requestedEpoch = epoch;
+  return enqueue(async () => {
+    if (requestedEpoch === epoch) await guarded(() => inspect('sync'));
+  });
 }
 
 export function restoreFromLocalFolder() {
+  return enqueue(() => guarded(async () => {
+    epoch++;
+    if (!candidate) await forgetFingerprint();
+    await inspect('review');
+  }));
+}
+
+export function resolveLocalFolderChoice(token: string, action: 'restore' | 'replace') {
   return enqueue(async () => {
-    const dir = handle;
-    if (!dir) {
-      patch({ error: '尚未关联本地文件夹。' });
-      return;
-    }
-    let permission: SyncPermission;
-    try {
-      permission = normalizePermission(await dir.queryPermission({ mode: 'readwrite' }));
-    } catch {
-      patch({ status: 'needs-permission', error: null });
-      return;
-    }
-    if (permission !== 'granted') {
-      patch({ status: 'needs-permission', error: null });
-      return;
-    }
-    try {
-      const fileHandle = await dir.getFileHandle(SYNC_FILE_NAME, { create: false });
-      const file = await fileHandle.getFile();
-      const result = await useWorkspaceStore.getState().importBackupJSON(await file.text());
-      if (!result.ok) {
-        patch({ error: restoreErrors[result.error] ?? '无法从同步文件恢复工作区。' });
+    const dir = currentDirectory();
+    if (!dir || snapshot.pending?.token !== token) return false;
+    epoch++;
+    let completed = false;
+    await guarded(async () => {
+      if (!await checkPermission(dir)) return;
+      const file = await readCurrent(dir);
+      if (!file) throw new Error('同步文件已移除，请重新选择文件夹。');
+      if (!await sameVersion(file, reviewed)) {
+        await showChoice(dir, file);
+        patch({ error: '同步文件已变化，请重新选择。' });
         return;
       }
-      patch({ error: null });
-    } catch (error) {
-      const missing = (error instanceof DOMException || error instanceof Error) && error.name === 'NotFoundError';
-      patch({ error: missing ? '文件夹中还没有同步文件。' : '无法从同步文件恢复工作区。' });
-    }
+      if (action === 'replace') {
+        completed = await writeCurrent(dir, file);
+        return;
+      }
+      // Invalidate the old association before changing the workspace. If settings
+      // cannot be committed afterwards, a reload still cannot write A over B.
+      previousBinding = null;
+      await forgetFingerprint();
+      if (!await matches(dir, file)) return;
+      const result = await useWorkspaceStore.getState().importBackupJSON(new TextDecoder().decode(file.bytes));
+      if (!result.ok) throw new Error(restoreErrors[result.error] ?? '无法恢复工作区。');
+      completed = true;
+      try {
+        await acceptFile(dir, file.fingerprint, candidate ? null : active?.lastSyncedAt ?? null);
+      } catch {
+        throw new Error('工作区已恢复，但文件夹关联未保存，请重新关联。');
+      }
+    });
+    return completed;
   });
 }
 
+export function cancelLocalFolderChoice() {
+  return enqueue(() => guarded(async () => {
+    epoch++;
+    const prior = previousBinding;
+    previousBinding = null;
+    candidate = null;
+    clearChoice();
+    patch({ candidateName: null, folderName: active?.directory.name ?? null,
+      lastSyncedAt: active?.lastSyncedAt ?? null, status: 'disconnected' });
+    if (!active || !await checkPermission(active.directory)) return;
+    if (prior && (await readCurrent(prior.directory))?.fingerprint === prior.fingerprint) {
+      await setWorkspaceMeta(SYNC_HANDLE_KEY, prior);
+      active = prior;
+    }
+  }));
+}
+
 export function disconnectLocalFolder() {
-  return enqueue(async () => {
-    await Promise.all([
-      deleteWorkspaceMeta(SYNC_HANDLE_KEY),
-      deleteWorkspaceMeta(SYNC_LAST_AT_KEY),
-    ]);
-    handle = null;
-    patch({ status: 'disconnected', folderName: null, lastSyncedAt: null, syncing: false, error: null });
-  });
+  return enqueue(() => guarded(async () => {
+    await deleteWorkspaceMeta(SYNC_HANDLE_KEY);
+    await deleteWorkspaceMeta(SYNC_LAST_AT_KEY);
+    epoch++;
+    previousBinding = null;
+    active = candidate = null;
+    clearChoice();
+    patch({ status: 'disconnected', folderName: null, candidateName: null, lastSyncedAt: null });
+  }));
+}
+
+function mayAutoSync() {
+  return active && !candidate && !snapshot.pending && !snapshot.error && snapshot.status === 'connected';
 }
 
 export function startLocalFolderAutoSync() {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const unsubscribe = useWorkspaceStore.subscribe((state, previous) => {
-    if (!previous.hydrated) return;
-    // Store actions replace these objects when an entity updatedAt changes.
+    if (!previous.hydrated || !mayAutoSync()) return;
     if (state.boards === previous.boards && state.cards === previous.cards && state.lines === previous.lines && state.trash === previous.trash) return;
-    if (snapshot.status !== 'connected') return;
     clearTimeout(timer);
+    const scheduledEpoch = epoch;
     timer = setTimeout(() => {
-      if (snapshot.status === 'connected') void syncNow();
+      void enqueue(async () => {
+        if (scheduledEpoch === epoch && mayAutoSync()) await guarded(() => inspect('sync'));
+      });
     }, AUTOSYNC_DELAY);
   });
   return () => {
@@ -319,7 +451,5 @@ export function startLocalFolderAutoSync() {
 }
 
 export function useLocalFolderSync() {
-  const state = useSyncExternalStore(subscribe, getLocalFolderSyncSnapshot, () => serverSnapshot);
-  useEffect(() => { void hydrateLocalFolderSync(); }, []);
-  return state;
+  return useSyncExternalStore(subscribe, getLocalFolderSyncSnapshot, () => serverSnapshot);
 }

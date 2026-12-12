@@ -3,16 +3,16 @@ import { Download, FolderDown, FolderOpen, FolderSync, RefreshCw, Unlink, Upload
 import { getWorkspaceMeta, setWorkspaceMeta } from '../../lib/idb';
 import { formatBytes, getLocalStorageStats, type LocalStorageStats } from '../../lib/imageCompress';
 import {
-  LAST_MANUAL_BACKUP_KEY, connectLocalFolder, disconnectLocalFolder, getLocalFolderSyncSnapshot,
-  hydrateLocalFolderSync, requestLocalFolderPermission, restoreFromLocalFolder, startLocalFolderAutoSync,
-  syncNow, useLocalFolderSync,
+  LAST_MANUAL_BACKUP_KEY, SYNC_FILE_NAME, cancelLocalFolderChoice, connectLocalFolder,
+  disconnectLocalFolder, requestLocalFolderPermission, resolveLocalFolderChoice, restoreFromLocalFolder,
+  syncNow, useLocalFolderSync, type LocalFolderSyncState,
 } from '../../lib/localFolderSync';
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
 import { ImportMilanoteModal } from './ImportMilanoteModal';
 import { control, WorkspaceDialog } from './WorkspaceCanvas';
 
 const validationMessages: Record<string, string> = {
-  INVALID_JSON: '这不是有效的 Paulnote 备份文件。',
+  INVALID_JSON: '这不是有效的 Paulnote 备份文件。请检查文件内容及附件是否完整。',
   UNSUPPORTED_SCHEMA: '此备份使用了不受支持的版本。',
   MISSING_ROOT_BOARD: '备份缺少首页看板。',
 };
@@ -25,24 +25,16 @@ function formatSynced(at: number) {
   }).format(at);
 }
 
-let localFolderSyncBooted = false;
-function bootLocalFolderSync() {
-  if (localFolderSyncBooted || typeof window === 'undefined') return;
-  localFolderSyncBooted = true;
-  void hydrateLocalFolderSync().finally(() => { startLocalFolderAutoSync(); });
-}
-bootLocalFolderSync();
-
 export function BackupModal({ onClose }: { onClose: () => void }) {
   const [tab, setTab] = useState<'backup' | 'milanote'>('backup');
   const input = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
+  const running = useRef(false);
   const [error, setError] = useState('');
   const [status, setStatus] = useState('');
   const [stats, setStats] = useState<LocalStorageStats | null>(null);
   const [lastManualBackupAt, setLastManualBackupAt] = useState<number | null>(null);
-  const [confirmRestore, setConfirmRestore] = useState(false);
   const sync = useLocalFolderSync();
   useEffect(() => {
     let active = true;
@@ -56,17 +48,16 @@ export function BackupModal({ onClose }: { onClose: () => void }) {
     }, () => { if (active) setLastManualBackupAt(null); });
     return () => { active = false; };
   }, []);
-  useEffect(() => {
-    if (sync.status !== 'connected') setConfirmRestore(false);
-  }, [sync.status]);
-  const manualBackupStale = sync.status === 'disconnected'
+  const manualBackupStale = sync.status === 'disconnected' && !sync.candidateName
     && lastManualBackupAt !== null
     && Date.now() - lastManualBackupAt > MANUAL_BACKUP_STALE_MS;
   async function run(operation: () => Promise<void>) {
+    if (running.current) return;
+    running.current = true;
     setBusy(true); setError(''); setStatus('');
     try { await operation(); }
     catch (cause) { setError(cause instanceof Error ? cause.message : '备份操作失败。'); }
-    finally { setBusy(false); }
+    finally { running.current = false; setBusy(false); }
   }
   async function download() {
     const json = await useWorkspaceStore.getState().exportBackupJSON();
@@ -92,24 +83,6 @@ export function BackupModal({ onClose }: { onClose: () => void }) {
       void getLocalStorageStats().then(setStats, () => setStats(null));
     } else setError(validationMessages[result.error] ?? result.error);
   }
-  async function connectFolder() {
-    await connectLocalFolder();
-    const next = getLocalFolderSyncSnapshot();
-    if (!next.error && next.status === 'connected') setStatus('已关联本地文件夹。');
-  }
-  async function syncFolder() {
-    await syncNow();
-    const next = getLocalFolderSyncSnapshot();
-    if (!next.error && next.status === 'connected') setStatus('已同步到本地文件夹。');
-  }
-  async function restoreFolder() {
-    await restoreFromLocalFolder();
-    const next = getLocalFolderSyncSnapshot();
-    if (next.error || next.status !== 'connected') return;
-    setConfirmRestore(false);
-    setStatus('工作区已恢复。');
-    void getLocalStorageStats().then(setStats, () => setStats(null));
-  }
   return <WorkspaceDialog title="备份" busy={busy} onClose={onClose}>
     <div role="tablist" aria-label="备份与导入" className="mb-4 flex border-b border-(--border-chrome)">
       {(['backup', 'milanote'] as const).map(id => <button key={id} id={'tab-' + id} role="tab"
@@ -132,14 +105,14 @@ export function BackupModal({ onClose }: { onClose: () => void }) {
       </p>}
       {manualBackupStale && <p className="mb-3 text-xs text-(--text-muted)">距上次手动导出备份已超过 7 天，建议尽快再导出一份。</p>}
       <div className="flex gap-2">
-        <button className={control} disabled={busy || !!file} onClick={() => void run(download)}><Download size={15} />导出备份文件 (.paulnote.json)</button>
+        <button className={control} disabled={busy} onClick={() => void run(download)}><Download size={15} />导出备份文件 (.paulnote.json)</button>
         <button className={control} disabled={busy} onClick={() => input.current?.click()}><Upload size={15} />导入备份文件</button>
         <input hidden ref={input} type="file" accept=".json,.paulnote.json,application/json" onChange={e => {
           setFile(e.target.files?.[0] ?? null); setError(''); setStatus(''); e.target.value = '';
         }} />
       </div>
       {file && <section className="mt-4 border-t border-(--border-chrome) pt-4">
-        <p className="text-sm break-words">要用 <strong>{file.name}</strong> 替换当前的全部看板、卡片和图片吗？此操作无法撤销。</p>
+        <p className="text-sm break-words">要用 <strong>{file.name}</strong> 替换本机整个工作区吗？看板、卡片、回收站和附件都会被替换。你可以先导出备份。</p>
         <div className="mt-3 flex justify-end gap-2"><button className={control} disabled={busy} onClick={() => setFile(null)}>取消</button>
           <button className={control + ' text-(--accent-danger)'} disabled={busy} onClick={() => void run(restore)}>替换工作区</button></div>
       </section>}
@@ -147,33 +120,10 @@ export function BackupModal({ onClose }: { onClose: () => void }) {
       {(busy || status) && <p role="status" className="mt-4 text-sm text-(--text-secondary)">{busy ? '处理中…' : status}</p>}
       <section className="mt-4 border-t border-(--border-chrome) pt-4" aria-labelledby="local-folder-sync-title">
         <h3 id="local-folder-sync-title" className="text-sm font-semibold">本地文件夹自动同步</h3>
-        {!sync.supported ? <p className="mt-2 text-xs leading-normal text-(--text-muted)">当前浏览器不支持文件夹自动同步（推荐使用 Chrome / Edge），请定期手动导出备份文件。</p>
-          : sync.status === 'disconnected' ? <>
-            <button type="button" className={control + ' mt-3'} disabled={busy || sync.syncing} onClick={() => void run(connectFolder)}>
-              <FolderOpen size={15} />关联本地文件夹
-            </button>
-            <p className="mt-2 text-xs leading-normal text-(--text-muted)">选择本机目录或 iCloud / OneDrive 文件夹，编辑后自动落盘，不受浏览器清理缓存制约。</p>
-          </> : <>
-            <p className="mt-2 text-sm text-(--text-secondary)">已关联：<span className="text-(--text-primary)">{sync.folderName || '未命名文件夹'}</span></p>
-            {sync.status === 'connected' && <p className="mt-1 text-xs text-(--text-muted) tabular-nums">
-              {sync.syncing ? '正在同步…' : sync.lastSyncedAt ? '最近同步 ' + formatSynced(sync.lastSyncedAt) : '尚未同步'}
-            </p>}
-            {confirmRestore ? <div className="mt-3">
-              <p className="text-sm">要用文件夹中的同步文件替换当前的全部看板、卡片和图片吗？此操作无法撤销。</p>
-              <div className="mt-3 flex justify-end gap-2">
-                <button type="button" className={control} disabled={busy} onClick={() => setConfirmRestore(false)}>取消</button>
-                <button type="button" className={control + ' text-(--accent-danger)'} disabled={busy || sync.syncing} onClick={() => void run(restoreFolder)}>替换工作区</button>
-              </div>
-            </div> : <div className="mt-3 flex flex-wrap gap-2">
-              {sync.status === 'needs-permission'
-                ? <button type="button" className={control} disabled={busy || sync.syncing} onClick={() => void run(requestLocalFolderPermission)}><FolderSync size={15} />恢复同步授权</button>
-                : <>
-                  <button type="button" className={control} disabled={busy || sync.syncing} onClick={() => void run(syncFolder)}><RefreshCw size={15} />立即同步</button>
-                  <button type="button" className={control} disabled={busy || sync.syncing} onClick={() => setConfirmRestore(true)}><FolderDown size={15} />从文件夹恢复</button>
-                </>}
-              <button type="button" className={control} disabled={busy} onClick={() => void run(disconnectLocalFolder)}><Unlink size={15} />断开关联</button>
-            </div>}
-          </>}
+        <FolderControls sync={sync} disabled={busy || sync.syncing || !!file} run={run} onComplete={action => {
+          setStatus(action === 'restore' ? '工作区已恢复。' : '文件夹中的备份已替换。');
+          if (action === 'restore') void getLocalStorageStats().then(setStats, () => setStats(null));
+        }} />
         {sync.error && <p role="alert" className="mt-3 text-sm text-(--accent-danger)">{sync.error}</p>}
       </section>
     </div>
@@ -181,4 +131,76 @@ export function BackupModal({ onClose }: { onClose: () => void }) {
       <ImportMilanoteModal onClose={onClose} />
     </div>
   </WorkspaceDialog>;
+}
+
+type FolderChoice = 'restore' | 'replace';
+type FolderRun = (operation: () => Promise<void>) => Promise<void>;
+
+function FolderControls({ sync, disabled, run, onComplete }: {
+  sync: LocalFolderSyncState; disabled: boolean; run: FolderRun; onComplete: (action: FolderChoice) => void;
+}) {
+  const [confirmation, setConfirmation] = useState<{ token: string; action: FolderChoice } | null>(null);
+  const pending = sync.pending;
+  if (!sync.supported) return <p className="mt-2 text-xs leading-normal text-(--text-muted)">
+    当前浏览器不支持文件夹自动同步（推荐使用 Chrome / Edge），请定期手动导出备份文件。
+  </p>;
+
+  if (pending) {
+    const action = confirmation?.token === pending.token ? confirmation.action : null;
+    const confirm = async () => {
+      if (!action) return;
+      const completed = await resolveLocalFolderChoice(pending.token, action);
+      setConfirmation(null);
+      if (completed) onComplete(action);
+    };
+    return <fieldset disabled={disabled} className="mt-3 space-y-2">
+      <legend className="break-all text-sm font-medium">{pending.folderName} / {SYNC_FILE_NAME}</legend>
+      <p className="text-xs text-(--text-secondary) tabular-nums">
+        文件修改时间 {formatSynced(pending.modifiedAt)} · {pending.boardCount} 个看板 · {pending.cardCount} 张卡片
+      </p>
+      {action ? <>
+        <p className="text-sm break-words">{action === 'restore'
+          ? '文件中的看板、卡片、回收站和附件将替换本机整个工作区。你可以先导出备份。'
+          : <>要用当前工作区覆盖 <strong>{pending.folderName} / {SYNC_FILE_NAME}</strong> 吗？该文件中的原备份将被替换。</>}</p>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className={control} onClick={() => setConfirmation(null)}>返回</button>
+          <button type="button" className={control + ' text-(--accent-danger)'} onClick={() => void run(confirm)}>
+            {action === 'restore' ? '替换工作区' : '确认替换文件'}
+          </button>
+        </div>
+      </> : <div className="flex flex-wrap gap-2">
+        <button type="button" className={control} onClick={() => setConfirmation({ token: pending.token, action: 'restore' })}><FolderDown size={15} />从文件恢复</button>
+        <button type="button" className={control} onClick={() => setConfirmation({ token: pending.token, action: 'replace' })}>用当前工作区替换文件</button>
+        <button type="button" className={control} onClick={() => void run(cancelLocalFolderChoice)}>取消</button>
+      </div>}
+    </fieldset>;
+  }
+
+  const candidate = sync.candidateName;
+  const connected = sync.status === 'connected';
+  const folder = candidate ?? sync.folderName;
+  return <fieldset disabled={disabled} className="mt-3">
+    {folder && <p className="mb-1 break-words text-sm">{candidate ? '所选文件夹' : '已关联'}：{folder}</p>}
+    {connected && !candidate && <p className="mb-2 text-xs text-(--text-muted) tabular-nums">
+      {sync.syncing ? '正在同步…' : sync.lastSyncedAt ? '最近同步 ' + formatSynced(sync.lastSyncedAt) : '尚未同步'}
+    </p>}
+    <div className="flex flex-wrap gap-2">
+      {sync.status === 'needs-permission' ?
+        <button type="button" className={control} onClick={() => void run(requestLocalFolderPermission)}><FolderSync size={15} />恢复同步授权</button>
+        : candidate || (sync.error && connected) ?
+          <button type="button" className={control} onClick={() => void run(syncNow)}><RefreshCw size={15} />{candidate ? '重新读取' : '重试同步'}</button>
+          : connected && <>
+            <button type="button" className={control} onClick={() => void run(syncNow)}><RefreshCw size={15} />立即同步</button>
+            <button type="button" className={control} onClick={() => void run(restoreFromLocalFolder)}><FolderDown size={15} />从文件夹恢复</button>
+          </>}
+      {candidate ?
+        <button type="button" className={control} onClick={() => void run(cancelLocalFolderChoice)}>取消</button>
+        : <>
+          <button type="button" className={control} onClick={() => void run(connectLocalFolder)}>
+            <FolderOpen size={15} />{folder ? '更换文件夹' : '关联本地文件夹'}
+          </button>
+          {folder && <button type="button" className={control} onClick={() => void run(disconnectLocalFolder)}><Unlink size={15} />断开关联</button>}
+        </>}
+    </div>
+  </fieldset>;
 }

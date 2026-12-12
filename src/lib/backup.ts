@@ -69,7 +69,11 @@ const backupSchema = z.object({
     height: number.nonnegative(), dataUrl: text })),
 });
 
-function validReferences({ boards, cards, lines }: WorkspaceSnapshot, assets: Set<string>) {
+function validReferences(snapshot: WorkspaceSnapshot, assets: Set<string>) {
+  const { boards, cards, lines } = snapshot;
+  for (const id of referencedAssets(snapshot)) {
+    if (!assets.has(id)) return false;
+  }
   if (boards.home.parentId !== null || Object.hasOwn(boards, 'unsorted')) return false;
   const seenTargets = new Set<string>();
   const orders = new Map<string, Set<number>>();
@@ -83,7 +87,6 @@ function validReferences({ boards, cards, lines }: WorkspaceSnapshot, assets: Se
       siblings.add(card.order);
       orders.set(parent.id, siblings);
     }
-    if (card.type === 'image' && !assets.has(card.assetId)) return false;
     if (card.type === 'board') {
       if (boards[card.targetBoardId]?.parentId !== card.boardId || seenTargets.has(card.targetBoardId)) return false;
       seenTargets.add(card.targetBoardId);
@@ -125,7 +128,7 @@ export async function exportBackupJSON() {
   const { snapshot, assets } = await readBackupData();
   const available = new Set(assets.map(asset => asset.id));
   for (const id of referencedAssets(snapshot)) {
-    if (!available.has(id)) throw new Error('Missing image asset: ' + id);
+    if (!available.has(id)) throw new Error('Missing asset: ' + id);
   }
   const backup: PaulnoteBackupFile = { app: 'paulnote', schemaVersion: 1, exportedAt: Date.now(),
     snapshot, assets: await Promise.all(assets.map(toPortableAsset)) };

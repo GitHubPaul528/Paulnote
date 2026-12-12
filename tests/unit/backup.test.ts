@@ -107,3 +107,56 @@ it('rolls back the snapshot and asset store together if replacement fails', asyn
   expect(await (await getAsset('keep'))!.blob.text()).toBe('original');
   expect(await getAsset('duplicate')).toBeUndefined();
 });
+
+it('checks every live and recycled attachment before replacing the workspace', async () => {
+  await replaceWorkspace(createSeed(), []);
+  const store = createWorkspaceStore();
+  const actions = store.getState();
+  await actions.hydrateFromIDB();
+
+  // The local workspace represents an older v1 export with no trash field.
+  await putAsset({ id: 'local-image', blob: new Blob(['local bytes']), mimeType: 'image/png', width: 1, height: 1, createdAt: 1 });
+  actions.createCard('image', { initialData: { assetId: 'local-image' } });
+  actions.createCard('media', { initialData: { mediaKind: 'video', url: 'https://example.invalid/reference.mp4' } });
+  actions.updateBoard('home', { title: '本机 B' });
+  const local: PaulnoteBackupFile = JSON.parse(await actions.exportBackupJSON());
+  delete local.snapshot.trash;
+
+  expect(await actions.importBackupJSON(JSON.stringify(file()))).toEqual({ ok: true });
+  const incomingAssets = [
+    ['image', 'image/png'], ['audio', 'audio/mpeg'], ['video', 'video/mp4'], ['icon', 'image/png'],
+    ['trash-image', 'image/png'], ['trash-audio', 'audio/mpeg'], ['trash-video', 'video/mp4'], ['trash-icon', 'image/png'],
+  ];
+  for (const [id, mimeType] of incomingAssets) {
+    await putAsset({ id, mimeType, width: 1, height: 1, createdAt: 1, blob: new Blob([id, Uint8Array.of(0, 255)]) });
+  }
+  actions.updateBoard('home', { title: '目录 A', icon: 'asset:icon' });
+  actions.createCard('image', { initialData: { assetId: 'image' } });
+  actions.createCard('media', { initialData: { assetId: 'audio', mediaKind: 'audio' } });
+  actions.createCard('media', { initialData: { assetId: 'video', mediaKind: 'video' } });
+  const boardCardId = actions.createCard('board', {});
+  const boardCard = store.getState().cards[boardCardId];
+  if (boardCard.type !== 'board') throw new Error('Expected a board card');
+  const boardId = boardCard.targetBoardId;
+  actions.updateBoard(boardId, { icon: 'asset:trash-icon' });
+  actions.createCard('image', { boardId, initialData: { assetId: 'trash-image' } });
+  actions.createCard('media', { boardId, initialData: { assetId: 'trash-audio', mediaKind: 'audio' } });
+  actions.createCard('media', { boardId, initialData: { assetId: 'trash-video', mediaKind: 'video' } });
+  actions.moveCardsToTrash([boardCardId]);
+  const complete: PaulnoteBackupFile = JSON.parse(await actions.exportBackupJSON());
+
+  expect(await actions.importBackupJSON(JSON.stringify(local))).toEqual({ ok: true });
+  expect(JSON.parse(await actions.exportBackupJSON())).toMatchObject({ snapshot: local.snapshot, assets: local.assets });
+  for (const [missingId] of incomingAssets) {
+    const incomplete = { ...complete, assets: complete.assets.filter(asset => asset.id !== missingId) };
+    expect(await actions.importBackupJSON(JSON.stringify(incomplete)), missingId).toEqual({ ok: false, error: 'INVALID_JSON' });
+    expect(store.getState().boards.home.title).toBe('本机 B');
+    const after = JSON.parse(await actions.exportBackupJSON());
+    expect(after.snapshot, missingId).toEqual(local.snapshot);
+    expect(after.assets, missingId).toEqual(local.assets);
+  }
+  expect(await actions.importBackupJSON(JSON.stringify(complete))).toEqual({ ok: true });
+  const restored = JSON.parse(await actions.exportBackupJSON());
+  expect(restored.snapshot).toEqual(complete.snapshot);
+  expect(restored.assets).toEqual(complete.assets);
+});

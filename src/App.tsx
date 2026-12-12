@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { hydrateLocalFolderSync, startLocalFolderAutoSync } from './lib/localFolderSync';
+import { hydrateLocalFolderSync, startLocalFolderAutoSync, useLocalFolderSync } from './lib/localFolderSync';
 import { useShouldShowLandingPage } from './lib/pwa';
 import { useWorkspaceStore } from './store/useWorkspaceStore';
 import { PwaUpdateBanner } from './components/chrome/PwaUpdateBanner';
@@ -13,6 +13,17 @@ export default function App() {
   const showLanding = useShouldShowLandingPage();
   if (showLanding) return <LandingPage />;
   return <WorkspaceApp />;
+}
+
+function FolderSyncNotice({ onOpen }: { onOpen: () => void }) {
+  const sync = useLocalFolderSync();
+  const message = sync.pending ? '文件夹备份等待确认'
+    : sync.error || sync.status === 'needs-permission' ? '文件夹同步已暂停' : null;
+  if (!message) return null;
+  return <div role="status" className="fixed bottom-16 left-1/2 z-40 flex max-w-[95vw] -translate-x-1/2 items-center gap-3 rounded-(--radius-control) border border-(--border-chrome) bg-(--bg-chrome) px-3 py-2 text-sm shadow-(--shadow-popover)">
+    <span>{message}</span>
+    <button type="button" onClick={onOpen} className="text-(--accent-primary) underline focus-visible:outline-(--accent-primary)">查看备份</button>
+  </div>;
 }
 
 function WorkspaceApp() {
@@ -47,6 +58,7 @@ function WorkspaceApp() {
     {panel?.name === 'search' && <SearchModal canvasRef={canvasRef} onClose={close} onUnsorted={openUnsorted} />}
     {panel?.name === 'backup' && <BackupModal onClose={close} />}
     {panel?.name === 'trash' && <TrashDrawer onClose={close} />}
+    {!panel && <FolderSyncNotice onOpen={() => setPanel({ name: 'backup' })} />}
     <PwaUpdateBanner />
   </>;
 }
