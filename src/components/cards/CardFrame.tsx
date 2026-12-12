@@ -22,6 +22,7 @@ interface FrameProps extends CardProps<Card> {
 
 export function CardFrame({ card, children, actions, onDragStart, dragging = false, minResizeWidth = 96 }: FrameProps) {
   const selected = useWorkspaceStore(state => state.selectedCardIds.includes(card.id));
+  const multiSelected = useWorkspaceStore(state => state.selectedCardIds.length > 1);
   const [styleOpen, setStyleOpen] = useState(false);
   const frame = useRef<HTMLDivElement>(null);
   const resize = useRef<{ pointer: number; x: number; y: number; width: number; height: number; scale: number; ratio: number; corner: boolean } | null>(null);
@@ -86,7 +87,7 @@ export function CardFrame({ card, children, actions, onDragStart, dragging = fal
   };
 
   const inDrawer = card.boardId === 'unsorted';
-  const toolbar = <div className={((selected || styleOpen) ? 'opacity-100 pointer-events-auto ' : revealTools + ' ') + 'tool-popover absolute right-0 bottom-full z-10 flex items-center gap-0.5 p-0.5'}>
+  const toolbar = <div data-card-toolbar className={(((selected && !multiSelected) || styleOpen) ? 'opacity-100 pointer-events-auto ' : revealTools + ' ') + 'tool-popover absolute right-0 bottom-full z-10 flex w-max items-center gap-0.5 whitespace-nowrap p-0.5 [&>*]:shrink-0'}>
     {actions}
     <CardStylePopover card={card} onOpenChange={setStyleOpen} />
     <button type="button" className={toolButton} aria-label="复制副本" title="复制副本 (⌘D / Ctrl+D)"

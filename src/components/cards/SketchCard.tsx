@@ -66,6 +66,7 @@ export function SketchCard({ card, ...frame }: CardProps<Sketch>) {
   const surfaceRef = useRef<HTMLDivElement>(null);
   const transparent = card.transparent === true;
   const savedCaption = card.caption?.trim() ?? '';
+  const compact = card.width < 230 && !card.columnId;
   const showCaption = captionOpen || savedCaption.length > 0;
   const minHeight = card.minHeight ? Math.max(transparent ? 54 : 144, card.minHeight - 2) : undefined;
 
@@ -79,10 +80,10 @@ export function SketchCard({ card, ...frame }: CardProps<Sketch>) {
 
   return <CardFrame card={card} {...frame} actions={<>
     <button type="button" className={toolButton + ' h-6 gap-1 px-1.5 text-meta'} aria-label="绘制" aria-pressed={open} title="绘制" onClick={openModal}>
-      <Pencil size={13} aria-hidden="true" />绘制
+      <Pencil size={13} aria-hidden="true" />{!compact && '绘制'}
     </button>
     {!showCaption && <button type="button" className={toolButton + ' h-6 gap-1 px-1.5 text-meta'} aria-label="说明" title="说明" onClick={() => setCaptionOpen(true)}>
-      <Captions size={13} aria-hidden="true" />说明
+      <Captions size={13} aria-hidden="true" />{!compact && '说明'}
     </button>}
   </>}>
     <div className={'flex flex-col ' + (transparent ? 'min-h-14' : 'min-h-36')} style={minHeight ? { minHeight } : undefined}>

@@ -71,8 +71,9 @@ function DueDateControl({ item, index, open, setEditingId, onCommit }: {
     function outside(event: PointerEvent) {
       if (event.target instanceof Node && !root.current?.contains(event.target)) setEditingId(null);
     }
-    document.addEventListener('pointerdown', outside);
-    return () => document.removeEventListener('pointerdown', outside);
+    // Canvas selection and card dragging stop pointerdown during bubbling.
+    document.addEventListener('pointerdown', outside, true);
+    return () => document.removeEventListener('pointerdown', outside, true);
   }, [open, setEditingId]);
 
   function commit(value: string) {
@@ -228,7 +229,7 @@ const TodoContent = memo(function TodoContent({ card }: { card: Todo }) {
           }} />
       </DragFirstField>
       <button type="button" aria-label={'加粗第 ' + (index + 1) + ' 项'} aria-pressed={!!item.bold}
-        className={toolButton + ' opacity-0 group-hover/item:opacity-100 group-focus-within/item:opacity-100'}
+        className={toolButton + ' opacity-0 group-hover/item:opacity-100 group-focus-within/item:opacity-100 aria-pressed:bg-(--accent-primary-soft) aria-pressed:text-(--accent-primary)'}
         onClick={() => update(card.id, { items: editItem(card.items, item.id, { bold: !item.bold }) })}><Bold size={12} /></button>
       <DueDateControl item={item} index={index} open={editingDueId === item.id} setEditingId={setEditingDueId}
         onCommit={dueDate => setDueDate(item.id, dueDate)} />

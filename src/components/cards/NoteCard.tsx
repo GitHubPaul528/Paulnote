@@ -76,6 +76,23 @@ function serializeEditor(editor: HTMLElement, palette: ReturnType<typeof readPal
   return Array.from(editor.childNodes, child => serialize(child, {})).join('');
 }
 
+function selectedBold(range: Range): boolean | 'mixed' {
+  // A collapsed caret can have a pending typing style independent of its parent.
+  if (range.collapsed) return document.queryCommandState('bold');
+  const root = range.commonAncestorContainer;
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  let result: boolean | undefined;
+  for (let node = root.nodeType === Node.TEXT_NODE ? root : walker.nextNode(); node; node = walker.nextNode()) {
+    if (!node.parentElement || !node.textContent || !range.intersectsNode(node)) continue;
+    if (node === range.startContainer && range.startOffset === node.textContent.length) continue;
+    if (node === range.endContainer && range.endOffset === 0) continue;
+    const bold = Number(getComputedStyle(node.parentElement).fontWeight) >= 600;
+    if (result !== undefined && result !== bold) return 'mixed';
+    result = bold;
+  }
+  return result ?? document.queryCommandState('bold');
+}
+
 export function NoteCard({ card, ...frame }: CardProps<Note>) {
   const editor = useRef<HTMLDivElement>(null);
   const lastHTML = useRef<string | null>(null);
@@ -84,6 +101,7 @@ export function NoteCard({ card, ...frame }: CardProps<Note>) {
   const clickPoint = useRef<{ x: number; y: number } | null>(null);
   const [editing, setEditing] = useState(() => !card.html && Date.now() - card.createdAt < 1500);
   const [focused, setFocused] = useState(false);
+  const [bold, setBold] = useState<boolean | 'mixed'>(false);
 
   useLayoutEffect(() => {
     if (editing && editor.current && document.activeElement !== editor.current) {
@@ -141,14 +159,25 @@ export function NoteCard({ card, ...frame }: CardProps<Note>) {
   function rememberRange() {
     const selection = window.getSelection();
     if (selection?.rangeCount && editor.current?.contains(selection.anchorNode) &&
-      editor.current.contains(selection.focusNode)) range.current = selection.getRangeAt(0).cloneRange();
+      editor.current.contains(selection.focusNode)) {
+      range.current = selection.getRangeAt(0).cloneRange();
+      setBold(selectedBold(range.current));
+    }
   }
+
+  useLayoutEffect(() => {
+    if (!focused) return;
+    rememberRange();
+    document.addEventListener('selectionchange', rememberRange);
+    return () => document.removeEventListener('selectionchange', rememberRange);
+  }, [focused]);
 
   function apply(format: Format) {
     const el = editor.current!;
     const selection = window.getSelection();
     el.focus();
-    if (range.current && selection && el.contains(range.current.commonAncestorContainer)) {
+    // Replacing an unchanged caret clears the browser's pending bold style.
+    if (range.current && selection && !el.contains(selection.anchorNode) && el.contains(range.current.commonAncestorContainer)) {
       selection.removeAllRanges();
       selection.addRange(range.current);
     }
@@ -256,7 +285,7 @@ export function NoteCard({ card, ...frame }: CardProps<Note>) {
           save();
         }}
         onDrop={event => event.preventDefault()} />
-      {focused && <NoteFormatBar apply={apply} />}
+      {focused && <NoteFormatBar bold={bold} apply={apply} />}
     </div>
   </CardFrame>;
 }

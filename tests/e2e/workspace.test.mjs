@@ -316,6 +316,27 @@ describe('Paulnote in Chrome', () => {
     expect((await persisted()).cards[ids.todo]).toMatchObject({ x: 838, y: 60 });
   });
 
+  it('dismisses the due date on canvas and card presses without clearing a chosen date', async () => {
+    const root = card(ids.todo);
+    const trigger = root + ' button[aria-haspopup="dialog"][title="设置截止日期"]';
+    const picker = root + ' input[type=date]';
+    const press = async pos => drag(pos, pos);
+    await press(await point(trigger, 0.5, 10));
+    expect(await find(picker)).toBe(true);
+    await press({ x: 1160, y: 560 });
+    expect(await find(picker)).toBe(false);
+    expect((await persisted()).cards[ids.todo].items[0].dueDate).toBeUndefined();
+    await press(await point(trigger, 0.5, 10));
+    await press(await point(root + ' [role=dialog] button', 0.5, 12));
+    const date = (await persisted()).cards[ids.todo].items[0].dueDate;
+    expect(date).toBeTruthy();
+    if (!await find(picker)) await press(await point(trigger, 0.5, 10));
+    expect(await find(picker)).toBe(true);
+    await press(await point(root + ' [aria-label="清单标题"]', 0.1, 10));
+    expect(await find(picker)).toBe(false);
+    expect((await persisted()).cards[ids.todo].items[0].dueDate).toBe(date);
+  });
+
   it('keeps todo controls clickable and drags wrapped text into a column after blur', async () => {
     const root = card(ids.todo);
     const field = label => root + ' [aria-label="' + label + '"]';
@@ -543,6 +564,48 @@ describe('Paulnote in Chrome', () => {
     }
     await activate(ids.board);
     await expect.poll(() => page.evaluate(() => window.fixture.useWorkspaceStore.getState().activeBoardId)).toBe(ids.nested);
+  });
+
+  it('shows one single-line toolbar when hovering a multi-selected sketch', async () => {
+    const [a, b] = await page.evaluate(() => {
+      const s = window.fixture.useWorkspaceStore.getState();
+      const ids = [800, 1100].map(x => s.createCard('sketch', { x, y: 480 }));
+      s.updateCard(ids[1], { width: 96 });
+      s.selectCards(ids);
+      return ids;
+    });
+    for (const id of [a, b]) {
+      await page.command('Input.dispatchMouseEvent', { type: 'mouseMoved', ...await point(card(id), 0.5, 40) });
+      await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('[data-card-type=sketch] [data-card-toolbar]')]
+        .filter(el => getComputedStyle(el).opacity === '1')
+        .map(el => [el.closest('[data-card-id]').dataset.cardId,
+          [...el.querySelectorAll('button')].every(btn => btn.scrollHeight <= btn.clientHeight)]))).toEqual([[id, true]]);
+    }
+  });
+
+  it('reflects bold at the caret, across mixed text and after toolbar and shortcut toggles', async () => {
+    await activate(ids.note);
+    const root = card(ids.note);
+    const button = root + ' [aria-label="加粗"]';
+    const pressed = () => page.evaluate(sel => document.querySelector(sel).getAttribute('aria-pressed'), button);
+    const select = mode => page.evaluate((root, mode) => {
+      const p = document.querySelector(root + ' [contenteditable=true] p');
+      const selection = window.getSelection();
+      if (mode === 'mixed') selection.selectAllChildren(p);
+      else selection.collapse(mode === 'strong' ? p.querySelector('strong').firstChild : p.firstChild, 1);
+    }, root, mode);
+    await select('plain');
+    await expect.poll(pressed).toBe('false');
+    await select('strong');
+    await expect.poll(pressed).toBe('true');
+    await select('mixed');
+    await expect.poll(pressed).toBe('mixed');
+    await select('plain');
+    await expect.poll(pressed).toBe('false');
+    await key('b', 2);
+    await expect.poll(pressed).toBe('true');
+    await click(button);
+    await expect.poll(pressed).toBe('false');
   });
 
   it('wraps selected rich text, inserts dates and preserves formatting through a theme change', async () => {
