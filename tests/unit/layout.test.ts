@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
-import { alignCards, computeContentBounds, distributeCards, type Alignment } from '../../src/lib/layout';
+import { alignCards, computeContentBounds, distributeCards, separateOverlaps, type Alignment } from '../../src/lib/layout';
 import { replaceWorkspace } from '../../src/lib/idb';
 import { createSeed } from '../../src/store/seed';
 import { createWorkspaceStore } from '../../src/store/useWorkspaceStore';
@@ -11,6 +11,54 @@ const rects = [
   { id: 'b', x: 10, y: -30, width: 20, height: 60 },
   { id: 'c', x: 90, y: 20, width: 30, height: 10 },
 ];
+
+describe('exact card overlaps', () => {
+  const base = { id: 'base', x: -17.5, y: 20, width: 240, height: 105.5, zIndex: 1 };
+
+  it('keeps the bottom card and skips occupied grid positions in paint order', () => {
+    expect(separateOverlaps([
+      { ...base, id: 'top', zIndex: 4 },
+      base,
+      { ...base, id: 'tie' },
+      { ...base, id: 'neighbor', x: 0.5, y: 38, zIndex: 9 },
+    ])).toEqual([{ id: 'tie', x: 18.5, y: 56 }, { id: 'top', x: 36.5, y: 74 }]);
+  });
+
+  it('allows partial coverage and dimensions that differ by a fraction of a pixel', () => {
+    expect(separateOverlaps([base, { ...base, id: 'x', x: -17.4 }, { ...base, id: 'y', y: 19.9 },
+      { ...base, id: 'width', width: 239.9 }, { ...base, id: 'height', height: 105.4 }])).toEqual([]);
+  });
+
+  it('only moves free cards on the active board and ignores stale measurements', async () => {
+    await replaceWorkspace(createSeed(), []);
+    const state = createWorkspaceStore().getState;
+    await state().hydrateFromIDB();
+    const s = state();
+    const board = s.createCard('board', { x: 400 });
+    const portal = state().cards[board];
+    if (portal.type !== 'board') throw Error('Expected board');
+    const column = s.createCard('column', { x: 500 });
+    const origin = { x: base.x, y: base.y };
+    const ids = [
+      s.createCard('note', origin),
+      s.createCard('note', { ...origin, boardId: portal.targetBoardId }),
+      s.createCard('note', { ...origin, columnId: column }),
+      s.createCard('note', { ...origin, boardId: 'unsorted' }),
+      s.createCard('note', { ...origin, x: 100 }),
+    ];
+    const before = state().cards;
+    const boxes = ids.map(id => ({ ...base, id }));
+    s.resolveCardOverlaps(boxes);
+    expect(state().cards).toBe(before);
+    const top = s.createCard('todo', origin);
+    s.resolveCardOverlaps([...boxes, { ...base, id: top }]);
+    expect(state().cards[top]).toMatchObject({ x: 0.5, y: 38 });
+    s.undo();
+    expect(state().cards).toEqual(before);
+    s.redo();
+    expect(JSON.parse(await s.exportBackupJSON()).snapshot.cards[top]).toMatchObject({ x: 0.5, y: 38 });
+  });
+});
 
 describe('selection layout', () => {
   const cases: [Alignment, number[][]][] = [

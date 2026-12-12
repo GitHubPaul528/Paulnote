@@ -39,8 +39,14 @@ function LocalMedia({ assetId, kind, title }: { assetId: string; kind: MediaData
     return () => { current = false; };
   }, [assetId]);
   const label = title.trim() || (kind === 'video' ? '本地视频' : '本地音频');
-  if (url === undefined) return <p role="status" className="px-3 py-6 text-center text-xs text-[var(--text-muted)]">正在加载…</p>;
-  if (!url || failed) return <p role="status" className="px-3 py-6 text-center text-xs text-[var(--text-secondary)]">无法播放本地文件</p>;
+  if (!url || failed) {
+    // Keep the player's footprint during loading so placeholder sizes don't
+    // trigger a permanent card offset when restoring a board.
+    const size = kind === 'video' ? 'aspect-video w-full' : 'h-[66px]';
+    return <p role="status" className={'grid place-items-center px-3 text-center text-xs text-[var(--text-secondary)] ' + size}>
+      {url === undefined ? '正在加载…' : '无法播放本地文件'}
+    </p>;
+  }
   if (kind === 'video') {
     return <div className="overflow-hidden rounded-t-[var(--radius-card)] bg-[var(--bg-column-slot)]" onPointerDown={keepPlayback}>
       <video src={url} controls playsInline preload="metadata" aria-label={label} onError={() => setFailed(true)}

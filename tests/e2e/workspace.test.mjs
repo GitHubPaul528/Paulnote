@@ -232,6 +232,53 @@ describe('Paulnote in Chrome', () => {
     });
   });
 
+  it('offsets the raised card by one world grid step on a zoomed drop, with one undo and redo', async () => {
+    const [moving, fixed] = await page.evaluate(`import('/src/store/useWorkspaceStore.ts').then(({ useWorkspaceStore }) => {
+      const s = useWorkspaceStore.getState();
+      s.setViewport('home', { x: 0, y: 0, zoom: 0.75 });
+      return [720, 1080].map(x => s.createCard('todo', { x, y: 540, initialData: { title: 'Task ' + x } }));
+    })`);
+    const coords = async () => {
+      const { cards } = await persisted();
+      return [moving, fixed].map(id => [cards[id].x, cards[id].y]);
+    };
+    const title = id => card(id) + ' [aria-label="清单标题"]';
+    // Wait for the zoom transform to be painted before sampling either pointer coordinate.
+    await expect.poll(() => page.evaluate(selector => document.querySelector(selector)?.getBoundingClientRect().width,
+      card(moving))).toBe(180);
+    const original = [[720, 540], [1080, 540]];
+    const offset = [[1098, 558], [1080, 540]];
+    expect(await coords()).toEqual(original);
+    await drag(await point(title(moving), 0.1, 8), await point(title(fixed), 0.1, 8));
+    await expect.poll(coords).toEqual(offset);
+    await key('z', 2);
+    await expect.poll(coords).toEqual(original);
+    await key('z', 10);
+    await expect.poll(coords).toEqual(offset);
+    await reloadWorkspace();
+    await expect.poll(() => page.evaluate(selector => document.querySelector(selector)?.getBoundingClientRect().width,
+      card(fixed))).toBe(180);
+    const corner = await point(card(fixed), 0, 0);
+    expect(await point(card(moving), 0, 0)).toEqual({ x: corner.x + 13.5, y: corner.y + 13.5 });
+  });
+
+  it('reserves occupied positions on creation and rechecks when content heights become equal', async () => {
+    const [bottom, next, upper, tall] = await page.evaluate(`import('/src/store/useWorkspaceStore.ts').then(({ useWorkspaceStore }) => {
+      const s = useWorkspaceStore.getState();
+      const pos = { x: 790, y: 455 };
+      return [s.createCard('todo', pos), s.createCard('todo', { x: 808, y: 473 }), s.createCard('todo', pos),
+        s.createCard('todo', { ...pos, initialData: { items: [{ id: 'row', text: 'Read', done: false }] } })];
+    })`);
+    const coords = async () => {
+      const { cards } = await persisted();
+      return [bottom, next, upper, tall].map(id => [cards[id].x, cards[id].y]);
+    };
+    await expect.poll(coords).toEqual([[790, 455], [808, 473], [826, 491], [790, 455]]);
+    await page.evaluate(`import('/src/store/useWorkspaceStore.ts').then(({ useWorkspaceStore }) =>
+      useWorkspaceStore.getState().updateCard(${JSON.stringify(tall)}, { items: [] }))`);
+    await expect.poll(coords).toEqual([[790, 455], [808, 473], [826, 491], [844, 509]]);
+  });
+
   it('moves a multi-selection together, connects cards and deletes the group via Trash', async () => {
     const before = await persisted();
     const lineIds = () => page.evaluate(() => [...document.querySelectorAll('[data-line-id]')].map(el => el.dataset.lineId).sort());

@@ -3,6 +3,7 @@ import type { Board, BoardId, Card, CardId, CardType, ConnectorLine, LineId, Lin
 import { createBoard, createSeed } from './seed';
 import { createStarterShowcase } from './starterBoard';
 import { clampZoom } from '../lib/geometry';
+import { separateOverlaps, type CardRect } from '../lib/layout';
 import * as db from '../lib/idb';
 import * as backup from '../lib/backup';
 
@@ -30,6 +31,7 @@ export interface WorkspaceState {
   createCard: (type: CardType, opts: { boardId?: BoardId; columnId?: CardId | null; x?: number; y?: number; initialData?: Partial<Card> }) => CardId;
   updateCard: (cardId: CardId, patch: Partial<Card>, recordHistory?: boolean) => void;
   moveCards: (updates: Array<{ id: CardId; x: number; y: number }>, recordHistory?: boolean, raise?: boolean) => void;
+  resolveCardOverlaps: (rects: readonly CardRect[]) => void;
   moveCardToColumn: (cardId: CardId, columnId: CardId, insertIndex: number) => void;
   detachCardFromColumn: (cardId: CardId, worldX: number, worldY: number) => void;
   deleteCards: (cardIds: CardId[]) => void;
@@ -398,6 +400,24 @@ export function createWorkspaceStore(seedFactory: () => WorkspaceSnapshot = crea
           }
         }
         if (ids.length) change({ ...entities(state), cards }, 'move:' + ids.sort().join(','), record);
+      },
+      resolveCardOverlaps(rects) {
+        if (!editable()) return;
+        const state = get();
+        const updates = separateOverlaps(rects.flatMap(rect => {
+          const card = state.cards[rect.id];
+          if (!card || card.boardId !== state.activeBoardId || card.columnId !== null ||
+              card.x !== rect.x || card.y !== rect.y || !(rect.width > 0 && rect.height > 0)) return [];
+          return [{ ...rect, zIndex: card.zIndex }];
+        }));
+        if (!updates.length) return;
+        const cards = { ...state.cards };
+        for (const { id, x, y } of updates) {
+          cards[id] = { ...cards[id], x, y, updatedAt: Date.now() };
+        }
+        // This completes the current layout, including after redo or import.
+        // A separate history entry would make undo restore the overlap.
+        apply({ ...entities(state), cards });
       },
       moveCardToColumn(id, columnId, index) {
         if (get().cards[id]?.type !== 'column' && get().cards[columnId]?.type === 'column') {

@@ -1,9 +1,37 @@
 import type { CardId } from '../types/workspace';
-import type { Rect } from './geometry';
+import { GRID_STEP, type Rect } from './geometry';
 
 export interface CardRect extends Rect { id: CardId }
 export type Alignment = 'left' | 'centerX' | 'right' | 'top' | 'middleY' | 'bottom';
 export type Axis = 'horizontal' | 'vertical';
+
+/** One board, in DOM order. Equal z-indices paint later siblings on top. */
+export function separateOverlaps(rects: readonly (CardRect & { zIndex: number })[]) {
+  const occupied = new Set<string>();
+  const stacked = [];
+  for (const rect of [...rects].sort((a, b) => a.zIndex - b.zIndex)) {
+    const { x, y, width, height } = rect;
+    const key = [x, y, width, height].join(',');
+    if (occupied.has(key)) stacked.push(rect);
+    else occupied.add(key);
+  }
+
+  // Reserve every original position before placing duplicates, so a cascade
+  // never dislodges a card that was already visible.
+  const updates = [];
+  for (const { id, x, y, width, height } of stacked) {
+    for (let step = 1; step <= rects.length; step++) {
+      const nextX = x + step * GRID_STEP;
+      const nextY = y + step * GRID_STEP;
+      const key = [nextX, nextY, width, height].join(',');
+      if (occupied.has(key)) continue;
+      occupied.add(key);
+      updates.push({ id, x: nextX, y: nextY });
+      break;
+    }
+  }
+  return updates;
+}
 
 export function computeContentBounds(rects: readonly CardRect[]) {
   if (!rects.length) return null;

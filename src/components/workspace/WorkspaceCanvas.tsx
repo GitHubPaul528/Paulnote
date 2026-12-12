@@ -77,6 +77,36 @@ function useBoardHistory() {
   }, []);
 }
 
+function useSeparateOverlaps(canvasRef: CanvasRef, freeCards: Card[], dragging: boolean) {
+  useLayoutEffect(() => {
+    const root = canvasRef.current;
+    if (!root || dragging || freeCards.length < 2) return;
+    // Avoid layout reads entirely on boards with distinct top-left corners.
+    const origins = new Set(freeCards.map(card => card.x + ',' + card.y));
+    if (origins.size === freeCards.length) return;
+
+    const byId = new Map(freeCards.map(card => [card.id, card]));
+    const nodes = root.querySelectorAll<HTMLElement>('[data-canvas-world] > [data-card-id]');
+    function reconcile() {
+      if (root!.querySelector('[data-dragging="true"], [data-corner]:active, [role="separator"]:active')) return;
+      const rects: CardRect[] = [];
+      for (const node of nodes) {
+        const card = byId.get(node.dataset.cardId!);
+        if (!card) continue;
+        // Border-box CSS dimensions exclude the canvas zoom and drag transform.
+        const style = getComputedStyle(node);
+        rects.push({ id: card.id, x: card.x, y: card.y, width: parseFloat(style.width), height: parseFloat(style.height) });
+      }
+      useWorkspaceStore.getState().resolveCardOverlaps(rects);
+    }
+    // Media loading and text wrapping can change height after the initial render.
+    const observer = new ResizeObserver(reconcile);
+    for (const node of nodes) observer.observe(node, { box: 'border-box' });
+    reconcile();
+    return () => observer.disconnect();
+  }, [canvasRef, freeCards, dragging]);
+}
+
 export function WorkspaceCanvas({ canvasRef, onOpenSearch, onOpenBackup, onOpenUnsorted, onOpenTrash, unsortedOpen, unsortedSelectedId, onCloseUnsorted }: {
   canvasRef: CanvasRef;
   onOpenSearch: () => void;
@@ -121,6 +151,7 @@ export function WorkspaceCanvas({ canvasRef, onOpenSearch, onOpenBackup, onOpenU
     } : undefined);
   }, [canvasRef, freeCards, measure]);
   const { dragState, onDragStart } = useCardDrag();
+  useSeparateOverlaps(canvasRef, freeCards, dragState.draggingIds.length > 0);
   function openContextMenu(event: MouseEvent<HTMLDivElement>) {
     const root = canvasRef.current;
     const target = event.target;
