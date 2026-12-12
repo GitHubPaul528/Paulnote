@@ -13,7 +13,12 @@ export function DragFirstField({ children, className }: { children: ReactNode; c
       event.currentTarget.querySelector<HTMLInputElement | HTMLTextAreaElement>('input, textarea')?.focus({ preventScroll: true });
     }}
     onKeyDown={event => {
-      if (event.key !== 'Escape' || event.nativeEvent.isComposing || event.keyCode === 229) return;
+      if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+      if (event.key === 'Enter' && !event.defaultPrevented && event.target instanceof HTMLInputElement && !event.target.closest('table')) {
+        event.preventDefault();
+        event.target.blur();
+      }
+      if (event.key !== 'Escape') return;
       event.stopPropagation();
       if (event.target instanceof HTMLElement) event.target.blur();
     }}>

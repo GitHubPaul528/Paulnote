@@ -99,15 +99,15 @@ export function BackupModal({ onClose }: { onClose: () => void }) {
       </button>)}
     </div>
     <div hidden={tab !== 'backup'} id="panel-backup" role="tabpanel" aria-labelledby="tab-backup">
-      {stats && <dl className="mb-5 grid grid-cols-3 divide-x divide-(--border-chrome) text-center tabular-nums">
+      <dl aria-busy={!stats} className="mb-5 grid grid-cols-3 divide-x divide-(--border-chrome) text-center tabular-nums">
         {[
-          ['看板', stats.boardCount], ['卡片', stats.cardCount],
-          ['图片 · ' + formatBytes(stats.totalAssetBytes), stats.imageCount],
+          ['看板', stats?.boardCount ?? '—'], ['卡片', stats?.cardCount ?? '—'],
+          [stats ? '图片 · ' + formatBytes(stats.totalAssetBytes) : '图片', stats?.imageCount ?? '—'],
         ].map(([label, value]) => <div key={label} className="flex flex-col-reverse items-center gap-0.5 px-1">
           <dt className="text-meta text-(--text-muted)">{label}</dt>
           <dd className="text-panel font-semibold">{value}</dd>
         </div>)}
-      </dl>}
+      </dl>
       {manualBackupStale && <p className="mb-3 text-meta text-(--text-muted)">距上次手动导出备份已超过 7 天，建议尽快再导出一份。</p>}
       <div className="flex flex-col gap-2 sm:flex-row">
         <button className={primary + ' flex-1'} disabled={busy} onClick={() => void run(download)}><Download size={15} />导出备份文件 (.paulnote.json)</button>

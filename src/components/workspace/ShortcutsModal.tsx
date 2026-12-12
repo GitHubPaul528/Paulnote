@@ -15,6 +15,7 @@ const groups = [
   {
     title: '卡片与编辑',
     items: [
+      { keys: 'Enter / F2', label: '编辑或打开选中卡片' },
       { keys: '双击空白', label: '新建笔记' },
       { keys: '⌘Z / Ctrl+Z', label: '撤销' },
       { keys: '⌘⇧Z / Ctrl+Shift+Z', label: '重做' },

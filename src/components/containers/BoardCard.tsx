@@ -16,7 +16,7 @@ export function BoardCard({ card, onDragStart }: { card: BoardCardEntity; onDrag
   if (!board) return null;
   const enter = () => useWorkspaceStore.getState().navigateToBoard(card.targetBoardId);
 
-  return <article data-card-id={card.id} data-card-type="board" data-board-target-id={card.targetBoardId}
+  return <article data-card-id={card.id} data-card-primary data-card-type="board" data-board-target-id={card.targetBoardId}
     tabIndex={0} aria-label={boardDisplayTitle(board)} onPointerDown={onDragStart}
     onDoubleClick={event => {
       const target = event.target instanceof Element

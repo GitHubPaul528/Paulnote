@@ -106,7 +106,7 @@ export function ColorCard({ card, ...frame }: CardProps<ColorData>) {
         </label>
       </div>
     </div>
-    <footer className={(editingName ? 'cursor-text select-text ' : 'cursor-grab select-none ') +
+    <footer data-card-primary className={(editingName ? 'cursor-text select-text ' : 'cursor-grab select-none ') +
       'rounded-b-[var(--radius-card)] border-t border-[var(--border-card)] bg-[var(--bg-card)] px-3 py-2.5'}
       onDoubleClick={event => {
         if ((event.target as Element).closest('input')) return;

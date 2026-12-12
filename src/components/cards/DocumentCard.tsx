@@ -1,8 +1,9 @@
+import { DragFirstField, dragField } from './DragFirstField';
 import { File, FileText, PanelTop } from 'lucide-react';
 import { useEffect, useState, type MouseEvent } from 'react';
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
 import type { DocumentCard as DocumentData } from '../../types/workspace';
-import { CardFrame, field, toolButton, type CardProps } from './CardFrame';
+import { CardFrame, toolButton, type CardProps } from './CardFrame';
 import { DocumentEditorModal } from './DocumentEditorModal';
 
 // Han / Kana / Hangul each count once. A Latin word (internal apostrophe or hyphen
@@ -58,7 +59,7 @@ export function DocumentCard({ card, ...frame }: CardProps<DocumentData>) {
       {current.viewMode === 'icon' ? <PanelTop size={14} /> : <File size={14} />}
     </button>
   }>
-    <div data-document-view={current.viewMode} className="select-none" onDoubleClick={openEditor}>
+    <div data-card-primary data-document-view={current.viewMode} className="select-none" onDoubleClick={openEditor}>
       {current.viewMode === 'icon' ? <div title="双击编辑" className="flex items-center gap-2.5 px-2.5 py-2">
         <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-(--radius-control) bg-(--bg-column-slot) text-(--text-secondary)">
           <FileText size={18} />
@@ -80,10 +81,12 @@ export function DocumentCard({ card, ...frame }: CardProps<DocumentData>) {
               <span className={'min-w-0 flex-1 ' + titleClass}>{documentTitle(current.title)}</span>
               <span className={'shrink-0 ' + countClass}>{words} 字</span>
             </div>
-            <input aria-label="备注" placeholder="添加备注" value={current.caption ?? ''}
-              className={field + ' mt-0.5 text-body text-(--text-secondary)'}
-              onChange={event => useWorkspaceStore.getState().updateCard(current.id, { caption: event.target.value })}
-              onDoubleClick={event => event.stopPropagation()} />
+            <DragFirstField className="cursor-grab mt-0.5">
+              <input aria-label="备注" placeholder="添加备注" value={current.caption ?? ''}
+                className={dragField + ' text-body text-(--text-secondary)'}
+                onChange={event => useWorkspaceStore.getState().updateCard(current.id, { caption: event.target.value })}
+                onDoubleClick={event => event.stopPropagation()} />
+            </DragFirstField>
           </div>
         </footer>
       </div>}

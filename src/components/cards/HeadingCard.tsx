@@ -172,7 +172,7 @@ export function HeadingCard({ card, ...frame }: CardProps<Heading>) {
             event.currentTarget.blur();
           }
         }} />
-      : <div role="heading" aria-level={card.level} title="双击编辑标题" style={type}
+      : <div data-card-primary role="heading" aria-level={card.level} title="双击编辑标题" style={type}
         className="min-h-8 cursor-grab select-none break-words whitespace-pre-wrap"
         onDoubleClick={event => {
           event.preventDefault();

@@ -1,9 +1,10 @@
+import { DragFirstField, dragField } from './DragFirstField';
 import { Expand, ImageOff } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { getAssetObjectURL } from '../../lib/idb';
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
 import type { ImageCard as ImageData } from '../../types/workspace';
-import { CardFrame, field, revealTools, toolButton, type CardProps } from './CardFrame';
+import { CardFrame, revealTools, toolButton, type CardProps } from './CardFrame';
 import { ImageAnnotationLayer, ImageLightbox } from './ImageLightbox';
 
 function AssetImage({ card }: { card: ImageData }) {
@@ -33,7 +34,7 @@ function AssetImage({ card }: { card: ImageData }) {
       onDoubleClick={e => { e.stopPropagation(); trigger.current?.focus({ preventScroll: true }); setExpanded(true); }}
       style={{ aspectRatio: ratio }} className="block h-auto w-full object-contain" />
     <ImageAnnotationLayer strokes={card.annotations} />
-    <button ref={trigger} type="button" aria-label="全屏查看" aria-haspopup="dialog" title="全屏查看"
+    <button ref={trigger} type="button" data-card-primary aria-label="全屏查看" aria-haspopup="dialog" title="全屏查看"
       className={revealTools + ' ' + toolButton + ' absolute top-1 right-1 z-10 bg-(--bg-chrome) shadow-(--shadow-card)'}
       onClick={() => setExpanded(true)}><Expand size={14} /></button>
     {expanded && <ImageLightbox key={url} card={card} src={url} onClose={() => setExpanded(false)} />}
@@ -46,7 +47,9 @@ function AssetImage({ card }: { card: ImageData }) {
 export function ImageCard({ card, ...frame }: CardProps<ImageData>) {
   return <CardFrame card={card} {...frame}>
     <AssetImage key={card.assetId} card={card} />
-    <input aria-label="图片说明" placeholder="添加图片说明..." className={field + ' px-3 py-1.5 text-body text-[var(--text-secondary)]'}
-      value={card.caption} onChange={event => useWorkspaceStore.getState().updateCard(card.id, { caption: event.target.value })} />
+    <DragFirstField className="cursor-grab px-3 py-1.5">
+      <input aria-label="图片说明" placeholder="添加图片说明..." className={dragField + ' text-body text-[var(--text-secondary)]'}
+        value={card.caption} onChange={event => useWorkspaceStore.getState().updateCard(card.id, { caption: event.target.value })} />
+    </DragFirstField>
   </CardFrame>;
 }

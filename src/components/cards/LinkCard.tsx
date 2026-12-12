@@ -20,7 +20,7 @@ export function linkDisplay(card: Pick<Link, 'url' | 'title' | 'faviconUrl'>) {
   return { hostname, href, favicon, title: card.title.trim() || hostname };
 }
 
-function LinkEditor({ card, close }: { card: Link; close: () => void }) {
+function LinkEditor({ card, close, focus }: { card: Link; focus: boolean; close: () => void }) {
   const [url, setURL] = useState(card.url);
   const [title, setTitle] = useState(card.title);
   function save() {
@@ -31,13 +31,27 @@ function LinkEditor({ card, close }: { card: Link; close: () => void }) {
     }
     close();
   }
-  return <form className="grid gap-2 p-3" onSubmit={event => { event.preventDefault(); save(); }}
+  function cancel() {
+    setURL(card.url);
+    setTitle(card.title);
+    close();
+  }
+  return <form className="grid min-w-0 gap-2 p-3" onKeyDown={event => {
+    if (event.key !== 'Escape' || event.nativeEvent.isComposing || event.keyCode === 229) return;
+    event.stopPropagation();
+    event.preventDefault();
+    cancel();
+    if (!card.url) {
+      const target = event.target;
+      if (target instanceof HTMLElement) requestAnimationFrame(() => target.blur());
+    }
+  }} onSubmit={event => { event.preventDefault(); save(); }}
     onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) save(); }}>
-    <input className={field} aria-label="链接地址" placeholder="输入或粘贴网址..." inputMode="url" value={url} onChange={e => setURL(e.target.value)} />
-    <input className={field + ' text-heading font-semibold'} aria-label="链接标题" placeholder="链接标题" value={title} onChange={e => setTitle(e.target.value)} />
-    <div className="flex justify-end gap-2">
-      <button type="button" className={toolButton + ' px-2 text-ui'} onClick={close}>取消</button>
-      <button className={toolButton + ' px-2 text-ui'}>保存</button>
+    <input data-card-primary autoFocus={focus} spellCheck={false} autoComplete="off" className="dialog-input" aria-label="链接地址" placeholder="输入或粘贴网址..." inputMode="url" value={url} onChange={e => setURL(e.target.value)} />
+    <input className="dialog-input" aria-label="链接标题" placeholder="链接标题" value={title} onChange={e => setTitle(e.target.value)} />
+    <div className="flex flex-wrap justify-end gap-2">
+      <button type="button" className={toolButton + ' px-2 text-ui'} onClick={cancel}>取消</button>
+      <button className="editor-tool editor-save">保存</button>
     </div>
   </form>;
 }
@@ -76,11 +90,13 @@ export function LinkCard({ card, ...frame }: CardProps<Link>) {
   const savedCaption = card.description?.trim() ?? '';
   const showCaption = caption || savedCaption.length > 0;
   return <CardFrame card={card} {...frame} actions={!showEditor && <>
-    <button type="button" className={toolButton} aria-label="编辑链接" title="编辑链接" onClick={() => setEditing(true)}><Pencil size={13} /></button>
+    <button type="button" className={toolButton} data-card-primary aria-label="编辑链接" title="编辑链接" onClick={() => setEditing(true)}><Pencil size={13} /></button>
     {!showCaption && <button type="button" className={toolButton} aria-label="添加备注" title="添加备注" onClick={() => setCaption(true)}><Captions size={13} /></button>}
   </>}>
-    {showEditor ? <LinkEditor key={card.id} card={card} close={() => setEditing(false)} /> :
-      <div className="grid gap-1.5 p-3">
+    {showEditor ? <LinkEditor focus={editing} key={card.id} card={card} close={() => setEditing(false)} /> :
+      <div className="grid cursor-grab select-none gap-1.5 p-3" onDoubleClick={event => {
+        if (!(event.target as Element).closest('a')) setEditing(true);
+      }}>
         <div className="flex min-w-0 items-center gap-1.5 text-meta text-[var(--text-muted)]">
           {favicon && failed !== favicon ? <img src={favicon} alt="" width={14} height={14} className="size-3.5 shrink-0 object-contain"
             referrerPolicy="no-referrer" onError={() => setFailed(favicon)} /> : <Globe size={14} aria-label="网站" className="shrink-0" />}

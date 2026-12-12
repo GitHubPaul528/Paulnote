@@ -79,7 +79,7 @@ describe('Paulnote in Chrome', () => {
   }, text);
   const dialogText = () => page.evaluate(() => document.querySelector('dialog[open]')?.textContent);
   async function key(key, modifiers = 0) {
-    const params = { key, modifiers, windowsVirtualKeyCode: key.length === 1 ? key.toUpperCase().charCodeAt(0) : { Escape: 27, Enter: 13, Backspace: 8 }[key] };
+    const params = { key, modifiers, windowsVirtualKeyCode: key.length === 1 ? key.toUpperCase().charCodeAt(0) : { Escape: 27, Enter: 13, Backspace: 8, Tab: 9 }[key] };
     await page.command('Input.dispatchKeyEvent', key === 'Enter'
       ? { ...params, type: 'keyDown', text: '\r' } : { ...params, type: 'rawKeyDown' });
     await page.command('Input.dispatchKeyEvent', { ...params, type: 'keyUp' });
@@ -492,6 +492,101 @@ describe('Paulnote in Chrome', () => {
       expect(image).toMatchObject({ id, type: 'image', boardId: 'home', columnId: null, naturalWidth: 96, naturalHeight: 64 });
       expect(after.assets.find(asset => asset.id === image.assetId)).toMatchObject({ mimeType: 'image/png', dataUrl: data });
     }
+  });
+
+  async function activate(id) {
+    await page.evaluate(id => {
+      document.activeElement.blur();
+      window.fixture.useWorkspaceStore.getState().selectCards([id]);
+    }, id);
+    await key('Enter');
+  }
+
+  it('opens selected cards without hijacking fields, cancels link edits and navigates table cells', async () => {
+    await activate(ids.link);
+    const url = card(ids.link) + ' [aria-label="链接地址"]';
+    expect(await find(url + ':focus')).toBe(true);
+    const before = (await persisted()).cards[ids.link].url;
+    await type(url, 'discard.test');
+    await key('Escape');
+    expect((await persisted()).cards[ids.link].url).toBe(before);
+    expect(await find(url)).toBe(false);
+    await activate(ids.table);
+    expect(await find(card(ids.table) + ' th input:focus')).toBe(true);
+    await key('Tab');
+    expect(await find(card(ids.table) + ' td input:focus')).toBe(true);
+    await key('Enter', 8);
+    expect(await find(card(ids.table) + ' th input:focus')).toBe(true);
+    await key('Enter');
+    expect(await find(card(ids.table) + ' td input:focus')).toBe(true);
+    await key('Escape');
+    await activate(ids.left);
+    expect(await find('[aria-label="分栏标题"]:focus')).toBe(true);
+  });
+
+  it('activates titles, samples, media, documents, sketches, images and nested boards', async () => {
+    const created = await page.evaluate(() => {
+      const state = window.fixture.useWorkspaceStore.getState();
+      return Object.fromEntries(['heading', 'color', 'media', 'document', 'sketch'].map((type, i) =>
+        [type, state.createCard(type, { x: 350 + i * 40, y: 500, initialData: type === 'heading' ? { text: 'Heading' } : {} })]));
+    });
+    for (const type of ['heading', 'color', 'media']) {
+      await activate(created[type]);
+      expect(await find(card(created[type]) + ' input:focus')).toBe(true);
+      await key('Escape');
+    }
+    for (const id of [created.document, created.sketch, ids.image]) {
+      await activate(id);
+      await expect.poll(() => find('dialog[open]')).toBe(true);
+      await click('dialog[open] [aria-label="关闭"]');
+      await expect.poll(() => find('dialog[open]')).toBe(false);
+    }
+    await activate(ids.board);
+    await expect.poll(() => page.evaluate(() => window.fixture.useWorkspaceStore.getState().activeBoardId)).toBe(ids.nested);
+  });
+
+  it('wraps selected rich text, inserts dates and preserves formatting through a theme change', async () => {
+    await activate(ids.note);
+    const edit = card(ids.note) + ' [contenteditable=true]';
+    expect(await find(edit + ':focus')).toBe(true);
+    await page.evaluate(s => window.getSelection().selectAllChildren(document.querySelector(s + ' p')), edit);
+    await key('(');
+    const html = async () => (await persisted()).cards[ids.note].html;
+    expect(await html()).toContain('(Bird <strong>migration</strong>)');
+    await page.command('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: ';', code: 'Semicolon', modifiers: 2 });
+    expect(await html()).toMatch(/\d{4}-\d{2}-\d{2}/);
+    await page.evaluate(s => window.getSelection().selectAllChildren(document.querySelector(s + ' strong')), edit);
+    await key('h', 10);
+    expect(await html()).toContain('data-hl="yellow"');
+    await key('h', 10);
+    expect(await html()).not.toContain('data-hl="yellow"');
+    await key('h', 10);
+    await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
+    await key('Escape');
+    expect(await html()).toContain('data-hl="yellow"');
+  });
+
+  it('pastes a checklist in one edit and respects native composition', async () => {
+    await activate(ids.todo);
+    await key('Enter');
+    await page.evaluate(() => {
+      const field = document.activeElement;
+      field.select();
+      field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', isComposing: true, bubbles: true }));
+      const clipboardData = new DataTransfer();
+      clipboardData.setData('text/plain', '- [x] 订票\n- [ ] 出发\n3. 返程');
+      field.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }));
+    });
+    const items = async () => (await persisted()).cards[ids.todo].items;
+    expect(await items()).toMatchObject([{ text: '订票', done: true }, { text: '出发', done: false }, { text: '返程', done: false }]);
+    await key('Enter', 2);
+    expect((await items())[2].done).toBe(true);
+    await page.evaluate(() => document.activeElement.setSelectionRange(1, 1));
+    await key('Enter');
+    expect((await items()).map(i => i.text)).toEqual(['订票', '出发', '返', '程']);
+    await key('Escape');
+    await key('z', 2);
+    expect((await items()).map(i => i.text)).toEqual(['订票', '出发', '返程']);
   });
 
   it('keeps text, highlights and connectors legible in all three themes', async () => {

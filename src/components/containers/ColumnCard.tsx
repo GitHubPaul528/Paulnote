@@ -45,7 +45,7 @@ export function ColumnCard({ column, renderChildCard, onDragStart, activeInsertI
     {strip && <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 z-[1] h-[3px] rounded-t-[var(--radius-column)]"
       style={{ backgroundColor: strip }} />}
     <div className={inUnsorted ? 'sticky top-8 z-20 h-0 group-has-[[data-column-child]:hover]/column:contents group-has-[[data-column-child]:focus-within]/column:contents' : 'contents'}>
-      <div className={'absolute right-0 bottom-full z-20 flex items-center gap-0.5 rounded-[var(--radius-control)] bg-[var(--bg-card)] p-0.5 shadow-[var(--shadow-popover)] ' +
+      <div className={'tool-popover absolute right-0 bottom-full z-20 flex items-center gap-0.5 p-0.5 ' +
         (selected || styleOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none group-hover/column:opacity-100 group-hover/column:pointer-events-auto focus-within:opacity-100 focus-within:pointer-events-auto')}>
         <CardStylePopover card={column} variant="icon" onOpenChange={setStyleOpen} />
         <button type="button" aria-label="连接箭头" title="连接箭头"
@@ -60,31 +60,33 @@ export function ColumnCard({ column, renderChildCard, onDragStart, activeInsertI
         </button>
       </div>
     </div>
-    <header className={'relative cursor-grab touch-none select-none text-center' + (inUnsorted ? ' mt-[14px]' : '')} onPointerDown={onDragStart}
+    <header data-card-primary className={'relative cursor-grab touch-none select-none text-center' + (inUnsorted ? ' mt-[14px]' : '')} onPointerDown={onDragStart}
       onDoubleClick={e => {
         if ((e.target as Element).closest('button, input')) return;
         e.stopPropagation();
         setEditingTitle(true);
       }}>
-      {editingTitle ? <input autoFocus key={column.title} aria-label="分栏标题" defaultValue={column.title}
-        className="max-w-full truncate rounded-sm bg-[var(--bg-column-slot)] text-center text-heading font-semibold outline-1 outline-[var(--accent-primary)]"
-        style={{ width: Math.max(6, Array.from(column.title).length + 2) + 'em' }}
-        onFocus={e => e.target.select()}
-        onBlur={e => {
-          const title = e.target.value.trim() || column.title;
-          if (title !== column.title) updateCard(column.id, { title });
-          setEditingTitle(false);
-        }}
-        onKeyDown={e => {
-          if (e.nativeEvent.isComposing) return;
-          if (e.key === 'Enter') e.currentTarget.blur();
-          if (e.key === 'Escape') { e.currentTarget.value = column.title; setEditingTitle(false); }
-        }} />
-      : <div title="双击重命名分栏" className="mx-auto max-w-full truncate text-heading font-semibold">{column.title}</div>}
-      <div className="tabular-nums text-meta text-[var(--text-muted)]">{formatCountLabel(getColumnCounts(column.id, cards))}</div>
+      <div className="flex min-w-0 items-baseline justify-center gap-2">
+        {editingTitle ? <input autoFocus key={column.title} aria-label="分栏标题" defaultValue={column.title}
+          className="max-w-full truncate rounded-sm bg-[var(--bg-column-slot)] text-center text-heading font-semibold outline-1 outline-[var(--accent-primary)]"
+          style={{ width: Math.max(6, Array.from(column.title).length + 2) + 'em' }}
+          onFocus={e => e.target.select()}
+          onBlur={e => {
+            const title = e.target.value.trim() || column.title;
+            if (title !== column.title) updateCard(column.id, { title });
+            setEditingTitle(false);
+          }}
+          onKeyDown={e => {
+            if (e.nativeEvent.isComposing) return;
+            if (e.key === 'Enter') e.currentTarget.blur();
+            if (e.key === 'Escape') { e.currentTarget.value = column.title; setEditingTitle(false); }
+          }} />
+        : <div title="双击重命名分栏" className="min-w-0 truncate text-heading font-semibold">{column.title}</div>}
+        <div className="shrink-0 tabular-nums text-meta text-[var(--text-muted)]">{formatCountLabel(getColumnCounts(column.id, cards))}</div>
+      </div>
       <CardLabelRow labels={column.labels} className="justify-center px-0" />
     </header>
-    {!column.collapsed && <div className="relative mt-3 flex flex-col gap-2">
+    {!column.collapsed && <div className={'relative flex flex-col gap-2 ' + (children.length ? 'mt-8' : 'mt-3')}>
       {children.length === 0 && <div className="h-12 rounded-[var(--radius-card)] border border-dashed border-[var(--border-card)] bg-[var(--bg-column-slot)]" />}
       {siblings.length === 0 && activeInsertIndex === 0 && <div aria-hidden="true" className={marker + ' top-0'} />}
       {children.map(child => <div key={child.id} data-column-child={child.id} className="relative min-w-0">

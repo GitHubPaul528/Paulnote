@@ -53,7 +53,7 @@ function CellText({ label, value, change, onBlur, autoFocus, placeholder }: {
   label: string; value: string; change: (value: string) => void;
   onBlur?: FocusEventHandler<HTMLInputElement | HTMLTextAreaElement>; autoFocus?: boolean; placeholder?: string;
 }) {
-  const props = { 'aria-label': label, value, onBlur, autoFocus, placeholder };
+  const props = { 'data-card-primary': autoFocus ? undefined : true, 'aria-label': label, value, onBlur, autoFocus, placeholder };
   // The link form is already in edit mode when explicitly opened.
   const inputClass = autoFocus ? field : dragField;
   const editor = /[\r\n]/.test(value)
@@ -148,16 +148,42 @@ const TableContent = memo(function TableContent({ card, headers, setLiveWidths }
     });
     update(card.id, { rows });
   }
-  const cellClass = 'relative border border-[var(--border-table)] px-2 py-1 text-left align-middle';
+  const cellClass = 'relative border border-[var(--border-table)] px-2 py-1 text-left align-middle focus-within:bg-(--accent-primary-soft) focus-within:shadow-[inset_0_0_0_1px_var(--accent-primary)]';
   return <>
     <div className="flex min-h-6 min-w-0 grow cursor-grab flex-col overflow-x-auto active:cursor-grabbing">
-      <table key={headers.length + '/' + card.rows.length}
+      <table onKeyDown={event => {
+        if (event.nativeEvent.isComposing || event.keyCode === 229 || event.altKey || event.ctrlKey || event.metaKey) return;
+        if (event.key !== 'Tab' && event.key !== 'Enter') return;
+        const input = event.target;
+        if (!(input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement) || !input.matches('[data-card-primary]')) return;
+        if (input instanceof HTMLTextAreaElement && event.key === 'Enter' && event.shiftKey) return;
+        const table = event.currentTarget;
+        const cell = input.closest('th,td') as HTMLTableCellElement;
+        const row = cell.closest('tr')!;
+        const step = event.shiftKey ? -1 : 1;
+        let next: HTMLInputElement | HTMLTextAreaElement | undefined;
+        if (event.key === 'Tab') {
+          const fields = Array.from(table.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('[data-card-primary]'));
+          next = fields[fields.indexOf(input) + step];
+          if (!next) return; // Tab can leave the table.
+        } else {
+          for (let i = row.rowIndex + step; table.rows[i]; i += step) {
+            const field = table.rows[i].cells[cell.cellIndex]?.querySelector<HTMLInputElement | HTMLTextAreaElement>('[data-card-primary]');
+            if (field) { next = field; break; }
+          }
+        }
+        event.preventDefault();
+        if (!next) { input.blur(); return; }
+        next.focus({ preventScroll: true });
+        next.select();
+        next.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      }} key={headers.length + '/' + card.rows.length}
         onDoubleClick={event => {
           const cell = event.target;
           if (!(cell instanceof HTMLTableCellElement)) return;
           cell.querySelector<HTMLInputElement | HTMLTextAreaElement>('input, textarea')?.focus({ preventScroll: true });
         }}
-        className="w-full grow table-fixed border-collapse bg-[var(--bg-card)] tabular-nums [&_th]:border-t-0 [&_tr>:first-child]:border-l-0 [&_tr>:last-child]:border-r-0 [&_tbody_tr:last-child_td]:border-b-0"
+        className="w-full grow table-fixed border-collapse bg-transparent tabular-nums [&_th]:border-t-0 [&_tr>:first-child]:border-l-0 [&_tr>:last-child]:border-r-0 [&_tbody_tr:last-child_td]:border-b-0"
         style={{ minWidth: headers.length * MIN_COL_WIDTH }}>
         <colgroup>{colWidths.map((w, i) => <col key={i} style={{ width: (100 * w / totalWidth) + '%' }} />)}</colgroup>
         <thead className="bg-[var(--bg-table-header)]"><tr>{headers.map((header, col) =>

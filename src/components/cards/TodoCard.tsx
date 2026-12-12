@@ -154,7 +154,13 @@ const TodoContent = memo(function TodoContent({ card }: { card: Todo }) {
 
   return <div className="cursor-grab p-3 active:cursor-grabbing">
     <DragFirstField className="mb-1">
-      <input className={dragField + ' text-heading font-semibold'} aria-label="清单标题" placeholder="清单标题"
+      <input data-card-primary onKeyDown={event => {
+        if (event.key !== 'Enter' || event.nativeEvent.isComposing || event.keyCode === 229) return;
+        event.preventDefault();
+        const first = card.items[0];
+        if (first) inputs.current.get(first.id)?.focus({ preventScroll: true });
+        else insert(-1);
+      }} className={dragField + ' text-heading font-semibold'} aria-label="清单标题" placeholder="清单标题"
         value={card.title} onChange={e => update(card.id, { title: e.target.value })} />
     </DragFirstField>
     <ul className="space-y-0.5">{card.items.map((item, index) => <li key={item.id} className="group/item flex items-start gap-2 py-0.5">
@@ -165,10 +171,44 @@ const TodoContent = memo(function TodoContent({ card }: { card: Todo }) {
         <textarea rows={1} aria-label={'第 ' + (index + 1) + ' 项'} placeholder="添加待办..."
           ref={el => { if (el) inputs.current.set(item.id, el); else inputs.current.delete(item.id); }}
           className={dragField + ' resize-none overflow-hidden break-words [overflow-wrap:anywhere]' + (item.bold ? ' font-bold' : '') + (item.done ? ' text-[var(--text-muted)] line-through' : '')}
+          onPaste={event => {
+            const field = event.currentTarget;
+            if (field.value && (field.selectionStart !== 0 || field.selectionEnd !== field.value.length)) return;
+            const lines = event.clipboardData.getData('text/plain').split(/\r\n?|\n/).map(s => s.trim()).filter(Boolean);
+            if (lines.length < 2 || lines.length > 500) return;
+            event.preventDefault();
+            event.stopPropagation();
+            const added = lines.map((line, i) => {
+              const clean = line.replace(/^(?:[-*+•]|\d+[.)、])\s+/, '');
+              const box = clean.match(/^\[([ xX])\]\s+/);
+              return {
+                ...(i ? { id: crypto.randomUUID(), done: false } : item),
+                ...(box ? { done: box[1] !== ' ' } : {}),
+                text: clean.slice(box?.[0].length ?? 0),
+              };
+            });
+            const last = added[added.length - 1];
+            pendingFocus.current = last.id;
+            update(card.id, { items: [...card.items.slice(0, index), ...added, ...card.items.slice(index + 1)] });
+          }}
           value={item.text} onChange={e => update(card.id, { items: editItem(card.items, item.id, { text: e.target.value }) })}
           onKeyDown={event => {
             if (event.nativeEvent.isComposing || event.keyCode === 229) return;
-            if (event.key === 'Enter') { event.preventDefault(); insert(index); }
+            if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
+              event.preventDefault();
+              update(card.id, { items: editItem(card.items, item.id, { done: !item.done }) });
+            } else if (event.key === 'Enter' && !event.shiftKey) {
+              event.preventDefault();
+              const { selectionStart, selectionEnd } = event.currentTarget;
+              if (selectionStart === selectionEnd && selectionStart > 0 && selectionStart < item.text.length) {
+                const id = crypto.randomUUID();
+                const items = addItem(card.items, index, id);
+                items[index] = { ...item, text: item.text.slice(0, selectionStart) };
+                items[index + 1].text = item.text.slice(selectionStart);
+                pendingFocus.current = id;
+                update(card.id, { items });
+              } else insert(index);
+            }
             else if (event.key === 'Backspace' && !item.text) {
               event.preventDefault();
               pendingFocus.current = card.items[index - 1]?.id ?? card.items[index + 1]?.id ?? null;

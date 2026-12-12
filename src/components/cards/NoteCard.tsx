@@ -5,6 +5,10 @@ import type { NoteCard as Note } from '../../types/workspace';
 import { CardFrame, type CardProps } from './CardFrame';
 import { highlights, NoteFormatBar, textColors, type Format, type Highlight, type TextColor } from './NoteFormatBar';
 
+const closing: Record<string, string> = {
+  '(': ')', '[': ']', '{': '}', '（': '）', '【': '】', '《': '》', '「': '」', '“': '”', '‘': '’',
+};
+
 interface Marks { bold?: boolean; color?: TextColor; hl?: Highlight }
 
 export function formatNoteText(text: string, { bold, color, hl }: Marks = {}) {
@@ -77,12 +81,23 @@ export function NoteCard({ card, ...frame }: CardProps<Note>) {
   const lastHTML = useRef<string | null>(null);
   const palette = useRef<ReturnType<typeof readPalette> | null>(null);
   const range = useRef<Range | null>(null);
+  const clickPoint = useRef<{ x: number; y: number } | null>(null);
   const [editing, setEditing] = useState(() => !card.html && Date.now() - card.createdAt < 1500);
   const [focused, setFocused] = useState(false);
 
   useLayoutEffect(() => {
     if (editing && editor.current && document.activeElement !== editor.current) {
-      editor.current.focus({ preventScroll: true });
+      const el = editor.current;
+      el.focus({ preventScroll: true });
+      const point = clickPoint.current;
+      clickPoint.current = null;
+      const caret = point && document.caretRangeFromPoint?.(point.x, point.y);
+      const selection = window.getSelection();
+      if (caret && el.contains(caret.startContainer)) selection?.collapse(caret.startContainer, caret.startOffset);
+      else {
+        selection?.selectAllChildren(el);
+        selection?.collapseToEnd();
+      }
     }
   }, [editing]);
 
@@ -95,6 +110,25 @@ export function NoteCard({ card, ...frame }: CardProps<Note>) {
       range.current = null;
     }
   }, [card.html, card.id]);
+
+  // Native editing uses resolved RGB values. Refresh those when switching themes.
+  useLayoutEffect(() => {
+    const observer = new MutationObserver(() => {
+      const el = editor.current;
+      if (!el || !palette.current) return;
+      const before = palette.current;
+      const tokens = getComputedStyle(el);
+      for (const span of el.querySelectorAll<HTMLElement>('[style]')) {
+        const color = before.colors.get(span.style.color);
+        const hl = before.backgrounds.get(span.style.backgroundColor);
+        if (color) span.style.color = tokens.getPropertyValue(textColors[color]).trim();
+        if (hl) span.style.backgroundColor = tokens.getPropertyValue(highlights[hl]).trim();
+      }
+      palette.current = readPalette(el);
+    });
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    return () => observer.disconnect();
+  }, []);
 
   function save() {
     const html = serializeEditor(editor.current!, palette.current!);
@@ -131,10 +165,11 @@ export function NoteCard({ card, ...frame }: CardProps<Note>) {
   }
 
   return <CardFrame card={card} {...frame}>
-    <div className="relative p-3"
+    <div data-card-primary className="relative p-3"
       onDoubleClick={event => {
         if (editing) return;
         event.stopPropagation();
+        clickPoint.current = event.detail ? { x: event.clientX, y: event.clientY } : null;
         setEditing(true);
       }}
       onBlur={event => {
@@ -146,6 +181,38 @@ export function NoteCard({ card, ...frame }: CardProps<Note>) {
         className={(editing ? 'cursor-text select-text ' : 'cursor-grab select-none ') + 'min-h-8 whitespace-pre-wrap break-words outline-none empty:before:text-(--text-muted) empty:before:content-[attr(data-placeholder)] [&_[data-ink=black]]:text-[var(--hl-black-fg)]! [&_[data-ink=cyan]]:text-[var(--hl-cyan-fg)]! [&_[data-ink=yellow]]:text-[var(--hl-yellow-fg)]! [&_[data-ink]]:rounded-sm'}
         onFocus={() => setFocused(true)} onInput={save} onSelect={rememberRange} onKeyUp={rememberRange} onMouseUp={rememberRange}
         onKeyDown={event => {
+          if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+          const mod = event.metaKey || event.ctrlKey;
+          if (mod && !event.altKey && event.code === 'Semicolon') {
+            event.preventDefault();
+            const now = new Date();
+            const parts = event.shiftKey ? [now.getHours(), now.getMinutes()] : [now.getFullYear(), now.getMonth() + 1, now.getDate()];
+            document.execCommand('insertText', false, parts.map(n => String(n).padStart(2, '0')).join(event.shiftKey ? ':' : '-'));
+            return;
+          }
+          const selection = window.getSelection();
+          if (selection?.rangeCount && !selection.isCollapsed && event.currentTarget.contains(selection.getRangeAt(0).commonAncestorContainer)) {
+            const selected = selection.getRangeAt(0);
+            if (mod && !event.altKey && event.shiftKey && event.key.toLowerCase() === 'h') {
+              event.preventDefault();
+              rememberRange();
+              const node = selected.commonAncestorContainer;
+              const parent = node instanceof Element ? node : node.parentElement;
+              apply({ kind: 'highlight', value: parent?.closest('[data-ink="yellow"]') ? 'none' : 'yellow' });
+              return;
+            }
+            if (!mod && !event.altKey && Object.hasOwn(closing, event.key) && !selection.toString().includes('\n')) {
+              event.preventDefault();
+              if (selected.startContainer === selected.endContainer && selected.startContainer.nodeType === Node.TEXT_NODE) {
+                document.execCommand('insertText', false, event.key + selected.toString() + closing[event.key]);
+                return;
+              }
+              const wrap = document.createElement('span');
+              wrap.append(event.key, selected.cloneContents(), closing[event.key]);
+              document.execCommand('insertHTML', false, wrap.innerHTML);
+              return;
+            }
+          }
           if (event.key === 'Escape') {
             event.stopPropagation();
             save();

@@ -130,19 +130,24 @@ function SourceForm({ initialUrl, initialTitle, titleRef, busy, error, canCancel
       <Film size={13} aria-hidden="true" />
       <span>音视频</span>
     </div>
-    <form className="grid gap-2 p-3" onSubmit={event => { event.preventDefault(); onEmbed(url, title); }}>
-    <input aria-label="媒体链接" placeholder="粘贴 B 站、YouTube、网易云或音视频直链" inputMode="url" autoComplete="off" spellCheck={false}
-      className={field} value={url} onChange={event => { setUrl(event.target.value); onDirty(); }} />
-    <input aria-label="标题" placeholder="标题" className={field + ' text-heading font-semibold'} value={title}
+    <form className="grid min-w-0 gap-2 p-3" onKeyDown={event => {
+      if (event.key !== 'Escape' || event.nativeEvent.isComposing || event.keyCode === 229 || busy) return;
+      event.stopPropagation();
+      if (canCancel) onCancel();
+      else if (event.target instanceof HTMLElement) event.target.blur();
+    }} onSubmit={event => { event.preventDefault(); onEmbed(url, title); }}>
+    <input data-card-primary autoFocus={canCancel} aria-label="媒体链接" placeholder="粘贴音频或视频链接" title="粘贴 B 站、YouTube、网易云或音视频直链" inputMode="url" autoComplete="off" spellCheck={false}
+      className="dialog-input" value={url} onChange={event => { setUrl(event.target.value); onDirty(); }} />
+    <input aria-label="标题" placeholder="标题" className="dialog-input" value={title}
       onChange={event => setTitle(event.target.value)} />
     {error && <p role="alert" className="text-meta text-[var(--accent-danger)]">{error}</p>}
-    <div className="flex items-center justify-between gap-2">
+    <div className="flex flex-wrap items-center justify-between gap-2">
       <button type="button" className={toolButton + ' gap-1 px-1.5 text-ui disabled:opacity-40'} disabled={busy} onClick={onPick}>
         <Upload size={13} />上传本地音频/视频
       </button>
       <span className="flex gap-1">
         {canCancel && <button type="button" className={toolButton + ' px-2 text-ui'} onClick={onCancel}>取消</button>}
-        <button className={toolButton + ' px-2 text-ui disabled:opacity-40'} disabled={busy}>嵌入</button>
+        <button className="editor-tool editor-save" disabled={busy}>嵌入</button>
       </span>
     </div>
     </form>
@@ -245,7 +250,7 @@ export function MediaCard({ card, ...frame }: CardProps<MediaData>) {
   }
 
   return <CardFrame card={card} {...frame} actions={!showForm && <>
-    <button type="button" className={toolButton} aria-label="更换链接" title="更换链接" onClick={() => { setError(null); setEditing(true); }}>
+    <button type="button" className={toolButton} data-card-primary aria-label="更换链接" title="更换链接" onClick={() => { setError(null); setEditing(true); }}>
       <Pencil size={13} />
     </button>
     <button type="button" className={toolButton} aria-label="上传本地音频/视频" title="上传本地音频/视频" disabled={busy}

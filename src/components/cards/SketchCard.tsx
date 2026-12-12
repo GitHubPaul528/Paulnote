@@ -86,9 +86,9 @@ export function SketchCard({ card, ...frame }: CardProps<Sketch>) {
     </button>}
   </>}>
     <div className={'flex flex-col ' + (transparent ? 'min-h-14' : 'min-h-36')} style={minHeight ? { minHeight } : undefined}>
-      <div ref={surfaceRef} data-sketch-mode="rest" data-sketch-surface={transparent ? 'transparent' : 'paper'}
+      <div ref={surfaceRef} data-card-primary data-sketch-mode="rest" data-sketch-surface={transparent ? 'transparent' : 'paper'}
         aria-label={card.strokes.length > 0 ? '手绘草图' : undefined}
-        className={sketchSurfaceClass(transparent, showCaption)}
+        className={sketchSurfaceClass(transparent, showCaption)} style={card.tint && card.tint !== 'default' ? { backgroundColor: 'transparent' } : undefined}
         onDoubleClick={event => { event.stopPropagation(); openModal(); }}>
         <svg viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full">
           {card.strokes.map(stroke => <SketchShape key={stroke.id} stroke={stroke} />)}

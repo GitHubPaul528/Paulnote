@@ -38,6 +38,7 @@ export function workspaceShortcut(event: ShortcutEvent) {
     if (key === 'v' && !event.shiftKey && hasCopiedCards()) return 'paste';
     return;
   }
+  if (!event.shiftKey && (key === 'enter' || key === 'f2')) return 'activate';
   if (event.shiftKey && (event.code === 'Digit1' || key === '1' || key === '!')) return 'fit';
   if (key === 'delete' || key === 'backspace') return 'delete';
   if (event.code === 'Space' || key === ' ') return 'pan';
@@ -58,6 +59,22 @@ export function useKeyboardShortcuts(onOpenSearch: () => void) {
       const action = workspaceShortcut(event);
       if (!action || (action === 'fit' && !onFitToContent) || action === 'paste') return;
       if ((action === 'selectAll' || action === 'duplicate') && document.querySelector('dialog[open]')) return;
+      if (action === 'activate') {
+        if (event.repeat || event.keyCode === 229 || document.querySelector('dialog[open], [role="dialog"], [role="menu"]')) return;
+        if (event.target instanceof Element && event.target.closest('button,a,[role="button"],[data-canvas-overlay],audio,video,[tabindex="0"]')) return;
+        const { selectedCardIds } = useWorkspaceStore.getState();
+        if (selectedCardIds.length !== 1) return;
+        const root = document.querySelector<HTMLElement>('[data-card-id="' + CSS.escape(selectedCardIds[0]) + '"]');
+        const target = root?.matches('[data-card-primary]') ? root : root?.querySelector<HTMLElement>('[data-card-primary]');
+        if (!target || target.closest('[data-card-id]') !== root) return;
+        event.preventDefault();
+        if (target instanceof HTMLButtonElement) target.click();
+        else if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) {
+          target.focus({ preventScroll: true });
+          target.select();
+        } else target.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true }));
+        return;
+      }
       if (action === 'pan' && event.target instanceof Element &&
           event.target.closest('button, a[href], [role="button"]')) return;
       event.preventDefault();
