@@ -3,7 +3,7 @@ import { GFM, parser as markdownParser } from '@lezer/markdown';
 import { countDocumentWords } from '../components/cards/DocumentCard';
 import { headingFontSize } from '../components/cards/HeadingCard';
 import { formatCounts, getBoardCounts, getColumnCounts, normalizeURL } from '../store/useWorkspaceStore';
-import type { BoardId, Card, ConnectorLine, ImageStroke, LineStyle, TableCard, WorkspaceSnapshot } from '../types/workspace';
+import type { BoardId, Card, ConnectorLine, ImageStroke, LineStyle, TableCard, TextStyle, WorkspaceSnapshot } from '../types/workspace';
 import { resolveBoardColorStyle } from './boardIcons';
 import { contrastInk, formatRgb, normalizeHex } from './colorUtils';
 import type { Point, Rect } from './geometry';
@@ -408,23 +408,33 @@ export async function exportBoardToPng(boardId: BoardId, entities: Entities, { s
       ctx.restore();
     });
     let top = card.type === 'heading' ? 2 : 12;
-    function text(value: string, left = 12, token = 'text-primary', bold = false, size = 14) {
-      const font = (bold ? '600 ' : '') + size + 'px ' + family;
+    function ink(style: TextStyle | undefined, fallback: string) {
+      if (style?.hl) return color('hl-' + style.hl + '-fg');
+      if (style?.color) return color({ blue: 'text-heading-accent', crimson: 'text-link', muted: 'text-secondary' }[style.color]);
+      return custom && framed ? color('swatch-ink-' + contrastInk(custom)) : color(fallback);
+    }
+    function highlight(style: TextStyle | undefined, left: number, y: number, w: number, h: number) {
+      if (!style?.hl) return;
+      ctx.fillStyle = color('hl-' + style.hl + '-bg');
+      ctx.fillRect(left, y, w, h);
+    }
+    function text(value: string, left = 12, token = 'text-primary', bold = false, size = 14, style?: TextStyle) {
+      const font = ((style?.bold ?? bold) ? '600 ' : '') + size + 'px ' + family;
       ctx.font = font;
       const lines = wrapText(ctx, value, width - left - 12);
       const lineHeight = size + 6;
       const baseline = top + size;
       content.push(() => {
         ctx.font = font;
-        ctx.fillStyle = custom && framed && token.startsWith('text-')
-          ? color('swatch-ink-' + contrastInk(custom)) : color(token);
+        highlight(style, left, baseline - size, width - left - 12, lineHeight * lines.length);
+        ctx.fillStyle = ink(style, token);
         lines.forEach((line, i) => ctx.fillText(line, left, baseline + i * lineHeight));
       });
       top += lines.length * lineHeight;
     }
     switch (card.type) {
       case 'column':
-        text(card.title, 12, 'text-primary', true, 15);
+        text(card.title, 12, 'text-primary', true, 15, card.textStyle);
         text(formatCounts(getColumnCounts(card.id, entities.cards)), 12, 'text-muted', false, 12);
         if (!card.collapsed) {
           for (const child of children.get(card.id) ?? []) {
@@ -453,10 +463,10 @@ export async function exportBoardToPng(boardId: BoardId, entities: Entities, { s
       case 'link':
         text(card.hostname || normalizeURL(card.url).hostname, 12, 'text-muted', false, 12);
         text(card.title || card.url, 12, 'text-link', true);
-        if (card.description) text(card.description);
+        if (card.description) text(card.description, 12, 'text-secondary', false, 14, card.textStyle);
         break;
       case 'todo':
-        if (card.title) text(card.title, 12, 'text-primary', true, 15);
+        if (card.title) text(card.title, 12, 'text-primary', true, 15, card.textStyle);
         for (const item of card.items) {
           const rowTop = top + 2;
           content.push(() => {
@@ -468,7 +478,7 @@ export async function exportBoardToPng(boardId: BoardId, entities: Entities, { s
               ctx.stroke();
             }
           });
-          text(item.text, 32, item.done ? 'text-muted' : 'text-primary', item.bold);
+          text(item.text, 32, item.done ? 'text-muted' : 'text-primary', item.bold, 14, item);
         }
         break;
       case 'image': {
@@ -480,28 +490,31 @@ export async function exportBoardToPng(boardId: BoardId, entities: Entities, { s
           paintScaledStrokes(ctx, annotations);
         });
         top = height;
-        if (card.caption) { top += 4; text(card.caption, 12, 'text-secondary', false, 12); }
+        if (card.caption) { top += 4; text(card.caption, 12, 'text-secondary', false, 12, card.textStyle); }
         break;
       }
       case 'table': {
         const headers = tableHeaders(card);
         const cellWidth = width / headers.length;
         top = 0;
-        const rows = [headers.map(value => ({ text: value, href: '' })), ...card.rows];
+        const rows = [headers.map((value, i) => ({ ...card.headerStyles?.[i], text: value, href: '' })), ...card.rows];
         rows.forEach((row, r) => {
-          const font = (r === 0 ? '600 ' : '') + '13px ' + family;
-          ctx.font = font;
-          const cells = headers.map((_, i) => wrapText(ctx, row[i]?.text || row[i]?.href || '', cellWidth - 12));
+          const font = (i: number) => ((row[i]?.bold ?? (r === 0)) ? '600 ' : '') + '13px ' + family;
+          const cells = headers.map((_, i) => {
+            ctx.font = font(i);
+            return wrapText(ctx, row[i]?.text || row[i]?.href || '', cellWidth - 12);
+          });
           const height = cells.reduce((h, lines) => Math.max(h, lines.length * 18 + 8), 26);
           const rowTop = top;
           content.push(() => {
             if (r === 0) { ctx.fillStyle = color('bg-table-header'); ctx.fillRect(0, rowTop, width, height); }
-            ctx.font = font;
             cells.forEach((lines, i) => {
               const left = i * cellWidth;
               ctx.strokeStyle = color('border-table');
               ctx.strokeRect(left, rowTop, cellWidth, height);
-              ctx.fillStyle = color(row[i]?.href ? 'text-link' : 'text-primary');
+              ctx.font = font(i);
+              highlight(row[i], left + 5, rowTop + 3, cellWidth - 10, height - 6);
+              ctx.fillStyle = ink(row[i], row[i]?.href ? 'text-link' : 'text-primary');
               lines.forEach((line, n) => ctx.fillText(line, left + 6, rowTop + 17 + n * 18, Math.max(1, cellWidth - 12)));
             });
           });
@@ -546,20 +559,21 @@ export async function exportBoardToPng(boardId: BoardId, entities: Entities, { s
           top += previewHeight + 8;
           text(summary.title, 12, 'text-primary', true, 15);
           text(summary.countLabel, 12, 'text-muted', false, 12);
-          if (card.caption?.trim()) text(card.caption, 12, 'text-secondary', false, 12);
+          if (card.caption?.trim()) text(card.caption, 12, 'text-secondary', false, 12, card.textStyle);
         }
         break;
       }
       case 'heading': {
         const metrics = exportHeadingMetrics(card.level, card.align);
-        const font = metrics.fontWeight + ' ' + metrics.fontSize + 'px ' + family;
+        const font = (card.textStyle?.bold === false ? 400 : metrics.fontWeight) + ' ' + metrics.fontSize + 'px ' + family;
         ctx.font = font;
         const pad = 4;
         const lines = wrapText(ctx, card.text, Math.max(1, width - pad * 2));
         const baseline = top + metrics.fontSize;
         content.push(() => {
           ctx.font = font;
-          ctx.fillStyle = color('text-primary') || '#1f2328';
+          highlight(card.textStyle, pad, baseline - metrics.fontSize, width - 2 * pad, lines.length * metrics.lineHeight);
+          ctx.fillStyle = ink(card.textStyle, 'text-primary');
           ctx.textAlign = metrics.align;
           const left = metrics.align === 'center' ? width / 2 : metrics.align === 'right' ? width - pad : pad;
           lines.forEach((line, index) => ctx.fillText(line, left, baseline + index * metrics.lineHeight));
@@ -602,7 +616,7 @@ export async function exportBoardToPng(boardId: BoardId, entities: Entities, { s
         });
         top = 40;
         text(meta.title, 12, 'text-primary', true, 15);
-        if (card.caption?.trim()) text(card.caption, 12, 'text-secondary', false, 12);
+        if (card.caption?.trim()) text(card.caption, 12, 'text-secondary', false, 12, card.textStyle);
         break;
       }
       case 'sketch': {
@@ -610,7 +624,7 @@ export async function exportBoardToPng(boardId: BoardId, entities: Entities, { s
         const strokes = scaleAnnotationStrokes(card.strokes, width, surfaceHeight);
         content.push(() => paintScaledStrokes(ctx, strokes));
         top = surfaceHeight;
-        if (card.caption?.trim()) { top += 8; text(card.caption, 12, 'text-secondary', false, 12); }
+        if (card.caption?.trim()) { top += 8; text(card.caption, 12, 'text-secondary', false, 12, card.textStyle); }
         break;
       }
     }

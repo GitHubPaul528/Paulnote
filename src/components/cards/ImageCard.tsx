@@ -1,3 +1,4 @@
+import { CardText, fieldStyle } from './FieldFormat';
 import { DragFirstField, dragField } from './DragFirstField';
 import { Expand, ImageOff } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -48,8 +49,10 @@ export function ImageCard({ card, ...frame }: CardProps<ImageData>) {
   return <CardFrame card={card} {...frame}>
     <AssetImage key={card.assetId} card={card} />
     <DragFirstField className="cursor-grab px-3 py-1.5">
-      <input aria-label="图片说明" placeholder="添加图片说明..." className={dragField + ' text-body text-[var(--text-secondary)]'}
-        value={card.caption} onChange={event => useWorkspaceStore.getState().updateCard(card.id, { caption: event.target.value })} />
+      <CardText card={card}>
+        <input aria-label="图片说明" style={fieldStyle(card.textStyle)} placeholder="添加图片说明..." className={dragField + ' text-body text-[var(--text-secondary)]'}
+          value={card.caption} onChange={event => useWorkspaceStore.getState().updateCard(card.id, { caption: event.target.value })} />
+      </CardText>
     </DragFirstField>
   </CardFrame>;
 }

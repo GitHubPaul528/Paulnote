@@ -1,3 +1,4 @@
+import { CardText, fieldStyle } from './FieldFormat';
 import { Captions, Globe, Pencil } from 'lucide-react';
 import { useState } from 'react';
 import { normalizeURL, useWorkspaceStore } from '../../store/useWorkspaceStore';
@@ -62,23 +63,25 @@ function LinkCaption({ card, onClose }: { card: Link; onClose: () => void }) {
   const [editing, setEditing] = useState(!saved);
   if (!editing) {
     if (!saved) return null;
-    return <button type="button" aria-label="编辑备注"
+    return <button style={fieldStyle(card.textStyle)} type="button" aria-label="编辑备注"
       className="block w-full text-left text-body break-words whitespace-pre-wrap text-[var(--text-secondary)] focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)]"
       onClick={() => setEditing(true)}>{saved}</button>;
   }
-  return <textarea aria-label="备注" rows={2} autoFocus defaultValue={saved} placeholder="备注"
-    className={field + ' resize-none text-body text-[var(--text-secondary)]'}
-    onBlur={event => {
-      const next = event.target.value.trim();
-      if (next !== raw) useWorkspaceStore.getState().updateCard(card.id, { description: next });
-      setEditing(false);
-      if (!next) onClose();
-    }}
-    onKeyDown={event => {
-      if (event.nativeEvent.isComposing) return;
-      if (event.key === 'Escape') { event.currentTarget.value = saved; event.currentTarget.blur(); }
-      if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); event.currentTarget.blur(); }
-    }} />;
+  return <CardText card={card}>
+    <textarea style={fieldStyle(card.textStyle)} aria-label="备注" rows={2} autoFocus defaultValue={saved} placeholder="备注"
+      className={field + ' resize-none text-body text-[var(--text-secondary)]'}
+      onBlur={event => {
+        const next = event.target.value.trim();
+        if (next !== raw) useWorkspaceStore.getState().updateCard(card.id, { description: next });
+        setEditing(false);
+        if (!next) onClose();
+      }}
+      onKeyDown={event => {
+        if (event.nativeEvent.isComposing) return;
+        if (event.key === 'Escape') { event.currentTarget.value = saved; event.currentTarget.blur(); }
+        if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); event.currentTarget.blur(); }
+      }} />
+  </CardText>;
 }
 
 export function LinkCard({ card, ...frame }: CardProps<Link>) {

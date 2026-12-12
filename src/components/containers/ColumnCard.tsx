@@ -1,3 +1,4 @@
+import { CardText, fieldStyle } from '../cards/FieldFormat';
 import { paperInk } from '../cards/cardColors';
 import { useLayoutEffect, useRef, useState, type PointerEventHandler, type ReactNode } from 'react';
 import { ChevronDown, ChevronRight, CornerRightUp } from 'lucide-react';
@@ -68,21 +69,23 @@ export function ColumnCard({ column, renderChildCard, onDragStart, activeInsertI
         setEditingTitle(true);
       }}>
       <div className="flex min-w-0 items-baseline justify-center gap-2">
-        {editingTitle ? <input autoFocus key={column.title} aria-label="分栏标题" defaultValue={column.title}
-          className="max-w-full truncate rounded-sm bg-[var(--bg-column-slot)] text-center text-heading font-semibold outline-1 outline-[var(--accent-primary)]"
-          style={{ width: Math.max(6, Array.from(column.title).length + 2) + 'em' }}
-          onFocus={e => e.target.select()}
-          onBlur={e => {
-            const title = e.target.value.trim() || column.title;
-            if (title !== column.title) updateCard(column.id, { title });
-            setEditingTitle(false);
-          }}
-          onKeyDown={e => {
-            if (e.nativeEvent.isComposing) return;
-            if (e.key === 'Enter') e.currentTarget.blur();
-            if (e.key === 'Escape') { e.currentTarget.value = column.title; setEditingTitle(false); }
-          }} />
-        : <div style={{ color: paperInk(column.tint) }} title="双击重命名分栏" className="min-w-0 truncate text-heading font-semibold">{column.title}</div>}
+        {editingTitle ? <CardText card={column} scope="标题" strong>
+          <input autoFocus key={column.title} aria-label="分栏标题" defaultValue={column.title}
+            className="max-w-full truncate rounded-sm bg-[var(--bg-column-slot)] text-center text-heading font-semibold outline-1 outline-[var(--accent-primary)]"
+            style={{ ...fieldStyle(column.textStyle), width: Math.max(6, Array.from(column.title).length + 2) + 'em' }}
+            onFocus={e => e.target.select()}
+            onBlur={e => {
+              const title = e.target.value.trim() || column.title;
+              if (title !== column.title) updateCard(column.id, { title });
+              setEditingTitle(false);
+            }}
+            onKeyDown={e => {
+              if (e.nativeEvent.isComposing) return;
+              if (e.key === 'Enter') e.currentTarget.blur();
+              if (e.key === 'Escape') { e.currentTarget.value = column.title; setEditingTitle(false); }
+            }} />
+        </CardText>
+        : <div style={{ color: paperInk(column.tint), ...fieldStyle(column.textStyle) }} title="双击重命名分栏" className="min-w-0 truncate text-heading font-semibold">{column.title}</div>}
         <div style={{ color: paperInk(column.tint) }} className="shrink-0 tabular-nums text-meta text-[var(--text-muted)]">{formatCountLabel(getColumnCounts(column.id, cards))}</div>
       </div>
       <CardLabelRow labels={column.labels} className="justify-center px-0" />

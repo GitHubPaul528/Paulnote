@@ -21,12 +21,16 @@ export const boardSchema = z.object({
 });
 const tint = z.enum(['default', 'slate', 'blush', 'sand', 'sage', 'teal', 'sky', 'plum', 'mauve']).or(hexColor.transform(value => value as `#${string}`)).optional();
 const cardLabel = z.object({ id, text: text.max(40), color: z.string().min(1).max(32) });
-const base = { id, boardId: id, columnId: id.nullable(), order: number.int().nonnegative(),
+const textStyle = z.object({
+  bold: z.boolean().optional(), color: z.enum(['blue', 'muted', 'crimson']).optional(),
+  hl: z.enum(['black', 'cyan', 'yellow']).optional(),
+});
+const base = { textStyle: textStyle.optional(), id, boardId: id, columnId: id.nullable(), order: number.int().nonnegative(),
   x: number, y: number, width: number.positive(), minHeight: number.positive().optional(), zIndex: number, tint,
   topStripColor: z.string().min(1).max(32).optional(), transparent: z.boolean().optional(),
   labels: z.array(cardLabel).optional(), ...timestamps };
-const item = z.object({ id, text, done: z.boolean(), bold: z.boolean().optional(), dueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional() });
-const cell = z.object({ text, href: text.optional() });
+const item = textStyle.extend({ id, text, done: z.boolean(), dueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional() });
+const cell = textStyle.extend({ text, href: text.optional() });
 const imageStroke = z.object({
   id, color: z.string().min(1).max(32), width: number.positive(),
   points: z.array(z.object({ x: number, y: number })),
@@ -44,7 +48,7 @@ export const cardSchema = z.discriminatedUnion('type', [
   z.object({ ...base, type: z.literal('link'), url: text, title: text, hostname: text, faviconUrl: text.nullable(), description: text.optional() }),
   z.object({ ...base, type: z.literal('todo'), title: text, items: z.array(item) }),
   z.object({ ...base, type: z.literal('image'), assetId: id, caption: text, naturalWidth: number.nonnegative(), naturalHeight: number.nonnegative(), annotations: z.array(imageStroke).optional() }),
-  z.object({ ...base, type: z.literal('table'), headers: z.array(text), rows: z.array(z.array(cell)), columnWidths: z.array(number.positive()).optional() }),
+  z.object({ ...base, type: z.literal('table'), headers: z.array(text), headerStyles: z.array(textStyle).optional(), rows: z.array(z.array(cell)), columnWidths: z.array(number.positive()).optional() }),
   z.object({ ...base, type: z.literal('board'), targetBoardId: id }),
   z.object({ ...base, type: z.literal('column'), columnId: z.null(), title: text, collapsed: z.boolean() }),
   z.object({ ...base, type: z.literal('document'), title: text, body: text, viewMode: z.enum(['icon', 'card']), caption: text.optional() }),

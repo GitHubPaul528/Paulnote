@@ -1,30 +1,58 @@
-import { Bold } from 'lucide-react';
+import { useLayoutEffect, useRef } from 'react';
+import { positionCardPopover } from './positionCardPopover';
+import { Bold, RemoveFormatting } from 'lucide-react';
 import { toolButton } from './CardFrame';
 
 export const textColors = { default: '--text-primary', blue: '--text-heading-accent', muted: '--text-secondary', crimson: '--text-link' };
 export const highlights = { black: '--hl-black-bg', cyan: '--hl-cyan-bg', yellow: '--hl-yellow-bg' };
 export type TextColor = keyof typeof textColors;
 export type Highlight = keyof typeof highlights;
-export type Format = { kind: 'bold' } | { kind: 'color'; value: TextColor } | { kind: 'highlight'; value: Highlight | 'none' };
+export type Format = { kind: 'clear' } | { kind: 'bold' } | { kind: 'color'; value: TextColor } | { kind: 'highlight'; value: Highlight | 'none' };
 const colorLabels: Record<TextColor, string> = { default: '默认', blue: '强调蓝', muted: '次要', crimson: '链接红' };
 const highlightLabels = { none: '无', black: '黑底白字', cyan: '青色', yellow: '黄色' };
 
-export function NoteFormatBar({ apply, bold = false }: { bold?: boolean | 'mixed'; apply: (format: Format) => void }) {
-  return <div role="toolbar" aria-label="笔记格式"
+export interface FormatState {
+  bold?: boolean | 'mixed';
+  color?: TextColor | 'mixed';
+  hl?: Highlight | 'mixed';
+}
+
+const pressed = toolButton + ' shrink-0 aria-pressed:bg-(--accent-primary-soft) aria-pressed:text-(--accent-primary) aria-[pressed=mixed]:outline-1 aria-[pressed=mixed]:outline-dashed aria-[pressed=mixed]:outline-(--accent-primary)';
+const divider = <span aria-hidden="true" className="mx-1 h-4 border-l border-(--border-chrome)" />;
+
+export function NoteFormatBar({ apply, bold = false, color = 'default', hl, scope, anchor }: FormatState & {
+  anchor?: HTMLElement | null; scope?: string; apply: (format: Format) => void;
+}) {
+  const toolbar = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = toolbar.current;
+    if (!el || !anchor || !el.showPopover) return;
+    el.showPopover();
+    const stop = positionCardPopover(anchor, el, 'start');
+    return () => { stop(); el.hidePopover(); };
+  }, [anchor]);
+  return <div ref={toolbar} popover={anchor ? 'manual' : undefined} data-canvas-overlay role="toolbar" aria-label={scope ? scope + '格式' : '笔记格式'}
+    onPointerDown={event => event.stopPropagation()}
     onMouseDown={event => event.preventDefault()}
-    className="tool-popover absolute top-full left-0 z-20 flex items-center p-1">
-    <button type="button" aria-pressed={bold}
-      className={toolButton + ' aria-pressed:bg-(--accent-primary-soft) aria-pressed:text-(--accent-primary) aria-[pressed=mixed]:text-(--accent-primary) aria-[pressed=mixed]:outline-1 aria-[pressed=mixed]:outline-dashed aria-[pressed=mixed]:outline-(--accent-primary)'}
+    onDoubleClick={event => event.stopPropagation()}
+    className={'tool-popover flex w-max max-w-[calc(100vw-1rem)] items-center overflow-x-auto p-1 ' +
+      (scope ? '' : 'absolute top-full left-0 z-20 mt-1 [&:popover-open]:fixed [&:popover-open]:inset-auto [&:popover-open]:m-0')}>
+    {scope && <span className="shrink-0 px-1 text-meta text-(--text-secondary)">{scope}</span>}
+    <button type="button" aria-pressed={bold} className={pressed}
       title="加粗 (⌘B / Ctrl+B)" aria-label="加粗" onClick={() => apply({ kind: 'bold' })}><Bold size={14} /></button>
-    {(Object.keys(textColors) as TextColor[]).map(value => <button type="button" key={value} className={toolButton}
-      aria-label={'文字颜色：' + colorLabels[value]} title={'文字颜色：' + colorLabels[value]}
-      onClick={() => apply({ kind: 'color', value })}><span style={{ color: 'var(' + textColors[value] + ')' }} className="font-semibold">A</span></button>)}
-    <span aria-hidden="true" className="mx-1 h-4 border-l border-[var(--border-chrome)]" />
-    {(['none', 'black', 'cyan', 'yellow'] as const).map(value => <button type="button" key={value} className={toolButton}
-      aria-label={'背景高亮：' + highlightLabels[value]} title={'背景高亮：' + highlightLabels[value]}
-      onClick={() => apply({ kind: 'highlight', value })}>
-      <span className="inline-flex size-3.5 items-center justify-center rounded-sm border border-[var(--border-card-hover)]"
+    {divider}
+    {(Object.keys(textColors) as TextColor[]).map(value => <button type="button" key={value} className={pressed}
+      aria-pressed={color === value} aria-label={'文字颜色：' + colorLabels[value]} title={'文字颜色：' + colorLabels[value]}
+      onClick={() => apply({ kind: 'color', value: color === value ? 'default' : value })}><span style={{ color: 'var(' + textColors[value] + ')' }} className="font-semibold">A</span></button>)}
+    {divider}
+    {(['none', 'black', 'cyan', 'yellow'] as const).map(value => <button type="button" key={value} className={pressed}
+      aria-pressed={(hl ?? 'none') === value} aria-label={'背景高亮：' + highlightLabels[value]} title={'背景高亮：' + highlightLabels[value]}
+      onClick={() => apply({ kind: 'highlight', value: hl === value ? 'none' : value })}>
+      <span className="inline-flex size-3.5 items-center justify-center rounded-sm border border-(--border-card-hover)"
         style={{ background: value === 'none' ? 'transparent' : 'var(' + highlights[value] + ')' }}>{value === 'none' ? '∕' : ''}</span>
     </button>)}
+    {divider}
+    <button type="button" className={toolButton + ' shrink-0'} aria-label="清除格式" title="清除格式 (⌘\ / Ctrl+\)"
+      onClick={() => apply({ kind: 'clear' })}><RemoveFormatting size={15} /></button>
   </div>;
 }

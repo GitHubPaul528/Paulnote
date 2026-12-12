@@ -3,7 +3,7 @@ import { sanitizeNote } from '../../lib/backup';
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
 import type { NoteCard as Note } from '../../types/workspace';
 import { CardFrame, type CardProps } from './CardFrame';
-import { highlights, NoteFormatBar, textColors, type Format, type Highlight, type TextColor } from './NoteFormatBar';
+import { highlights, NoteFormatBar, textColors, type FormatState, type Format, type Highlight, type TextColor } from './NoteFormatBar';
 
 const closing: Record<string, string> = {
   '(': ')', '[': ']', '{': '}', '（': '）', '【': '】', '《': '》', '「': '」', '“': '”', '‘': '’',
@@ -76,21 +76,35 @@ function serializeEditor(editor: HTMLElement, palette: ReturnType<typeof readPal
   return Array.from(editor.childNodes, child => serialize(child, {})).join('');
 }
 
-function selectedBold(range: Range): boolean | 'mixed' {
-  // A collapsed caret can have a pending typing style independent of its parent.
-  if (range.collapsed) return document.queryCommandState('bold');
+function selectedStyle(range: Range, editor: HTMLElement, palette: ReturnType<typeof readPalette>): FormatState {
+  function read(node: Node): FormatState {
+    const parent = node instanceof HTMLElement ? node : node.parentElement;
+    let color: TextColor | undefined;
+    let hl: Highlight | undefined;
+    for (let el = parent; el && el !== editor; el = el.parentElement) {
+      color ??= palette.colors.get(el.style.color);
+      hl ??= palette.backgrounds.get(el.style.backgroundColor);
+    }
+    return { bold: range.collapsed ? document.queryCommandState('bold') :
+      Number(getComputedStyle(parent ?? editor).fontWeight) >= 600, color: color ?? 'default', hl };
+  }
   const root = range.commonAncestorContainer;
+  if (range.collapsed || root.nodeType === Node.TEXT_NODE) return read(root);
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-  let result: boolean | undefined;
-  for (let node = root.nodeType === Node.TEXT_NODE ? root : walker.nextNode(); node; node = walker.nextNode()) {
-    if (!node.parentElement || !node.textContent || !range.intersectsNode(node)) continue;
+  let state: FormatState | undefined;
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    if (!node.textContent || !range.intersectsNode(node)) continue;
     if (node === range.startContainer && range.startOffset === node.textContent.length) continue;
     if (node === range.endContainer && range.endOffset === 0) continue;
-    const bold = Number(getComputedStyle(node.parentElement).fontWeight) >= 600;
-    if (result !== undefined && result !== bold) return 'mixed';
-    result = bold;
+    const marks = read(node);
+    if (!state) state = marks;
+    else {
+      if (marks.bold !== state.bold) state.bold = 'mixed';
+      if (marks.color !== state.color) state.color = 'mixed';
+      if (marks.hl !== state.hl) state.hl = 'mixed';
+    }
   }
-  return result ?? document.queryCommandState('bold');
+  return state ?? read(root);
 }
 
 export function NoteCard({ card, ...frame }: CardProps<Note>) {
@@ -101,7 +115,7 @@ export function NoteCard({ card, ...frame }: CardProps<Note>) {
   const clickPoint = useRef<{ x: number; y: number } | null>(null);
   const [editing, setEditing] = useState(() => !card.html && Date.now() - card.createdAt < 1500);
   const [focused, setFocused] = useState(false);
-  const [bold, setBold] = useState<boolean | 'mixed'>(false);
+  const [marks, setMarks] = useState<FormatState>({});
 
   useLayoutEffect(() => {
     if (editing && editor.current && document.activeElement !== editor.current) {
@@ -161,7 +175,8 @@ export function NoteCard({ card, ...frame }: CardProps<Note>) {
     if (selection?.rangeCount && editor.current?.contains(selection.anchorNode) &&
       editor.current.contains(selection.focusNode)) {
       range.current = selection.getRangeAt(0).cloneRange();
-      setBold(selectedBold(range.current));
+      const next = selectedStyle(range.current, editor.current, palette.current!);
+      setMarks(prev => prev.bold === next.bold && prev.color === next.color && prev.hl === next.hl ? prev : next);
     }
   }
 
@@ -182,7 +197,8 @@ export function NoteCard({ card, ...frame }: CardProps<Note>) {
       selection.addRange(range.current);
     }
     document.execCommand('styleWithCSS', false, 'true');
-    if (format.kind === 'bold') document.execCommand('bold');
+    if (format.kind === 'clear') document.execCommand('removeFormat');
+    else if (format.kind === 'bold') document.execCommand('bold');
     else {
       const token = format.kind === 'color' ? textColors[format.value] :
         format.value === 'none' ? null : highlights[format.value];
@@ -212,6 +228,12 @@ export function NoteCard({ card, ...frame }: CardProps<Note>) {
         onKeyDown={event => {
           if (event.nativeEvent.isComposing || event.keyCode === 229) return;
           const mod = event.metaKey || event.ctrlKey;
+          if (mod && !event.altKey && event.code === 'Backslash') {
+            event.preventDefault();
+            rememberRange();
+            apply({ kind: 'clear' });
+            return;
+          }
           if (mod && !event.altKey && event.code === 'Semicolon') {
             event.preventDefault();
             const now = new Date();
@@ -285,7 +307,7 @@ export function NoteCard({ card, ...frame }: CardProps<Note>) {
           save();
         }}
         onDrop={event => event.preventDefault()} />
-      {focused && <NoteFormatBar bold={bold} apply={apply} />}
+      {focused && <NoteFormatBar anchor={editor.current?.parentElement} {...marks} apply={apply} />}
     </div>
   </CardFrame>;
 }

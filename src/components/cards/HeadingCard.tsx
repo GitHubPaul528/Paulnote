@@ -1,3 +1,4 @@
+import { CardText, fieldStyle } from './FieldFormat';
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
 import type { HeadingCard as Heading } from '../../types/workspace';
@@ -135,7 +136,7 @@ export function HeadingCard({ card, ...frame }: CardProps<Heading>) {
     if (next) useWorkspaceStore.getState().updateCard(current.id, next);
   }
 
-  const type = headingTypography(card.level, card.align);
+  const type = { ...headingTypography(card.level, card.align), ...fieldStyle(card.textStyle) };
   const shown = card.text.trim();
 
   return <CardFrame card={card} {...frame} actions={<>
@@ -157,23 +158,25 @@ export function HeadingCard({ card, ...frame }: CardProps<Heading>) {
   </>}>
     <style>{headingChromeCss}</style>
     <div ref={anchor} className="min-w-0 px-1 py-0.5">
-      {editing ? <input ref={input} aria-label="标题文字" placeholder="输入标题" defaultValue={card.text}
-        spellCheck={false} autoComplete="off" style={type}
-        className={field + ' min-h-8 cursor-text select-text placeholder:font-bold placeholder:text-[var(--text-muted)]'}
-        onBlur={event => { apply({ text: event.currentTarget.value }); setEditing(false); }}
-        onKeyDown={event => {
-          if (event.nativeEvent.isComposing) return;
-          if (event.key === 'Enter') {
-            event.preventDefault();
-            event.currentTarget.blur();
-          } else if (event.key === 'Escape') {
-            event.preventDefault();
-            event.stopPropagation();
-            const current = useWorkspaceStore.getState().cards[card.id];
-            event.currentTarget.value = current?.type === 'heading' ? current.text : card.text;
-            event.currentTarget.blur();
-          }
-        }} />
+      {editing ? <CardText card={card} scope="标题" strong>
+        <input ref={input} aria-label="标题文字" placeholder="输入标题" defaultValue={card.text}
+          spellCheck={false} autoComplete="off" style={type}
+          className={field + ' min-h-8 cursor-text select-text placeholder:font-bold placeholder:text-[var(--text-muted)]'}
+          onBlur={event => { apply({ text: event.currentTarget.value }); setEditing(false); }}
+          onKeyDown={event => {
+            if (event.nativeEvent.isComposing) return;
+            if (event.key === 'Enter') {
+              event.preventDefault();
+              event.currentTarget.blur();
+            } else if (event.key === 'Escape') {
+              event.preventDefault();
+              event.stopPropagation();
+              const current = useWorkspaceStore.getState().cards[card.id];
+              event.currentTarget.value = current?.type === 'heading' ? current.text : card.text;
+              event.currentTarget.blur();
+            }
+          }} />
+      </CardText>
       : <div data-card-primary role="heading" aria-level={card.level} title="双击编辑标题" style={type}
         className="min-h-8 cursor-grab select-none break-words whitespace-pre-wrap"
         onDoubleClick={event => {

@@ -1,14 +1,15 @@
+import { FieldFormat, fieldStyle } from './FieldFormat';
 import { Link2, Minus, Pencil } from 'lucide-react';
 import { memo, useMemo, useRef, useState, type ClipboardEvent, type FocusEventHandler } from 'react';
 import { cellFromText, mergePastedGrid, parseTabularClipboard, type PasteTarget } from '../../lib/tablePaste';
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
-import type { TableCard as TableData, TableCell } from '../../types/workspace';
+import type { TableCard as TableData, TableCell, TextStyle } from '../../types/workspace';
 import { CardFrame, field, revealTools, toolButton, type CardProps } from './CardFrame';
 import { DragFirstField, dragField } from './DragFirstField';
 import { webHref } from './LinkCard';
 export { cellFromText } from '../../lib/tablePaste';
 
-type Grid = Pick<TableData, 'headers' | 'rows' | 'columnWidths'>;
+type Grid = Pick<TableData, 'headers' | 'rows' | 'columnWidths' | 'headerStyles'>;
 const MIN_COL_WIDTH = 56;
 const FRAME_BORDERS = 2;
 
@@ -46,34 +47,38 @@ export function deleteColumn(grid: Grid, index: number): Grid {
   const headers = tableHeaders(grid);
   const columnWidths = grid.columnWidths ? grid.columnWidths.filter((_, col) => col !== index) : undefined;
   return { headers: headers.filter((_, col) => col !== index),
+    ...(grid.headerStyles && { headerStyles: grid.headerStyles.filter((_, col) => col !== index) }),
     rows: grid.rows.map(row => filledRow(row, headers.length).filter((_, col) => col !== index)),
     ...(columnWidths ? { columnWidths } : {}) };
 }
-function CellText({ label, value, change, onBlur, autoFocus, placeholder }: {
+function CellText({ label, value, change, onBlur, autoFocus, placeholder, style, saveStyle }: {
+  style?: TextStyle; saveStyle?: (style: TextStyle) => void;
   label: string; value: string; change: (value: string) => void;
   onBlur?: FocusEventHandler<HTMLInputElement | HTMLTextAreaElement>; autoFocus?: boolean; placeholder?: string;
 }) {
-  const props = { 'data-card-primary': autoFocus ? undefined : true, 'aria-label': label, value, onBlur, autoFocus, placeholder };
+  const props = { style: fieldStyle(style), 'data-card-primary': autoFocus ? undefined : true, 'aria-label': label, value, onBlur, autoFocus, placeholder };
   // The link form is already in edit mode when explicitly opened.
   const inputClass = autoFocus ? field : dragField;
   const editor = /[\r\n]/.test(value)
     ? <textarea {...props} rows={2} className={inputClass + ' resize-y'} onChange={e => change(e.target.value)} />
     : <input {...props} className={inputClass} onChange={e => change(e.target.value)} />;
-  return autoFocus ? editor : <DragFirstField className="min-w-0 flex-1">{editor}</DragFirstField>;
+  const formatted = saveStyle ? <FieldFormat scope="整格" style={style} save={saveStyle}>{editor}</FieldFormat> : editor;
+  return autoFocus ? formatted : <DragFirstField className="min-w-0 flex-1">{formatted}</DragFirstField>;
 }
 
 function CellEditor({ cell, label, save, close }: { cell: TableCell; label: string; save: (cell: TableCell) => void; close: () => void }) {
   const [text, setText] = useState(cell.text);
+  const [style, setStyle] = useState<TextStyle>({ bold: cell.bold, color: cell.color, hl: cell.hl });
   const [url, setURL] = useState(cell.href ?? '');
   const [error, setError] = useState(false);
   return <form className="grid min-w-0 gap-1" onSubmit={event => {
     event.preventDefault();
     const href = webHref(url);
     if (url.trim() && !href) { setError(true); return; }
-    save(href ? { text: text || url, href } : { text });
+    save({ ...style, text: href ? text || url : text, href: href || undefined });
     close();
   }} onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); close(); } }}>
-    <CellText autoFocus label={label + '文字'} value={text} change={setText} />
+    <CellText autoFocus style={style} saveStyle={setStyle} label={label + '文字'} value={text} change={setText} />
     <input aria-label={label + '网址'} className={field} placeholder="输入或粘贴网址..." value={url} inputMode="url"
       onChange={e => { setURL(e.target.value); setError(false); }} />
     {error && <span role="alert" className="text-ui text-[var(--accent-danger)]">请输入网址</span>}
@@ -91,11 +96,12 @@ function Cell({ cell, label, save, paste }: {
     <CellEditor cell={cell} label={label} save={save} close={() => setEditingLink(false)} />
   </div>;
   return <div className="group/cell flex min-w-0 items-center" onPaste={paste}>
-    {href ? <a href={href} target="_blank" rel="noopener noreferrer" className="min-w-0 grow break-all text-[var(--text-link)] underline">{cell.text || cell.href}</a> :
-      <CellText label={label} value={cell.text} change={text => save({ text })}
+    {href ? <a style={fieldStyle(cell)} href={href} target="_blank" rel="noopener noreferrer" className="min-w-0 grow break-all text-[var(--text-link)] underline">{cell.text || cell.href}</a> :
+      <CellText label={label} value={cell.text} style={cell} saveStyle={style => save({ ...cell, ...style })}
+        change={text => save({ ...cell, text })}
         onBlur={e => {
           const parsed = cellFromText(e.target.value);
-          if (parsed.href) save(parsed);
+          if (parsed.href) save({ ...cell, ...parsed });
         }} />}
     <button type="button" className={toolButton + ' opacity-0 group-hover/cell:opacity-100 group-focus-within/cell:opacity-100'}
       aria-label={'编辑链接 ' + label} title="编辑链接" onClick={() => setEditingLink(true)}>
@@ -190,6 +196,9 @@ const TableContent = memo(function TableContent({ card, headers, setLiveWidths }
           <th scope="col" key={col} className={cellClass + ' group/header font-medium'}>
             <div className="flex items-center" onPaste={e => pasteAt(e, { section: 'header', rowIndex: 0, colIndex: col })}>
               <CellText label={'表头 ' + (col + 1)} placeholder="表头" value={header}
+                style={card.headerStyles?.[col]} saveStyle={style => update(card.id, {
+                  headerStyles: headers.map((_, i) => i === col ? style : card.headerStyles?.[i] ?? {}),
+                })}
                 change={value => update(card.id, { headers: headers.map((h, i) => i === col ? value : h) })} />
               <button type="button" className={toolButton + ' opacity-0 group-hover/header:opacity-100 group-focus-within/header:opacity-100'}
                 aria-label={'删除第 ' + (col + 1) + ' 列'} title="删除列" onClick={() => update(card.id, deleteColumn(card, col))}><Minus size={12} /></button>

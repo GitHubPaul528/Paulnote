@@ -1,3 +1,4 @@
+import { CardText, fieldStyle } from './FieldFormat';
 import { Captions, Pencil } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
@@ -40,23 +41,25 @@ function SketchCaption({ card, onClose }: { card: Sketch; onClose: () => void })
   const [editing, setEditing] = useState(!saved);
   if (!editing) {
     if (!saved) return null;
-    return <button type="button" aria-label="编辑说明"
+    return <button style={fieldStyle(card.textStyle)} type="button" aria-label="编辑说明"
       className="block w-full text-left text-body break-words whitespace-pre-wrap text-[var(--text-secondary)] focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)]"
       onClick={() => setEditing(true)}>{saved}</button>;
   }
-  return <textarea aria-label="说明" rows={2} autoFocus defaultValue={saved} placeholder="说明"
-    className={field + ' resize-none text-body text-[var(--text-secondary)]'}
-    onBlur={event => {
-      const next = event.target.value.trim();
-      if (next !== saved) useWorkspaceStore.getState().updateCard(card.id, { caption: next });
-      setEditing(false);
-      if (!next) onClose();
-    }}
-    onKeyDown={event => {
-      if (event.nativeEvent.isComposing) return;
-      if (event.key === 'Escape') { event.currentTarget.value = saved; event.currentTarget.blur(); }
-      if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); event.currentTarget.blur(); }
-    }} />;
+  return <CardText card={card}>
+    <textarea style={fieldStyle(card.textStyle)} aria-label="说明" rows={2} autoFocus defaultValue={saved} placeholder="说明"
+      className={field + ' resize-none text-body text-[var(--text-secondary)]'}
+      onBlur={event => {
+        const next = event.target.value.trim();
+        if (next !== saved) useWorkspaceStore.getState().updateCard(card.id, { caption: next });
+        setEditing(false);
+        if (!next) onClose();
+      }}
+      onKeyDown={event => {
+        if (event.nativeEvent.isComposing) return;
+        if (event.key === 'Escape') { event.currentTarget.value = saved; event.currentTarget.blur(); }
+        if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); event.currentTarget.blur(); }
+      }} />
+  </CardText>;
 }
 
 export function SketchCard({ card, ...frame }: CardProps<Sketch>) {

@@ -46,7 +46,14 @@ export interface CardLabel {
   color: string; // Preset name or '#RRGGBB'
 }
 
+export interface TextStyle {
+  bold?: boolean;
+  color?: 'blue' | 'muted' | 'crimson';
+  hl?: 'black' | 'cyan' | 'yellow';
+}
+
 export interface BaseCard {
+  textStyle?: TextStyle; // Primary title or caption, never the note HTML.
   id: CardId;
   boardId: BoardId;         // Owning board ID ('home', sub-board ID, or 'unsorted')
   columnId: CardId | null;  // Non-null when nested inside a ColumnCard
@@ -80,11 +87,10 @@ export interface LinkCard extends BaseCard {
   description?: string;
 }
 
-export interface TodoItem {
+export interface TodoItem extends TextStyle {
   id: string;
   text: string;
   done: boolean;
-  bold?: boolean;
   dueDate?: string; // Optional 'YYYY-MM-DD' due date (Phase 5)
 }
 
@@ -110,7 +116,7 @@ export interface ImageCard extends BaseCard {
   annotations?: ImageStroke[];
 }
 
-export interface TableCell {
+export interface TableCell extends TextStyle {
   text: string;
   href?: string; // Optional clickable URL inside cell (e.g., 16Personalities)
 }
@@ -118,6 +124,7 @@ export interface TableCell {
 export interface TableCard extends BaseCard {
   type: 'table';
   headers: string[];
+  headerStyles?: TextStyle[];
   rows: TableCell[][];
   columnWidths?: number[];
 }

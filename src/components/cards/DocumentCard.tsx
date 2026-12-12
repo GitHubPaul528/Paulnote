@@ -1,3 +1,4 @@
+import { CardText, fieldStyle } from './FieldFormat';
 import { DragFirstField, dragField } from './DragFirstField';
 import { File, FileText, PanelTop } from 'lucide-react';
 import { useEffect, useState, type MouseEvent } from 'react';
@@ -82,10 +83,12 @@ export function DocumentCard({ card, ...frame }: CardProps<DocumentData>) {
               <span className={'shrink-0 ' + countClass}>{words} 字</span>
             </div>
             <DragFirstField className="cursor-grab mt-0.5">
-              <input aria-label="备注" placeholder="添加备注" value={current.caption ?? ''}
-                className={dragField + ' text-body text-(--text-secondary)'}
-                onChange={event => useWorkspaceStore.getState().updateCard(current.id, { caption: event.target.value })}
-                onDoubleClick={event => event.stopPropagation()} />
+              <CardText card={current}>
+                <input aria-label="备注" style={fieldStyle(current.textStyle)} placeholder="添加备注" value={current.caption ?? ''}
+                  className={dragField + ' text-body text-(--text-secondary)'}
+                  onChange={event => useWorkspaceStore.getState().updateCard(current.id, { caption: event.target.value })}
+                  onDoubleClick={event => event.stopPropagation()} />
+              </CardText>
             </DragFirstField>
           </div>
         </footer>

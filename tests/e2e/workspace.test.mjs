@@ -583,6 +583,59 @@ describe('Paulnote in Chrome', () => {
     }
   });
 
+  it('reflects note color and highlight and clears just the selected text', async () => {
+    await activate(ids.note);
+    await page.evaluate(root => {
+      const text = document.querySelector(root + ' [contenteditable=true] p').firstChild;
+      getSelection().setBaseAndExtent(text, 0, text, 4);
+    }, card(ids.note));
+    for (const label of ['文字颜色：强调蓝', '背景高亮：黄色']) {
+      const selector = '[aria-label="' + label + '"]';
+      const pos = await point(selector, 0.5, 10);
+      await drag(pos, pos);
+      await expect.poll(() => find(selector + '[aria-pressed=true]')).toBe(true);
+    }
+    const html = async () => (await persisted()).cards[ids.note].html;
+    expect(await html()).toContain('data-color="blue" data-hl="yellow"');
+    await click('[aria-label="清除格式"]');
+    expect(await html()).toBe('<p>Bird <strong>migration</strong></p>');
+  });
+
+  it('formats native fields without losing focus or changing their plain text', async () => {
+    for (const [id, label, scope] of [[ids.todo, '第 1 项', '整项'], [ids.table, '第 1 行第 1 列', '整格'],
+      [ids.table, '表头 1', '整格'], [ids.image, '图片说明', '说明']]) {
+      const input = card(id) + ' [aria-label="' + label + '"]';
+      await page.evaluate(selector => {
+        const el = document.querySelector(selector);
+        el.focus();
+        el.select();
+      }, input);
+      const toolbar = '[aria-label="' + scope + '格式"]';
+      await expect.poll(() => find(toolbar), { message: input }).toBe(true);
+      for (const name of ['加粗', '文字颜色：链接红', '背景高亮：青色']) {
+        const action = toolbar + ' [aria-label="' + name + '"]';
+        const pos = await point(action, 0.5, 10);
+        await drag(pos, pos);
+        expect(await find(input + ':focus')).toBe(true);
+        expect(await find(action + '[aria-pressed=true]')).toBe(true);
+      }
+      await key('Escape');
+      await expect.poll(() => find(toolbar)).toBe(false);
+    }
+    await doubleClick(await point(card(ids.left) + ' header', 0.5, 10));
+    await page.evaluate(() => document.querySelector('[aria-label="分栏标题"]').select());
+    await expect.poll(() => find('[aria-label="标题格式"]')).toBe(true);
+    await click('[aria-label="文字颜色：强调蓝"]');
+    await key('Enter');
+    const { cards } = await persisted();
+    expect(cards[ids.left].textStyle).toEqual({ color: 'blue' });
+    const style = { bold: true, color: 'crimson', hl: 'cyan' };
+    expect(cards[ids.todo].items[0]).toMatchObject({ ...style, text: 'Binoculars', done: true });
+    expect(cards[ids.table].rows[0][0]).toMatchObject({ ...style, text: 'Observatory' });
+    expect(cards[ids.table].headerStyles[0]).toEqual(style);
+    expect(cards[ids.image].textStyle).toEqual(style);
+  });
+
   it('reflects bold at the caret, across mixed text and after toolbar and shortcut toggles', async () => {
     await activate(ids.note);
     const root = card(ids.note);
