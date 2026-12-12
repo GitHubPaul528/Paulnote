@@ -98,7 +98,7 @@ export function ShadeButton<T extends string>({ tones, preview, selected, onShad
         button.onClick?.(e);
       }} />
     {open && <span ref={panel} popover="manual" role="group" aria-label={label + '相近色'} data-canvas-overlay
-      className="tool-popover fixed inset-auto z-50 m-0 flex w-max gap-1.5 overflow-visible p-1.5 after:absolute after:inset-x-0 after:h-1.5 data-[side=above]:after:top-full data-[side=below]:after:bottom-full"
+      className="tool-popover fixed inset-auto z-50 m-0 grid w-max grid-cols-4 min-[300px]:grid-cols-8 gap-1.5 overflow-visible p-1.5 after:absolute after:inset-x-0 after:h-1.5 data-[side=above]:after:top-full data-[side=below]:after:bottom-full"
       onPointerEnter={() => clearTimeout(timer.current)}
       onKeyDown={e => {
         if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;

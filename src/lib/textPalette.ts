@@ -4,14 +4,16 @@ export type TextBase = keyof typeof textBase;
 export type HighlightBase = keyof typeof highlightBase;
 
 export function steps<T extends string>(base: T) {
-  return [`${base}-1`, `${base}-2`, `${base}-3`, `${base}-4`] as const;
+  // IDs 1–4 already exist in saved notes. Interleave the new shades without renumbering.
+  return [`${base}-1`, `${base}-5`, `${base}-2`, `${base}-6`,
+    `${base}-3`, `${base}-7`, `${base}-4`, `${base}-8`] as const;
 }
 
 function withSteps<T extends string>(base: Record<T, string>) {
   type Key = T | ReturnType<typeof steps<T>>[number];
   const tokens = { ...base } as Record<Key, string>;
   for (const name of Object.keys(base) as T[]) {
-    steps(name).forEach((key, i) => { tokens[key] = base[name] + '-' + (i + 1); });
+    for (const key of steps(name)) tokens[key] = base[name] + key.slice(name.length);
   }
   return tokens;
 }

@@ -727,11 +727,11 @@ describe('Paulnote in Chrome', () => {
         root.dataset.theme = mode;
         for (const tint of ['slate', 'blush', 'sand', 'sage', 'teal', 'sky', 'plum', 'mauve']) {
           for (const ink of ['primary', 'secondary', 'heading-accent', 'link']) {
-            for (const step of ['', '-1', '-2', '-3', '-4']) contrast('text-' + ink + step, 'tint-' + tint, 4.5);
+            for (const step of ['', '-1', '-2', '-3', '-4', '-5', '-6', '-7', '-8']) contrast('text-' + ink + step, 'tint-' + tint, 4.5);
           }
         }
         for (const key of ['black', 'yellow', 'cyan']) {
-          for (const step of ['', '-1', '-2', '-3', '-4']) contrast('hl-' + key + '-bg' + step, 'hl-' + key + '-fg', 4.5);
+          for (const step of ['', '-1', '-2', '-3', '-4', '-5', '-6', '-7', '-8']) contrast('hl-' + key + '-bg' + step, 'hl-' + key + '-fg', 4.5);
         }
         for (const key of accents) {
           const token = 'icon-' + key;
@@ -754,6 +754,11 @@ describe('Paulnote in Chrome', () => {
     const shade = '[aria-label="' + label + ' · ' + number + '"]';
     await page.command('Input.dispatchMouseEvent', { type: 'mouseMoved', ...await point(selector, 0.5, 10) });
     await expect.poll(() => find(shade), { message: label }).toBe(true);
+    expect(await page.evaluate(selector => {
+      const group = document.querySelector(selector).parentElement;
+      const rect = group.getBoundingClientRect();
+      return [group.childElementCount, rect.left >= 0 && rect.right <= innerWidth, group.scrollWidth <= group.clientWidth];
+    }, shade)).toEqual([8, true, true]);
     const pos = await point(shade, 0.5, 12);
     await page.command('Input.dispatchMouseEvent', { type: 'mouseMoved', ...pos });
     await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 210)));
@@ -765,7 +770,7 @@ describe('Paulnote in Chrome', () => {
   it('opens nearby shades on long press without applying the main color and on ArrowDown', async () => {
     await click(card(ids.note) + ' button[aria-label="卡片样式"]');
     const main = '[aria-label="顶部色条：野玫瑰"]';
-    const shade = '[aria-label="顶部色条：野玫瑰 · 2"]';
+    const shade = '[aria-label="顶部色条：野玫瑰 · 3"]';
     const touch = async (selector, hold) => {
       const pos = await point(selector, 0.5, 12);
       await page.command('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [pos] });
@@ -793,7 +798,7 @@ describe('Paulnote in Chrome', () => {
     await key('Escape');
     const id = await page.evaluate(() => window.fixture.useWorkspaceStore.getState().createCard('color', { x: 680, y: 410 }));
     await click(card(id) + ' button[aria-label="卡片样式"]');
-    await hoverShade('色卡颜色：野玫瑰', 4);
+    await hoverShade('色卡颜色：野玫瑰', 7);
     expect((await persisted()).cards[id].hex).toBe('#92264D');
   });
 
@@ -803,7 +808,7 @@ describe('Paulnote in Chrome', () => {
       await activate(id);
       await expect.poll(() => find('dialog[open]')).toBe(true);
       if (id === ids.image) await click('dialog[open] button[aria-label="图上标注"]');
-      await hoverShade('红', 3);
+      await hoverShade('红', 5);
       const area = id === ids.image ? '[aria-label="标注区域"]' : '[aria-label="绘制区域"]';
       await drag(await point(area, 0.3, 70), await point(area, 0.7, 100));
       await expect.poll(() => find('dialog[open] path[stroke="#C53350"]')).toBe(true);
@@ -815,7 +820,7 @@ describe('Paulnote in Chrome', () => {
 
   it('uses nearby shades for freehand canvas strokes', async () => {
     await click('[title="在画布上自由涂鸦"]');
-    await hoverShade('蓝', 2);
+    await hoverShade('蓝', 3);
     await drag({ x: 540, y: 440 }, { x: 695, y: 555 });
     expect(await find('[aria-label="涂鸦画布"] path[stroke="#488FEC"]')).toBe(true);
   });
@@ -830,12 +835,14 @@ describe('Paulnote in Chrome', () => {
     await key('Escape');
     expect(await find(panel)).toBe(false);
     expect(await find(main)).toBe(true);
+    await page.command('Emulation.setDeviceMetricsOverride', { width: 280, height: 490, deviceScaleFactor: 1, mobile: false });
+    await expect.poll(async () => (await point(main, 0.5, 12)).x < 280).toBe(true);
     await hoverShade('背景底色：樱粉', 1);
     const paper = (await persisted()).cards[ids.note].tint;
     expect(paper).toMatch(/^#[0-9a-f]{6}$/i);
-    await hoverShade('顶部色条：野玫瑰', 4);
-    expect((await persisted()).cards[ids.note]).toMatchObject({ tint: paper, topStripColor: '#92264D' });
-    await hoverShade('配套颜色：海湾蓝', 2);
+    await hoverShade('顶部色条：野玫瑰', 8);
+    expect((await persisted()).cards[ids.note]).toMatchObject({ tint: paper, topStripColor: '#711E42' });
+    await hoverShade('配套颜色：海湾蓝', 3);
     expect((await persisted()).cards[ids.note].topStripColor).toBe('#488FEC');
     await click(main);
     expect((await persisted()).cards[ids.note].topStripColor).toBe('rose');
@@ -847,9 +854,9 @@ describe('Paulnote in Chrome', () => {
       const text = document.querySelector(root + ' [contenteditable=true] p').firstChild;
       getSelection().setBaseAndExtent(text, 0, text, 4);
     }, card(ids.note));
-    await hoverShade('文字颜色：链接红', 3);
-    await hoverShade('背景高亮：黄色', 1);
-    expect((await persisted()).cards[ids.note].html).toContain('data-color="crimson-3" data-hl="yellow-1"');
+    await hoverShade('文字颜色：链接红', 8);
+    await hoverShade('背景高亮：黄色', 6);
+    expect((await persisted()).cards[ids.note].html).toContain('data-color="crimson-8" data-hl="yellow-7"');
     await key('Escape');
     await page.evaluate(selector => {
       const el = document.querySelector(selector);
@@ -857,17 +864,17 @@ describe('Paulnote in Chrome', () => {
       el.select();
     }, card(ids.table) + ' [aria-label="表头 1"]');
     await expect.poll(() => find('[aria-label="整格格式"]')).toBe(true);
-    await hoverShade('文字颜色：强调蓝', 2);
+    await hoverShade('文字颜色：强调蓝', 3);
     expect((await persisted()).cards[ids.table].headerStyles[0].color).toBe('blue-2');
   });
 
   it('offers nearby shades for board icons and connector arrows', async () => {
     await click(card(ids.board) + ' [aria-label="更换图标与颜色"]');
-    await hoverShade('野玫瑰', 4);
+    await hoverShade('野玫瑰', 7);
     expect((await persisted()).boards[ids.nested].iconColor).toBe('#92264D');
     await key('Escape');
     await page.evaluate(id => window.fixture.useWorkspaceStore.getState().selectLine(id), ids.line);
-    await hoverShade('玫红', 2);
+    await hoverShade('玫红', 3);
     expect((await persisted()).lines[ids.line].color).toBe('#F36A61');
     expect(await find('marker[id$="-F36A61"] path[fill="#F36A61"]')).toBe(true);
   });

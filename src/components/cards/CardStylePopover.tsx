@@ -109,7 +109,9 @@ export function CardStylePopover({ card, variant = 'toolbar', onOpenChange }: {
     const group = kind === 'pair' ? '配套颜色' : title;
     const reset = kind === 'paper' ? '背景底色：默认' : kind === 'strip' ? '无顶部色条' : '重置';
     const base = readTokenHex('--bg-card') ?? '#ffffff';
-    const strengths = contrastInk(base) === 'light' ? [0.5, 0.37, 0.24, 0.12] : [0.12, 0.24, 0.37, 0.5];
+    const strengths = contrastInk(base) === 'light'
+      ? [0.5, 0.43, 0.37, 0.3, 0.24, 0.18, 0.12, 0.07]
+      : [0.12, 0.18, 0.24, 0.3, 0.37, 0.43, 0.5, 0.57];
     const customStrip = strip && isHexColor(strip) ? strip : undefined;
     const customTint = !transparent && card.tint && isHexColor(card.tint) ? card.tint : undefined;
     const active = kind === 'paper' ? customTint : kind === 'strip' ? customStrip :
