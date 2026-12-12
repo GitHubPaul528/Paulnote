@@ -1,6 +1,7 @@
 import 'fake-indexeddb/auto';
 import { strFromU8, unzipSync } from 'fflate';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { exportBoardToMarkdown } from '../../src/lib/exportBoard';
 import { exportMarkdownBundle } from '../../src/lib/exportMarkdownBundle';
 import { replaceWorkspace } from '../../src/lib/idb';
 import type { Board, Card, ImageCard, MediaCard, StoredAsset, WorkspaceSnapshot } from '../../src/types/workspace';
@@ -36,6 +37,38 @@ async function extract(state: WorkspaceSnapshot) {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('portable single-board Markdown bundle', () => {
+  it.each([
+    { name: 'backticks with a language', body: '```ts\nconst answer = 42;  ', closer: /^\r?\n {0,3}`{3,}[ \t]*$/ },
+    { name: 'a long tilde fence with code resembling closers',
+      body: '说明\r\n  ~~~~text\r\n~~~\r\n`````\r\n~~~~ more\r\n最后一行', closer: /^\r?\n {0,3}~{4,}[ \t]*$/ },
+  ])('closes $name at the document boundary only in the ZIP', async ({ body, closer }) => {
+    const state = snapshot([
+      { ...base, id: 'document', type: 'document', title: '示例', body, viewMode: 'card' },
+      { ...photo('next', 'scene', '现场'), y: 100 },
+    ]);
+    await replaceWorkspace(state, [asset('scene', 'image/png', [137, 80, 78, 71])]);
+
+    const { md } = await extract(state);
+    const documentStart = '# 现场 记录\n\n### 示例\n\n' + body;
+    const [document, image] = md.split('\n\n![现场]');
+    expect(document.startsWith(documentStart)).toBe(true);
+    expect(document.slice(documentStart.length)).toMatch(closer);
+    expect(image).toBe('(assets/1.png)\n\n现场\n');
+    expect(exportBoardToMarkdown('home', state)).toBe(documentStart.trimEnd() + '\n\n![现场](image:scene)\n');
+  });
+
+  it.each([
+    { name: 'a closed fence with a longer closing run', body: '  ````md\n```\n~~~\n``` literal\n   `````' },
+    { name: 'inline and indented code', body: '行内 ```code```\n\n    ~~~text\n    code\n\n正文' },
+    { name: 'backticks inside a backtick info string', body: '```not`a fence\n正文' },
+    { name: 'a fence contained in a list item', body: '- example\n\n  ~~~ts\n  const x = 1' },
+    { name: 'a fence contained in a quote', body: '> ```ts\n> const x = 1' },
+    { name: 'fence characters inside an HTML block', body: '<pre>\n```js\nconst x = 1\n</pre>\n' },
+  ])('leaves $name intact in a bundled document', async ({ body }) => {
+    const state = snapshot([{ ...base, id: 'd', type: 'document', title: '示例', body, viewMode: 'icon' }]);
+    expect((await extract(state)).md).toBe('# 现场 记录\n\n### 示例\n\n' + body + '\n');
+  });
+
   it('resolves every local reference to its original bytes, deduplicates by ID and preserves colliding names', async () => {
     const first = photo('first', '../a/../同 名?#.png', '同 名 (现场).png');
     first.annotations = [{ id: 'stroke', width: 0.1, color: '#ff0000', points: [{ x: 0.2, y: 0.4 }] }];

@@ -53,6 +53,8 @@ async function seedBoard(files, remote) {
   function photo(assetId, caption) {
     return { type: 'image', assetId, caption, naturalWidth: 16, naturalHeight: 16 };
   }
+  card('doc', { type: 'document', title: '采集脚本', viewMode: 'card',
+    body: '采集参数如下。\n\n```text\nsample_rate = 8000\nchannels = 1' });
   card('i1', photo(files[0].id, '第一张现场图'));
   card('i2', photo(files[0].id, '同图的第二张卡'));
   card('m1', { type: 'media', mediaKind: 'audio', url: '', assetId: files[1].id, title: '录音 A' });
@@ -96,12 +98,35 @@ async function attach(chrome, targetId) {
   return { evaluate, command };
 }
 
-async function clickText(page, selector, text) {
-  await page.evaluate((selector, text) => {
-    const element = [...document.querySelectorAll(selector)].find(el => el.textContent.trim() === text);
-    if (!element) throw Error('Missing control: ' + text);
-    element.click();
-  }, selector, text);
+const exportDialog = 'dialog[open][aria-label="导出看板"]';
+const zipFormat = 'Markdown 与附件 (.zip)';
+const zipAction = '下载附件包 (.zip)';
+
+function downloadReady(app) {
+  return app.evaluate((selector, format, action) => {
+    const dialog = document.querySelector(selector);
+    const selected = dialog?.querySelector('input[type=radio]:checked')?.closest('label');
+    const button = [...(dialog?.querySelectorAll('button') ?? [])].find(el => el.textContent.trim() === action);
+    return selected?.textContent.trim() === format && !!button && !button.disabled;
+  }, exportDialog, zipFormat, zipAction);
+}
+
+async function downloadFromApp(app) {
+  await app.command('Page.bringToFront');
+  await expect.poll(() => app.evaluate(() => document.visibilityState === 'visible' && document.hasFocus())).toBe(true);
+  await app.evaluate(selector => {
+    if (!document.querySelector(selector)) document.querySelector('button[aria-label="导出"]').click();
+  }, exportDialog);
+  await expect.poll(() => app.evaluate(selector =>
+    !!document.querySelector(selector + ' fieldset:enabled'), exportDialog)).toBe(true);
+  await app.evaluate((selector, format) => {
+    const label = [...document.querySelectorAll(selector + ' label')].find(el => el.textContent.trim() === format);
+    if (!label.querySelector('input').checked) label.click();
+  }, exportDialog, zipFormat);
+  await expect.poll(() => downloadReady(app)).toBe(true);
+  await app.evaluate((selector, action) => {
+    [...document.querySelectorAll(selector + ' button')].find(el => el.textContent.trim() === action).click();
+  }, exportDialog, zipAction);
 }
 
 async function readBundle(chrome, dir, archive) {
@@ -131,12 +156,17 @@ async function readBundle(chrome, dir, archive) {
     await Promise.all(images.map(img => img.decode()));
     return {
       text: document.body.textContent,
+      code: [...document.querySelectorAll('pre code')].map(el => el.textContent),
       images: images.map(img => ({ text: img.alt, url: img.src, width: img.naturalWidth })),
       links: [...document.links].map(a => ({ text: a.textContent, url: a.href })),
-      checked: [...document.querySelectorAll('input[type=checkbox]')].map(input => input.checked),
+      tasks: [...document.querySelectorAll('input[type=checkbox]')].map(input =>
+        [input.checked, input.closest('li').textContent.trim().replace(/\s+/g, ' ')]),
     };
   });
-  expect(view.checked).toEqual([true, false]);
+  expect(view.text).toContain('采集参数如下。');
+  expect(view.code).toEqual(['sample_rate = 8000\nchannels = 1']);
+  expect(view.tasks).toEqual([[true, expect.stringContaining('整理照片')], [false, '复核音频']]);
+  expect(view.tasks[0][1]).toContain('2026-12-14');
   for (const text of ['2026-12-14', '现场笔录的备注', '子看板摘要']) expect(view.text).toContain(text);
   for (const text of ['仅子板可见', '仅收件箱可见', '仅回收站可见']) expect(view.text).not.toContain(text);
   expect(view.images.map(i => i.text)).toEqual(['第一张现场图', '同图的第二张卡']);
@@ -216,9 +246,7 @@ it('downloads a single-board ZIP from a cold offline installed PWA and opens the
     const downloads = join(temp, 'downloads');
     await mkdir(downloads);
     await chrome.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: downloads });
-    await app.evaluate(() => document.querySelector('button[aria-label="导出"]').click());
-    await clickText(app, 'dialog label', 'Markdown 与附件 (.zip)');
-    await clickText(app, 'dialog button', '下载附件包 (.zip)');
+    await downloadFromApp(app);
     await expect.poll(() => readdir(downloads), { timeout: 10000 }).toEqual(['现场 记录.zip']);
     await readBundle(chrome, receipt, join(downloads, '现场 记录.zip'));
 
@@ -232,10 +260,11 @@ it('downloads a single-board ZIP from a cold offline installed PWA and opens the
       await new Promise((resolve, reject) => { tx.oncomplete = resolve; tx.onabort = () => reject(tx.error); });
       db.close();
     }, files[0].id);
-    await clickText(app, 'dialog button', '下载附件包 (.zip)');
+    await downloadFromApp(app);
     const message = () => app.evaluate(() => document.querySelector('dialog [role=alert]')?.textContent);
     await expect.poll(message).toContain('第一张现场图');
     expect(await message()).toContain('同图的第二张卡');
+    await expect.poll(() => downloadReady(app)).toBe(true);
     expect(await readdir(downloads)).toEqual(['现场 记录.zip']);
     if (process.env.PAULNOTE_KEEP_EXPORT === '1') console.info('Offline reader evidence:', receipt);
   } finally {

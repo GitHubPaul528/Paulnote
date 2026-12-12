@@ -1,3 +1,4 @@
+import { GFM, parser as markdownParser } from '@lezer/markdown';
 import { countDocumentWords } from '../components/cards/DocumentCard';
 import { headingFontSize } from '../components/cards/HeadingCard';
 import { formatCounts, getBoardCounts, getColumnCounts, normalizeURL } from '../store/useWorkspaceStore';
@@ -93,6 +94,20 @@ function markdownTable(table: TableCard) {
     })))].join('\n');
 }
 
+const gfm = markdownParser.configure(GFM);
+
+function bundledDocumentBody(body: string) {
+  if (!body.includes('```') && !body.includes('~~~')) return body;
+  // Only a top-level fence can continue into the next card. A list or quote ends on outdent.
+  const source = body.replace(/\r\n?/g, '\n');
+  const lastBlock = gfm.parse(source).topNode.lastChild;
+  if (lastBlock?.name !== 'FencedCode') return body;
+  const marks = lastBlock.getChildren('CodeMark');
+  if (marks.length !== 1) return body;
+  const closingFence = source.slice(marks[0].from, marks[0].to);
+  return body + (/[\r\n]$/.test(body) ? '' : '\n') + closingFence;
+}
+
 export function exportBoardToMarkdown(boardId: BoardId, entities: Entities, attachmentPaths?: ReadonlyMap<string, string>) {
   const { board, roots, children } = boardContents(boardId, entities);
   function serialize(card: Card): string {
@@ -113,7 +128,11 @@ export function exportBoardToMarkdown(boardId: BoardId, entities: Entities, atta
         return (item.done ? '- [x] ' : '- [ ] ') + (item.bold && text ? '**' + text + '**' : text) + date;
       })].filter(Boolean).join('\n');
       case 'table': return markdownTable(card);
-      case 'document': return `### ${card.title || '未命名文档'}\n\n${card.body}`.trim();
+      case 'document': {
+        const title = card.title || '未命名文档';
+        if (attachmentPaths) return `### ${inline(title)}\n\n${bundledDocumentBody(card.body)}`;
+        return `### ${title}\n\n${card.body}`.trim();
+      }
       case 'heading': return `${'#'.repeat(card.level + 1)} ${card.text}`.trim();
       case 'color': return `- 色卡：${card.name ? card.name + ' ' : ''}\`${card.hex}\``;
       case 'media': {
