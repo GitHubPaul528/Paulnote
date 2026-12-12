@@ -381,7 +381,10 @@ export async function exportBoardToPng(boardId: BoardId, entities: Entities, { s
   function layout(card: Card, x: number, y: number, width: number): number {
     const content: Paint[] = [];
     const rect = { x, y, width, height: 0 };
-    const tint = card.tint && card.tint !== 'default' ? color('tint-' + card.tint) : '';
+    const custom = card.tint?.startsWith('#') ? card.tint : undefined;
+    const tint = custom ?? (card.tint && card.tint !== 'default' ? color('tint-' + card.tint) : '');
+    const accent = card.topStripColor;
+    const strip = accent && (accent.startsWith('#') ? normalizeHex(accent) : color('icon-' + accent));
     const fill = tint || color(card.type === 'column' ? 'bg-column' : 'bg-card');
     const framed = exportCardChrome(card).framed;
     rects.set(card.id, rect);
@@ -398,6 +401,10 @@ export async function exportBoardToPng(boardId: BoardId, entities: Entities, { s
       ctx.clip();
       ctx.translate(x, y);
       for (const paint of content) paint();
+      if (strip) {
+        ctx.fillStyle = strip;
+        ctx.fillRect(0, 0, width, 3);
+      }
       ctx.restore();
     });
     let top = card.type === 'heading' ? 2 : 12;
@@ -409,7 +416,8 @@ export async function exportBoardToPng(boardId: BoardId, entities: Entities, { s
       const baseline = top + size;
       content.push(() => {
         ctx.font = font;
-        ctx.fillStyle = color(token);
+        ctx.fillStyle = custom && framed && token.startsWith('text-')
+          ? color('swatch-ink-' + contrastInk(custom)) : color(token);
         lines.forEach((line, i) => ctx.fillText(line, left, baseline + i * lineHeight));
       });
       top += lines.length * lineHeight;

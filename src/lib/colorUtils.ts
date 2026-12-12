@@ -33,3 +33,13 @@ export function contrastInk(hex: string): 'light' | 'dark' {
   const luminance = 0.2126 * channel(rgb.r) + 0.7152 * channel(rgb.g) + 0.0722 * channel(rgb.b);
   return luminance > DARK_INK_LUMINANCE ? 'dark' : 'light';
 }
+
+/** Keep a custom pair's paper subtle, just like the theme's preset pairs. */
+export function pairedPaper(accent: string, paper: string): `#${string}` {
+  const rgb = hexToRgb(accent);
+  const base = hexToRgb(paper);
+  if (!rgb || !base) throw new Error('Expected two hex colors');
+  const mix = (key: keyof typeof rgb) =>
+    Math.round(rgb[key] * 0.18 + base[key] * 0.82).toString(16).padStart(2, '0');
+  return `#${mix('r')}${mix('g')}${mix('b')}`;
+}

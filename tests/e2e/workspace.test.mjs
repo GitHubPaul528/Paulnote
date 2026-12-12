@@ -729,6 +729,33 @@ describe('Paulnote in Chrome', () => {
     expect((await persisted()).cards[ids.hidden].labels[0].id).toBe('source');
   });
 
+  it('aligns custom color controls and saves independent and paired paper colors', async () => {
+    await click(card(ids.note) + ' button[aria-label="卡片样式"]');
+    const pick = (label, value) => page.evaluate((label, value) => {
+      const input = document.querySelector('input[aria-label="自定义' + label + '"]');
+      input.focus();
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, value);
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.blur();
+      return input.getBoundingClientRect().left;
+    }, label, value);
+    const x = await pick('背景底色', '#132435');
+    expect(await pick('顶部色条', '#abc123')).toBe(x);
+    expect((await persisted()).cards[ids.note]).toMatchObject({ tint: '#132435', topStripColor: '#abc123' });
+    await expect.poll(() => page.evaluate(selector => {
+      const style = getComputedStyle(document.querySelector(selector));
+      return [style.backgroundColor, style.color];
+    }, card(ids.note))).toEqual(['rgb(19, 36, 53)', 'rgb(255, 255, 255)']);
+    expect(await pick('底色与色条', '#0000ff')).toBe(x);
+    expect((await persisted()).cards[ids.note]).toMatchObject({ tint: '#d1d1ff', topStripColor: '#0000ff' });
+    await click(card(ids.note) + ' button[aria-label="卡片样式"]');
+    await key('z', 2);
+    expect((await persisted()).cards[ids.note]).toMatchObject({ tint: '#132435', topStripColor: '#abc123' });
+    await click(card(ids.note) + ' button[aria-label="卡片样式"]');
+    await click('[aria-label="重置"]');
+    expect((await persisted()).cards[ids.note]).toMatchObject({ tint: 'default', topStripColor: 'none' });
+  });
+
   it('applies a matching paper and strip as one undoable change', async () => {
     await click(card(ids.note) + ' button[aria-label="卡片样式"]');
     await click('[aria-label="配套颜色：海湾蓝"]');

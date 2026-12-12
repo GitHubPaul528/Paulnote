@@ -1,12 +1,13 @@
+import { contrastInk } from '../../lib/colorUtils';
 import { Pipette } from 'lucide-react';
 import { accents as stripPresets, samples, type Accent as StripPreset } from '../../lib/palette';
 import type { CardLabel, CardTint } from '../../types/workspace';
 
 export const clearedStrip = 'none';
-export const tintOrder: CardTint[] = ['slate', 'blush', 'sand', 'sage', 'teal', 'sky', 'plum', 'mauve', 'default'];
-export const tintLabel: Record<CardTint, string> = {
+export const tintOrder = ['slate', 'blush', 'sand', 'sage', 'teal', 'sky', 'plum', 'mauve'] as const;
+export const tintLabel: Record<typeof tintOrder[number], string> = {
   slate: '雾灰', blush: '樱粉', sand: '奶油黄', sage: '春芽绿', teal: '薄荷青',
-  sky: '晴空蓝', plum: '薰衣草', mauve: '浅丁香', default: '默认',
+  sky: '晴空蓝', plum: '薰衣草', mauve: '浅丁香',
 };
 const swatchButton = 'grid size-7 max-w-full cursor-pointer place-items-center rounded-md hover:bg-[var(--bg-hover)] focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)]';
 const colorInput = 'absolute inset-0 size-full cursor-pointer opacity-0';
@@ -15,7 +16,7 @@ function isPresetColor(value: string): value is StripPreset {
   return (stripPresets as readonly string[]).includes(value);
 }
 
-function isHexColor(value: string) {
+export function isHexColor(value: string): value is `#${string}` {
   return /^#[0-9a-fA-F]{6}$/.test(value);
 }
 
@@ -29,7 +30,12 @@ export function accentValue(color: string | undefined): string | undefined {
 
 export function tintFill(tint: CardTint | undefined): string | undefined {
   if (!tint || tint === 'default') return undefined;
-  return tintOrder.includes(tint) ? 'var(--tint-' + tint + ')' : undefined;
+  if (isHexColor(tint)) return tint;
+  return tintOrder.some(key => key === tint) ? 'var(--tint-' + tint + ')' : undefined;
+}
+
+export function paperInk(tint: CardTint | undefined) {
+  if (tint && isHexColor(tint)) return 'var(--swatch-ink-' + contrastInk(tint) + ')';
 }
 
 export function cardSurface(tint: CardTint | undefined) {
@@ -57,13 +63,13 @@ export function removeCardLabel(labels: readonly CardLabel[] | undefined, id: st
   return (labels ?? []).filter(label => label.id !== id);
 }
 
-function readTokenHex(token: string) {
+export function readTokenHex(token: string) {
   if (typeof document === 'undefined') return null;
   const raw = getComputedStyle(document.documentElement).getPropertyValue(token).trim();
   return isHexColor(raw) ? raw : null;
 }
 
-function pickerHex(color: string | undefined) {
+export function pickerHex(color: string | undefined) {
   if (color && isHexColor(color)) return color;
   const key = color && isPresetColor(color) ? color : 'blue';
   return readTokenHex('--icon-' + key) ?? samples[key];

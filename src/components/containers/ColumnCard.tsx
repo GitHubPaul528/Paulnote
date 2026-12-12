@@ -1,3 +1,4 @@
+import { paperInk } from '../cards/cardColors';
 import { useLayoutEffect, useRef, useState, type PointerEventHandler, type ReactNode } from 'react';
 import { ChevronDown, ChevronRight, CornerRightUp } from 'lucide-react';
 import { getColumnCounts, useWorkspaceStore } from '../../store/useWorkspaceStore';
@@ -81,8 +82,8 @@ export function ColumnCard({ column, renderChildCard, onDragStart, activeInsertI
             if (e.key === 'Enter') e.currentTarget.blur();
             if (e.key === 'Escape') { e.currentTarget.value = column.title; setEditingTitle(false); }
           }} />
-        : <div title="双击重命名分栏" className="min-w-0 truncate text-heading font-semibold">{column.title}</div>}
-        <div className="shrink-0 tabular-nums text-meta text-[var(--text-muted)]">{formatCountLabel(getColumnCounts(column.id, cards))}</div>
+        : <div style={{ color: paperInk(column.tint) }} title="双击重命名分栏" className="min-w-0 truncate text-heading font-semibold">{column.title}</div>}
+        <div style={{ color: paperInk(column.tint) }} className="shrink-0 tabular-nums text-meta text-[var(--text-muted)]">{formatCountLabel(getColumnCounts(column.id, cards))}</div>
       </div>
       <CardLabelRow labels={column.labels} className="justify-center px-0" />
     </header>

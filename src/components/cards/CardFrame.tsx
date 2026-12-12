@@ -1,3 +1,4 @@
+import { paperInk } from './cardColors';
 import { Copy, CornerRightUp, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState, type PointerEventHandler, type ReactNode } from 'react';
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
@@ -103,7 +104,7 @@ export function CardFrame({ card, children, actions, onDragStart, dragging = fal
     data-transparent={transparent ? 'true' : undefined}
     className={'group/card box-border min-w-0 rounded-[var(--radius-card)] text-body text-[var(--text-primary)] motion-safe:duration-150 motion-safe:ease-[cubic-bezier(0.22,1,0.36,1)] ' +
       (card.type === 'table' ? 'flex flex-col ' : '') + chrome}
-    style={{ backgroundColor: transparent ? 'transparent' : cardSurface(card.tint), ...(free
+    style={{ color: transparent ? undefined : paperInk(card.tint), backgroundColor: transparent ? 'transparent' : cardSurface(card.tint), ...(free
       ? { position: 'absolute', left: card.x, top: card.y, width: card.width, minHeight: card.minHeight, zIndex: card.zIndex }
       : { position: 'relative', width: '100%' }) }}
     onPointerDown={event => {

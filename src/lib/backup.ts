@@ -19,7 +19,7 @@ export const boardSchema = z.object({
   viewport: z.object({ x: number, y: number, zoom: number.min(0.2).max(2) }),
   ...timestamps,
 });
-const tint = z.enum(['default', 'slate', 'blush', 'sand', 'sage', 'teal', 'sky', 'plum', 'mauve']).optional();
+const tint = z.enum(['default', 'slate', 'blush', 'sand', 'sage', 'teal', 'sky', 'plum', 'mauve']).or(hexColor.transform(value => value as `#${string}`)).optional();
 const cardLabel = z.object({ id, text: text.max(40), color: z.string().min(1).max(32) });
 const base = { id, boardId: id, columnId: id.nullable(), order: number.int().nonnegative(),
   x: number, y: number, width: number.positive(), minHeight: number.positive().optional(), zIndex: number, tint,

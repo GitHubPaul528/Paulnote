@@ -1,12 +1,13 @@
+import { pairedPaper } from '../../lib/colorUtils';
 import { accents as stripPresets, accentNames as stripLabel, samples } from '../../lib/palette';
 import { positionCardPopover } from './positionCardPopover';
-import { Palette, Tag, RotateCcw, Ban } from 'lucide-react';
+import { Palette, Tag, RotateCcw, Pipette } from 'lucide-react';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
 import type { Card, CardTint } from '../../types/workspace';
 import { LabelPicker } from './LabelPicker';
-import { accentValue, cardSurface, clearedStrip, CustomColor, tintLabel, tintOrder } from './cardColors';
+import { accentValue, cardSurface, clearedStrip, isHexColor, paperInk, pickerHex, readTokenHex, tintLabel, tintOrder } from './cardColors';
 export { accentValue, addCardLabel, CardLabelRow, cardSurface, clearedStrip, labelSurface, removeCardLabel, tintFill } from './cardColors';
 
 const barButton = 'inline-flex min-h-6 min-w-6 cursor-pointer items-center justify-center rounded-sm text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)]';
@@ -33,7 +34,7 @@ export function CardStylePopover({ card, variant = 'toolbar', onOpenChange }: {
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement | null>(null);
   const panel = useRef<HTMLDivElement>(null);
-  const stripPreview = useRef(false);
+  const preview = useRef(false);
   const panelId = useId();
   const name = card.type === 'column' ? '分栏样式' : '卡片样式';
   const transparent = (card.type === 'note' || card.type === 'sketch') && card.transparent === true;
@@ -49,11 +50,11 @@ export function CardStylePopover({ card, variant = 'toolbar', onOpenChange }: {
     useWorkspaceStore.getState().updateCard(card.id, patch, record);
   }
 
-  function commitStrip(color: string, record: boolean) {
-    const current = useWorkspaceStore.getState().cards[card.id]?.topStripColor;
-    if (current === color && !(record && stripPreview.current)) return;
-    stripPreview.current = !record;
-    commit({ topStripColor: color }, record);
+  function finishPreview() {
+    if (!preview.current) return;
+    preview.current = false;
+    // Close the store's edit group without reapplying stale values after undo.
+    commit({});
   }
 
   useEffect(() => {
@@ -69,12 +70,7 @@ export function CardStylePopover({ card, variant = 'toolbar', onOpenChange }: {
 
   useEffect(() => {
     if (!open) return;
-    return () => {
-      if (!stripPreview.current) return;
-      const current = useWorkspaceStore.getState().cards[card.id]?.topStripColor;
-      stripPreview.current = false;
-      if (current) commit({ topStripColor: current }, true);
-    };
+    return finishPreview;
   }, [mode, card.id]);
 
   useLayoutEffect(() => {
@@ -103,11 +99,66 @@ export function CardStylePopover({ card, variant = 'toolbar', onOpenChange }: {
     </button>;
   }
 
-  function applyPaper(tint: CardTint, topStripColor?: string) {
-    const patch: Partial<Card> = { tint };
-    if (transparent) patch.transparent = false;
-    if (topStripColor) patch.topStripColor = topStripColor;
-    if (transparent || (card.tint ?? 'default') !== tint || (topStripColor && topStripColor !== card.topStripColor)) commit(patch);
+  function colorRow(kind: 'paper' | 'strip' | 'pair') {
+    const paper = kind !== 'strip';
+    const stripe = kind !== 'paper';
+    const title = kind === 'paper' ? '背景底色' : kind === 'strip' ? '顶部色条' : '底色与色条';
+    const group = kind === 'pair' ? '配套颜色' : title;
+    const reset = kind === 'paper' ? '背景底色：默认' : kind === 'strip' ? '无顶部色条' : '重置';
+    const base = readTokenHex('--bg-card') ?? '#ffffff';
+    const customStrip = strip && isHexColor(strip) ? strip : undefined;
+    const customTint = !transparent && card.tint && isHexColor(card.tint) ? card.tint : undefined;
+    const active = kind === 'paper' ? customTint : kind === 'strip' ? customStrip :
+      customStrip && customTint === pairedPaper(customStrip, base) ? customStrip : undefined;
+    const initial = stripe ? pickerHex(card.topStripColor) :
+      customTint ?? (tintFillActive ? readTokenHex('--tint-' + card.tint) : null) ?? base;
+
+    function apply(tint: CardTint, topStripColor: string, live = false) {
+      const patch: Partial<Card> = {};
+      if (paper) {
+        patch.tint = tint;
+        if (transparent) patch.transparent = false;
+      }
+      if (stripe) patch.topStripColor = topStripColor;
+      if ((!paper || (!transparent && (card.tint ?? 'default') === tint)) &&
+          (!stripe || (card.topStripColor ?? clearedStrip) === topStripColor)) return;
+      if (live) preview.current = true;
+      commit(patch, !live);
+    }
+
+    return <div role="group" aria-label={group} className="grid gap-1.5">
+      <div className="flex items-center justify-between">
+        <p className="text-ui font-medium">{title}</p>
+        <div className="flex items-center gap-1">
+          {kind === 'paper' && card.type === 'note' && <button type="button" className={action} aria-label="背景底色：透明无框底"
+            aria-pressed={transparent} onClick={() => commit({ transparent: !transparent })}>透明</button>}
+          <button type="button" aria-label={reset} title={reset} className={action}
+            disabled={!(paper && (transparent || tintFillActive)) && !(stripe && strip)}
+            onClick={() => apply('default', clearedStrip)}><RotateCcw size={13} /></button>
+        </div>
+      </div>
+      <div className="grid grid-cols-9 gap-1.5">
+        {stripPresets.map((key, i) => {
+          const tint = tintOrder[i];
+          return <Swatch key={key} label={group + '：' + (stripe ? stripLabel[key] : tintLabel[tint])}
+            color={paper ? cardSurface(tint) : 'var(--bg-card)'} stripe={stripe ? accentValue(key) : undefined}
+            pressed={(!paper || (!transparent && card.tint === tint)) && (!stripe || card.topStripColor === key)}
+            onClick={() => apply(tint, key)} />;
+        })}
+        <label title={'自定义' + title} className={tile + ' grid place-items-center text-(--text-secondary) focus-within:outline-2 focus-within:outline-(--accent-primary)' +
+          (active ? ' outline-2 outline-offset-1 outline-(--accent-primary)' : '')}>
+          {active && paper && <span className="absolute inset-0" style={{ backgroundColor: customTint }} />}
+          {active && stripe && <span className="absolute inset-x-0 top-0 h-1.5" style={{ backgroundColor: active }} />}
+          <Pipette size={14} className={'relative ' + (active && stripe ? 'mt-1.5' : '')}
+            style={{ color: active && paper ? paperInk(customTint) : undefined }} />
+          <input type="color" className="absolute inset-0 size-full cursor-pointer opacity-0" aria-label={'自定义' + title}
+            value={initial} onBlur={finishPreview} onChange={event => {
+              const hex = event.currentTarget.value;
+              if (isHexColor(hex)) apply(kind === 'pair' ? pairedPaper(hex, base) : hex, hex, true);
+            }} />
+        </label>
+      </div>
+    </div>;
   }
 
   return <div ref={root} className="relative flex shrink-0 items-center gap-0.5" onPointerDown={event => event.stopPropagation()}
@@ -137,48 +188,9 @@ export function CardStylePopover({ card, variant = 'toolbar', onOpenChange }: {
               }} />)}
           </div>
         </div>}
-        <div role="group" aria-label="背景底色" className="grid gap-1.5">
-          <div className="flex items-center justify-between">
-            <p className="text-ui font-medium">背景底色</p>
-            <div className="flex gap-1">
-              {card.type === 'note' && <button type="button" className={action} aria-label="背景底色：透明无框底"
-                aria-pressed={transparent} onClick={() => commit({ transparent: !transparent })}>透明</button>}
-              <button type="button" className={action} aria-label="背景底色：默认" disabled={!transparent && !tintFillActive}
-                onClick={() => applyPaper('default')}>默认</button>
-            </div>
-          </div>
-          <div className="grid grid-cols-8 gap-1.5">
-            {tintOrder.filter(tint => tint !== 'default').map(tint => <Swatch key={tint} label={'背景底色：' + tintLabel[tint]}
-              color={cardSurface(tint)} pressed={!transparent && card.tint === tint} onClick={() => applyPaper(tint)} />)}
-          </div>
-        </div>
-        <div role="group" aria-label="顶部色条" className="grid gap-1.5">
-          <div className="flex items-center justify-between">
-            <p className="text-ui font-medium">顶部色条</p>
-            <div className="flex items-center gap-1">
-              <CustomColor label="自定义顶部色条" color={card.topStripColor}
-                onChange={value => commitStrip(value, false)} onCommit={value => commitStrip(value, true)} />
-              <button type="button" aria-label="无顶部色条" className={action} disabled={!strip}
-                onClick={() => commitStrip(clearedStrip, true)}><Ban size={12} />无</button>
-            </div>
-          </div>
-          <div className="grid grid-cols-8 gap-1.5">
-            {stripPresets.map(key => <Swatch key={key} label={'顶部色条：' + stripLabel[key]} color="var(--bg-card)"
-              stripe={accentValue(key)} pressed={card.topStripColor === key} onClick={() => commitStrip(key, true)} />)}
-          </div>
-        </div>
-        <div role="group" aria-label="配套颜色" className="grid gap-1.5 border-t border-(--border-chrome) pt-3">
-          <div className="flex items-center justify-between">
-            <p className="text-ui font-medium">底色与色条</p>
-            <button type="button" className={action} disabled={!strip && !transparent && !tintFillActive}
-              onClick={() => applyPaper('default', clearedStrip)}><RotateCcw size={12} />重置</button>
-          </div>
-          <div className="grid grid-cols-8 gap-1.5">
-            {stripPresets.map((key, i) => <Swatch key={key} label={'配套颜色：' + stripLabel[key]} color={cardSurface(tintOrder[i])}
-              stripe={accentValue(key)} pressed={!transparent && card.tint === tintOrder[i] && card.topStripColor === key}
-              onClick={() => applyPaper(tintOrder[i], key)} />)}
-          </div>
-        </div>
+        {colorRow('paper')}
+        {colorRow('strip')}
+        {colorRow('pair')}
       </div>}
     </div>, document.body)}
   </div>;

@@ -38,7 +38,7 @@ export interface Board {
   updatedAt: number;
 }
 
-export type CardTint = 'default' | 'slate' | 'blush' | 'sand' | 'sage' | 'teal' | 'sky' | 'plum' | 'mauve';
+export type CardTint = `#${string}` | 'default' | 'slate' | 'blush' | 'sand' | 'sage' | 'teal' | 'sky' | 'plum' | 'mauve';
 
 export interface CardLabel {
   id: string;
@@ -57,7 +57,7 @@ export interface BaseCard {
   width: number;            // Card width in world px
   minHeight?: number;       // Optional user-resized minimum height in world px
   zIndex: number;
-  tint?: CardTint;          // Optional subtle card background tint (Phase 3)
+  tint?: CardTint;          // Theme preset or exact #RRGGBB background
   topStripColor?: string;   // Optional 3px top accent strip color (Phase 5)
   transparent?: boolean;    // Optional borderless transparent Note mode (Phase 5)
   labels?: CardLabel[];     // Optional compact colored tags (Phase 5)
