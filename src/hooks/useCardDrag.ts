@@ -137,7 +137,8 @@ export function useCardDrag() {
         const view = store.boards[boardId].viewport;
         store.setViewport(boardId, { ...view, x: view.x + pan.x, y: view.y + pan.y });
       }
-      const next = preview(latest, altHeld);
+      // Keep todo cards under the pointer between grid lines. Drop still snaps unless Alt is held.
+      const next = preview(latest, altHeld || card.type === 'todo');
       const translate = (next.ghostPos.x - origin.x) + 'px ' + (next.ghostPos.y - origin.y) + 'px';
       if (sourceColumn) sourceColumn.style.zIndex = '2147483645';
       for (const { node } of members) {

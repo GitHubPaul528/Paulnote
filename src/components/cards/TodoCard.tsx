@@ -1,5 +1,5 @@
 import { Bold, Calendar, Plus } from 'lucide-react';
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { memo, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { classifyDueDate, formatDueDateLabel, todayDateString, type DueDateStatus } from '../../lib/dueDate';
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
 import type { TodoCard as Todo, TodoItem } from '../../types/workspace';
@@ -97,7 +97,34 @@ function DueDateControl({ item, index, open, setEditingId, onCommit }: {
   </div>;
 }
 
+// Let CardFrame receive the initial press. Focus (double-click, Tab or
+// adding an item) restores native text selection for just that field.
+const todoField = field + ' block pointer-events-none focus:pointer-events-auto focus:cursor-text focus:select-text';
+
+function TodoField({ children, className }: { children: ReactNode; className: string }) {
+  return <div className={'select-none ' + className} title="双击编辑"
+    onDoubleClick={event => {
+      if (event.target !== event.currentTarget) return;
+      event.stopPropagation();
+      event.currentTarget.querySelector<HTMLInputElement | HTMLTextAreaElement>('input, textarea')?.focus({ preventScroll: true });
+    }}
+    onKeyDown={event => {
+      if (event.key !== 'Escape' || event.nativeEvent.isComposing || event.keyCode === 229) return;
+      event.stopPropagation();
+      if (event.target instanceof HTMLElement) event.target.blur();
+    }}>
+    {children}
+  </div>;
+}
+
 export function TodoCard({ card, ...frame }: CardProps<Todo>) {
+  return <CardFrame card={card} {...frame}>
+    <TodoContent card={card} />
+  </CardFrame>;
+}
+
+// Drag frames change the frame props, but the checklist stays unchanged until drop.
+const TodoContent = memo(function TodoContent({ card }: { card: Todo }) {
   const inputs = useRef(new Map<string, HTMLTextAreaElement>());
   const addButton = useRef<HTMLButtonElement>(null);
   const pendingFocus = useRef<string | null | undefined>(undefined);
@@ -105,10 +132,10 @@ export function TodoCard({ card, ...frame }: CardProps<Todo>) {
   const [editingDueId, setEditingDueId] = useState<string | null>(null);
 
   useLayoutEffect(() => {
-    for (const el of inputs.current.values()) {
-      el.style.height = '0px';
-      el.style.height = el.scrollHeight + 'px';
-    }
+    const fields = [...inputs.current.values()];
+    for (const el of fields) el.style.height = '0px';
+    const heights = fields.map(el => el.scrollHeight);
+    fields.forEach((el, index) => { el.style.height = heights[index] + 'px'; });
   }, [card.items, card.width]);
 
   useLayoutEffect(() => {
@@ -131,17 +158,19 @@ export function TodoCard({ card, ...frame }: CardProps<Todo>) {
     update(card.id, { items: editItem(card.items, id, { dueDate }) });
   }
 
-  return <CardFrame card={card} {...frame}>
-    <div className="p-3">
-      <input className={field + ' mb-1 text-[15px] leading-snug font-semibold'} aria-label="清单标题" placeholder="清单标题"
+  return <div className="cursor-grab p-3 active:cursor-grabbing">
+    <TodoField className="mb-1">
+      <input className={todoField + ' text-[15px] leading-snug font-semibold'} aria-label="清单标题" placeholder="清单标题"
         value={card.title} onChange={e => update(card.id, { title: e.target.value })} />
-      <ul className="space-y-0.5">{card.items.map((item, index) => <li key={item.id} className="group/item flex items-start gap-2 py-0.5">
-        <input type="checkbox" aria-label={'完成第 ' + (index + 1) + ' 项'} checked={item.done}
-          className="mt-1 size-3.5 shrink-0 cursor-pointer accent-[var(--accent-primary)]"
-          onChange={e => update(card.id, { items: editItem(card.items, item.id, { done: e.target.checked }) })} />
+    </TodoField>
+    <ul className="space-y-0.5">{card.items.map((item, index) => <li key={item.id} className="group/item flex items-start gap-2 py-0.5">
+      <input type="checkbox" aria-label={'完成第 ' + (index + 1) + ' 项'} checked={item.done}
+        className="mt-1 size-3.5 shrink-0 cursor-pointer accent-[var(--accent-primary)]"
+        onChange={e => update(card.id, { items: editItem(card.items, item.id, { done: e.target.checked }) })} />
+      <TodoField className="min-w-0 flex-1">
         <textarea rows={1} aria-label={'第 ' + (index + 1) + ' 项'} placeholder="添加待办..."
           ref={el => { if (el) inputs.current.set(item.id, el); else inputs.current.delete(item.id); }}
-          className={field + ' flex-1 resize-none overflow-hidden break-words leading-[1.55] [overflow-wrap:anywhere]' + (item.bold ? ' font-bold' : '') + (item.done ? ' text-[var(--text-muted)] line-through' : '')}
+          className={todoField + ' resize-none overflow-hidden break-words leading-[1.55] [overflow-wrap:anywhere]' + (item.bold ? ' font-bold' : '') + (item.done ? ' text-[var(--text-muted)] line-through' : '')}
           value={item.text} onChange={e => update(card.id, { items: editItem(card.items, item.id, { text: e.target.value }) })}
           onKeyDown={event => {
             if (event.nativeEvent.isComposing || event.keyCode === 229) return;
@@ -163,15 +192,15 @@ export function TodoCard({ card, ...frame }: CardProps<Todo>) {
               update(card.id, { items });
             }
           }} />
-        <button type="button" aria-label={'加粗第 ' + (index + 1) + ' 项'} aria-pressed={!!item.bold}
-          className={toolButton + ' opacity-0 group-hover/item:opacity-100 group-focus-within/item:opacity-100'}
-          onClick={() => update(card.id, { items: editItem(card.items, item.id, { bold: !item.bold }) })}><Bold size={12} /></button>
-        <DueDateControl item={item} index={index} open={editingDueId === item.id} setEditingId={setEditingDueId}
-          onCommit={dueDate => setDueDate(item.id, dueDate)} />
-      </li>)}</ul>
-      <button ref={addButton} type="button" className={toolButton + ' mt-1 gap-1 text-xs'} onClick={() => insert(card.items.length - 1)}>
-        <Plus size={13} /> 添加项目
-      </button>
-    </div>
-  </CardFrame>;
-}
+      </TodoField>
+      <button type="button" aria-label={'加粗第 ' + (index + 1) + ' 项'} aria-pressed={!!item.bold}
+        className={toolButton + ' opacity-0 group-hover/item:opacity-100 group-focus-within/item:opacity-100'}
+        onClick={() => update(card.id, { items: editItem(card.items, item.id, { bold: !item.bold }) })}><Bold size={12} /></button>
+      <DueDateControl item={item} index={index} open={editingDueId === item.id} setEditingId={setEditingDueId}
+        onCommit={dueDate => setDueDate(item.id, dueDate)} />
+    </li>)}</ul>
+    <button ref={addButton} type="button" className={toolButton + ' mt-1 gap-1 text-xs'} onClick={() => insert(card.items.length - 1)}>
+      <Plus size={13} /> 添加项目
+    </button>
+  </div>;
+});

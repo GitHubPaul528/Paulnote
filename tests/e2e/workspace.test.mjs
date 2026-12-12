@@ -78,7 +78,7 @@ describe('Paulnote in Chrome', () => {
   }, text);
   const dialogText = () => page.evaluate(() => document.querySelector('dialog[open]')?.textContent);
   async function key(key, modifiers = 0) {
-    const params = { key, modifiers, windowsVirtualKeyCode: key.length === 1 ? key.toUpperCase().charCodeAt(0) : { Escape: 27, Enter: 13 }[key] };
+    const params = { key, modifiers, windowsVirtualKeyCode: key.length === 1 ? key.toUpperCase().charCodeAt(0) : { Escape: 27, Enter: 13, Backspace: 8 }[key] };
     await page.command('Input.dispatchKeyEvent', key === 'Enter'
       ? { ...params, type: 'keyDown', text: '\r' } : { ...params, type: 'rawKeyDown' });
     await page.command('Input.dispatchKeyEvent', { ...params, type: 'keyUp' });
@@ -167,6 +167,69 @@ describe('Paulnote in Chrome', () => {
     expect(detached.cards[ids.todo]).toMatchObject({ boardId: 'home', columnId: null });
     expect(detached.cards[ids.note].columnId).toBe(ids.left);
     expect(detached.lines[ids.line]).toMatchObject({ fromCardId: ids.note, toCardId: ids.link });
+  });
+
+  it.each(['清单标题', '第 1 项'])('drags a todo by %s without selecting text and snaps only on release', async label => {
+    const root = card(ids.todo);
+    const field = root + ' [aria-label="' + label + '"]';
+    const start = await point(field, 0.03, 10);
+    const origin = await point(root, 0, 0);
+    const mouse = params => page.command('Input.dispatchMouseEvent', { button: 'left', ...params });
+    await mouse({ type: 'mousePressed', ...start, buttons: 1, clickCount: 1 });
+    for (const dx of [7, 11, 41]) {
+      await mouse({ type: 'mouseMoved', x: start.x + dx, y: start.y, buttons: 1 });
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => resolve(true))));
+      expect(await point(root, 0, 0)).toEqual({ x: origin.x + dx, y: origin.y });
+      expect(await page.evaluate(() => window.getSelection().toString())).toBe('');
+    }
+    await mouse({ type: 'mouseReleased', x: start.x + 41, y: start.y, clickCount: 1 });
+    expect((await persisted()).cards[ids.todo]).toMatchObject({ x: 846, y: 54 });
+    expect(await find(field + ':focus')).toBe(false);
+  });
+
+  it('edits todo text on double click, keeps native selection and resumes dragging after Escape', async () => {
+    const root = card(ids.todo);
+    const item = root + ' textarea';
+    const start = await point(item, 0.02, 9);
+    const end = { x: start.x + 38, y: start.y };
+    await doubleClick(start);
+    expect(await find(item + ':focus')).toBe(true);
+    await drag(start, end);
+    expect(await page.evaluate(() => document.activeElement.selectionEnd - document.activeElement.selectionStart)).toBeGreaterThan(0);
+    expect((await persisted()).cards[ids.todo]).toMatchObject({ x: 800, y: 60 });
+    await key('Enter');
+    expect(await find(root + ' [aria-label="第 2 项"]:focus')).toBe(true);
+    await key('Backspace');
+    expect(await find(root + ' [aria-label="第 2 项"]')).toBe(false);
+    await key('Escape');
+    expect(await find(item + ':focus')).toBe(false);
+    await drag(start, end, 1);
+    expect((await persisted()).cards[ids.todo]).toMatchObject({ x: 838, y: 60 });
+  });
+
+  it('keeps todo controls clickable and drags wrapped text into a column after blur', async () => {
+    const root = card(ids.todo);
+    const field = label => root + ' [aria-label="' + label + '"]';
+    await doubleClick(await point(field('清单标题'), 0.1, 10));
+    expect(await find(field('清单标题') + ':focus')).toBe(true);
+    for (const label of ['完成第 1 项', '加粗第 1 项', '设置第 1 项截止日期']) {
+      const pos = await point(field(label), 0.5, 8);
+      await drag(pos, pos);
+    }
+    expect(await find(root + ' input[type=date]:focus')).toBe(true);
+    await key('Escape');
+    const item = field('第 1 项');
+    await doubleClick(await point(item, 0.1, 10));
+    expect(await find(item + ':focus')).toBe(true);
+    await page.command('Input.insertText', { text: '长待办自动换行'.repeat(8) });
+    await expect.poll(() => page.evaluate(s => document.querySelector(s).clientHeight, item)).toBeGreaterThan(40);
+    const blank = { x: 1160, y: 560 };
+    await drag(blank, blank);
+    expect(await find(item + ':focus')).toBe(false);
+    await drag(await point(item, 0.1, 31), await point(card(ids.right) + ' header', 0.1, 4));
+    expect((await persisted()).cards[ids.todo]).toMatchObject({
+      columnId: ids.right, items: [{ done: false, bold: true, text: expect.stringContaining('长待办') }],
+    });
   });
 
   it('moves a multi-selection together, connects cards and deletes the group via Trash', async () => {
