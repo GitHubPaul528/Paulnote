@@ -169,11 +169,17 @@ describe('Paulnote in Chrome', () => {
     expect(detached.lines[ids.line]).toMatchObject({ fromCardId: ids.note, toCardId: ids.link });
   });
 
-  it.each(['清单标题', '第 1 项'])('drags a todo by %s without selecting text and snaps only on release', async label => {
-    const root = card(ids.todo);
+  it.each([
+    ['todo', '清单标题', 54], ['todo', '第 1 项', 54],
+    ['table', '表头 1', 216], ['table', '第 1 行第 1 列', 216],
+  ])('drags a %s by %s without selecting text and snaps only on release', async (kind, label, y) => {
+    const root = card(ids[kind]);
     const field = root + ' [aria-label="' + label + '"]';
     const start = await point(field, 0.03, 10);
     const origin = await point(root, 0, 0);
+    await drag(start, start);
+    expect(await find(field + ':focus')).toBe(false);
+    expect(await page.evaluate(() => window.fixture.selectedCards())).toEqual([ids[kind]]);
     const mouse = params => page.command('Input.dispatchMouseEvent', { button: 'left', ...params });
     await mouse({ type: 'mousePressed', ...start, buttons: 1, clickCount: 1 });
     for (const dx of [7, 11, 41]) {
@@ -183,8 +189,49 @@ describe('Paulnote in Chrome', () => {
       expect(await page.evaluate(() => window.getSelection().toString())).toBe('');
     }
     await mouse({ type: 'mouseReleased', x: start.x + 41, y: start.y, clickCount: 1 });
-    expect((await persisted()).cards[ids.todo]).toMatchObject({ x: 846, y: 54 });
+    expect((await persisted()).cards[ids[kind]]).toMatchObject({ x: 846, y });
     expect(await find(field + ':focus')).toBe(false);
+  });
+
+  it('edits a table on double click and preserves multiline paste, links and column resizing', async () => {
+    const root = card(ids.table);
+    const header = root + ' [aria-label="表头 1"]';
+    const cell = root + ' [aria-label="第 1 行第 1 列"]';
+    await doubleClick(await point(header, 0.08, 10));
+    expect(await find(header + ':focus')).toBe(true);
+    await page.evaluate(() => document.activeElement.select());
+    await page.command('Input.insertText', { text: '地点' });
+    await key('Escape');
+    expect(await find(header + ':focus')).toBe(false);
+    const start = await point(cell, 0.01, 10);
+    await doubleClick(start);
+    expect(await find(cell + ':focus')).toBe(true);
+    await drag(start, { x: start.x + 40, y: start.y });
+    expect(await page.evaluate(() => document.activeElement.selectionEnd - document.activeElement.selectionStart)).toBeGreaterThan(0);
+    const accepted = await page.evaluate(() => {
+      const data = new DataTransfer();
+      data.setData('text/plain', '"甲\n乙"\thttps://example.com/\n丙\t丁');
+      const paste = new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true });
+      document.activeElement.dispatchEvent(paste);
+      return paste.defaultPrevented;
+    });
+    expect(accepted).toBe(true);
+    await expect.poll(() => find(root + ' td a[href="https://example.com/"]')).toBe(true);
+    expect((await persisted()).cards[ids.table]).toMatchObject({ x: 800, y: 210, headers: ['地点', ''],
+      rows: [[{ text: '甲\n乙' }, { href: 'https://example.com/' }], [{ text: '丙' }, { text: '丁' }]] });
+    const multi = await point(cell, 0.1, 10);
+    await doubleClick(multi);
+    expect(await find(cell + ':focus')).toBe(true);
+    await key('Escape');
+    await drag(multi, { x: multi.x + 44, y: multi.y });
+    expect((await persisted()).cards[ids.table]).toMatchObject({ x: 846, y: 216 });
+    const resize = await point(root + ' [role=separator]', 0.5, 9);
+    await drag(resize, { x: resize.x + 30, y: resize.y });
+    expect((await persisted()).cards[ids.table]).toMatchObject({ x: 846, y: 216, columnWidths: [192, 162] });
+    await click(root + ' [aria-label="编辑链接 第 1 行第 2 列"]');
+    expect(await find(root + ' form input:focus')).toBe(true);
+    await key('Escape');
+    expect(await find(root + ' form')).toBe(false);
   });
 
   it('edits todo text on double click, keeps native selection and resumes dragging after Escape', async () => {

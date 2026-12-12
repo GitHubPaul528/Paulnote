@@ -1,9 +1,10 @@
 import { Bold, Calendar, Plus } from 'lucide-react';
-import { memo, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { memo, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { classifyDueDate, formatDueDateLabel, todayDateString, type DueDateStatus } from '../../lib/dueDate';
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
 import type { TodoCard as Todo, TodoItem } from '../../types/workspace';
-import { CardFrame, field, toolButton, type CardProps } from './CardFrame';
+import { DragFirstField, dragField } from './DragFirstField';
+import { CardFrame, toolButton, type CardProps } from './CardFrame';
 
 export function addItem(items: TodoItem[], after: number, id: string) {
   const at = after + 1;
@@ -97,26 +98,6 @@ function DueDateControl({ item, index, open, setEditingId, onCommit }: {
   </div>;
 }
 
-// Let CardFrame receive the initial press. Focus (double-click, Tab or
-// adding an item) restores native text selection for just that field.
-const todoField = field + ' block pointer-events-none focus:pointer-events-auto focus:cursor-text focus:select-text';
-
-function TodoField({ children, className }: { children: ReactNode; className: string }) {
-  return <div className={'select-none ' + className} title="双击编辑"
-    onDoubleClick={event => {
-      if (event.target !== event.currentTarget) return;
-      event.stopPropagation();
-      event.currentTarget.querySelector<HTMLInputElement | HTMLTextAreaElement>('input, textarea')?.focus({ preventScroll: true });
-    }}
-    onKeyDown={event => {
-      if (event.key !== 'Escape' || event.nativeEvent.isComposing || event.keyCode === 229) return;
-      event.stopPropagation();
-      if (event.target instanceof HTMLElement) event.target.blur();
-    }}>
-    {children}
-  </div>;
-}
-
 export function TodoCard({ card, ...frame }: CardProps<Todo>) {
   return <CardFrame card={card} {...frame}>
     <TodoContent card={card} />
@@ -159,18 +140,18 @@ const TodoContent = memo(function TodoContent({ card }: { card: Todo }) {
   }
 
   return <div className="cursor-grab p-3 active:cursor-grabbing">
-    <TodoField className="mb-1">
-      <input className={todoField + ' text-[15px] leading-snug font-semibold'} aria-label="清单标题" placeholder="清单标题"
+    <DragFirstField className="mb-1">
+      <input className={dragField + ' text-[15px] leading-snug font-semibold'} aria-label="清单标题" placeholder="清单标题"
         value={card.title} onChange={e => update(card.id, { title: e.target.value })} />
-    </TodoField>
+    </DragFirstField>
     <ul className="space-y-0.5">{card.items.map((item, index) => <li key={item.id} className="group/item flex items-start gap-2 py-0.5">
       <input type="checkbox" aria-label={'完成第 ' + (index + 1) + ' 项'} checked={item.done}
         className="mt-1 size-3.5 shrink-0 cursor-pointer accent-[var(--accent-primary)]"
         onChange={e => update(card.id, { items: editItem(card.items, item.id, { done: e.target.checked }) })} />
-      <TodoField className="min-w-0 flex-1">
+      <DragFirstField className="min-w-0 flex-1">
         <textarea rows={1} aria-label={'第 ' + (index + 1) + ' 项'} placeholder="添加待办..."
           ref={el => { if (el) inputs.current.set(item.id, el); else inputs.current.delete(item.id); }}
-          className={todoField + ' resize-none overflow-hidden break-words leading-[1.55] [overflow-wrap:anywhere]' + (item.bold ? ' font-bold' : '') + (item.done ? ' text-[var(--text-muted)] line-through' : '')}
+          className={dragField + ' resize-none overflow-hidden break-words leading-[1.55] [overflow-wrap:anywhere]' + (item.bold ? ' font-bold' : '') + (item.done ? ' text-[var(--text-muted)] line-through' : '')}
           value={item.text} onChange={e => update(card.id, { items: editItem(card.items, item.id, { text: e.target.value }) })}
           onKeyDown={event => {
             if (event.nativeEvent.isComposing || event.keyCode === 229) return;
@@ -192,7 +173,7 @@ const TodoContent = memo(function TodoContent({ card }: { card: Todo }) {
               update(card.id, { items });
             }
           }} />
-      </TodoField>
+      </DragFirstField>
       <button type="button" aria-label={'加粗第 ' + (index + 1) + ' 项'} aria-pressed={!!item.bold}
         className={toolButton + ' opacity-0 group-hover/item:opacity-100 group-focus-within/item:opacity-100'}
         onClick={() => update(card.id, { items: editItem(card.items, item.id, { bold: !item.bold }) })}><Bold size={12} /></button>

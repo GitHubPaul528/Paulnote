@@ -1,9 +1,10 @@
 import { Link2, Minus, Pencil } from 'lucide-react';
-import { useRef, useState, type ClipboardEvent, type FocusEventHandler } from 'react';
+import { memo, useRef, useState, type ClipboardEvent, type FocusEventHandler } from 'react';
 import { cellFromText, mergePastedGrid, parseTabularClipboard, type PasteTarget } from '../../lib/tablePaste';
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
 import type { TableCard as TableData, TableCell } from '../../types/workspace';
 import { CardFrame, field, revealTools, toolButton, type CardProps } from './CardFrame';
+import { DragFirstField, dragField } from './DragFirstField';
 import { webHref } from './LinkCard';
 export { cellFromText } from '../../lib/tablePaste';
 
@@ -53,9 +54,12 @@ function CellText({ label, value, change, onBlur, autoFocus, placeholder }: {
   onBlur?: FocusEventHandler<HTMLInputElement | HTMLTextAreaElement>; autoFocus?: boolean; placeholder?: string;
 }) {
   const props = { 'aria-label': label, value, onBlur, autoFocus, placeholder };
-  return /[\r\n]/.test(value)
-    ? <textarea {...props} rows={2} className={field + ' resize-y'} onChange={e => change(e.target.value)} />
-    : <input {...props} className={field} onChange={e => change(e.target.value)} />;
+  // The link form is already in edit mode when explicitly opened.
+  const inputClass = autoFocus ? field : dragField;
+  const editor = /[\r\n]/.test(value)
+    ? <textarea {...props} rows={2} className={inputClass + ' resize-y'} onChange={e => change(e.target.value)} />
+    : <input {...props} className={inputClass} onChange={e => change(e.target.value)} />;
+  return autoFocus ? editor : <DragFirstField className="min-w-0 flex-1">{editor}</DragFirstField>;
 }
 
 function CellEditor({ cell, label, save, close }: { cell: TableCell; label: string; save: (cell: TableCell) => void; close: () => void }) {
@@ -101,6 +105,12 @@ function Cell({ cell, label, save, paste }: {
 }
 
 export function TableCard({ card, ...frame }: CardProps<TableData>) {
+  return <CardFrame card={card} {...frame}>
+    <TableContent card={card} />
+  </CardFrame>;
+}
+
+const TableContent = memo(function TableContent({ card }: { card: TableData }) {
   const headers = tableHeaders(card);
   const update = useWorkspaceStore(state => state.updateCard);
   const [liveWidths, setLiveWidths] = useState<number[] | null>(null);
@@ -128,8 +138,8 @@ export function TableCard({ card, ...frame }: CardProps<TableData>) {
     update(card.id, { rows });
   }
   const cellClass = 'relative border border-[var(--border-table)] px-2 py-1 text-left align-top';
-  return <CardFrame card={card} {...frame}>
-    <div className="min-h-6 overflow-x-auto">
+  return <>
+    <div className="min-h-6 cursor-grab overflow-x-auto active:cursor-grabbing">
       <table key={headers.length + '/' + card.rows.length}
         className="w-full table-fixed border-collapse bg-[var(--bg-card)] tabular-nums [&_th]:border-t-0 [&_tr>:first-child]:border-l-0 [&_tr>:last-child]:border-r-0 [&_tbody_tr:last-child_td]:border-b-0"
         style={{ width: card.columnWidths || liveWidths ? totalWidth : undefined, minWidth: headers.length * MIN_COL_WIDTH }}>
@@ -192,5 +202,5 @@ export function TableCard({ card, ...frame }: CardProps<TableData>) {
       onClick={() => update(card.id, addRow(card))}>+ 行</button>
     <button type="button" className={revealTools + ' ' + toolButton + ' absolute top-0 left-full bg-[var(--bg-card)] px-1 text-xs whitespace-nowrap'}
       onClick={() => update(card.id, addColumn(card))}>+ 列</button>
-  </CardFrame>;
-}
+  </>;
+});
