@@ -129,7 +129,7 @@ export function ColorCard({ card, ...frame }: CardProps<ColorData>) {
           }
         }} /></CardText>
         : <div style={fieldStyle(card.textStyle)} title="双击重命名" className={'truncate card-title ' +
-          (card.name ? 'text-[var(--text-primary)]' : 'text-[var(--text-muted)]')}>{card.name || '未命名颜色'}</div>}
+          (card.name ? 'text-[var(--text-primary)]' : 'text-[var(--text-muted)]')}><span className="field-mark">{card.name || '未命名颜色'}</span></div>}
       {rgb && <p className="mt-0.5 text-meta text-[var(--text-muted)] tabular-nums">{rgb}</p>}
     </footer>
   </CardFrame>;

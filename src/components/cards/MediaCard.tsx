@@ -3,7 +3,7 @@ import { FieldFormat, fieldStyle } from './FieldFormat';
 import { ArrowUpRight, AudioLines, Captions, Film, MousePointer2, Pencil, Upload } from 'lucide-react';
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { deleteAsset, getAssetObjectURL, putAsset } from '../../lib/idb';
-import { classifyLocalMedia, resolveMediaEmbed, suggestedMediaTitle, type MediaEmbed } from '../../lib/mediaEmbed';
+import { classifyLocalMedia, mediaLabel, resolveMediaLink, suggestedMediaTitle, type MediaEmbed } from '../../lib/mediaEmbed';
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
 import type { MediaCard as MediaData } from '../../types/workspace';
 import { CardFrame, field, toolButton, type CardProps } from './CardFrame';
@@ -12,13 +12,7 @@ const fileAccept = 'audio/*,video/*,.mp3,.wav,.ogg,.m4a,.mp4,.webm,.mov,.m4v,.og
 
 function kindLabel(card: MediaData, embed: MediaEmbed | null) {
   if (card.assetId) return card.mediaKind === 'video' ? '本地视频' : '本地音频';
-  switch (embed?.provider) {
-    case 'bilibili': return '哔哩哔哩';
-    case 'youtube': return 'YouTube';
-    case 'netease': return '网易云音乐';
-    case 'direct': return embed.mediaKind === 'video' ? '视频直链' : '音频直链';
-    default: return card.mediaKind === 'video' ? '视频' : '音频';
-  }
+  return embed ? mediaLabel(embed) : card.mediaKind === 'video' ? '视频' : '音频';
 }
 
 function fileStem(name: string) {
@@ -59,9 +53,9 @@ function LocalMedia({ assetId, kind, title }: { assetId: string; kind: MediaData
 function RemoteMedia({ embed, title }: { embed: MediaEmbed; title: string }) {
   const [failed, setFailed] = useState(false);
   const label = title.trim() || suggestedMediaTitle(embed);
-  if (embed.provider === 'netease') {
-    return <div className="h-[66px] overflow-hidden">
-      <iframe title={label} src={embed.embedUrl} className="block h-[66px] w-full border-0" loading="lazy" />
+  if (embed.mediaKind === 'audio' && embed.provider !== 'direct') {
+    return <div className="overflow-hidden" style={{ height: embed.height }}>
+      <iframe title={label} src={embed.embedUrl} allow="encrypted-media; autoplay" className="block size-full border-0" loading="lazy" />
     </div>;
   }
   if (embed.mediaKind === 'audio') {
@@ -77,7 +71,7 @@ function RemoteMedia({ embed, title }: { embed: MediaEmbed; title: string }) {
         className="block aspect-video w-full object-contain" />
     </div>;
   }
-  return <div className="relative aspect-video overflow-hidden rounded-t-[var(--radius-card)] bg-[var(--bg-column-slot)]">
+  return <div className={(embed.portrait ? 'aspect-[9/16] max-h-[560px]' : 'aspect-video') + ' relative w-full overflow-hidden rounded-t-[var(--radius-card)] bg-[var(--bg-column-slot)]'}>
     <iframe title={label} src={embed.embedUrl} className="absolute inset-0 size-full border-0" loading="lazy" allowFullScreen
       allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen" />
   </div>;
@@ -100,6 +94,7 @@ function SourceForm({ initialUrl, initialTitle, titleRef, busy, error, canCancel
   const [url, setUrl] = useState(initialUrl);
   const [title, setTitle] = useState(initialTitle.title);
   const [titleStyle, setTitleStyle] = useState(initialTitle.titleStyle);
+  const external = resolveMediaLink(url)?.provider === 'external';
   titleRef.current = { title, titleStyle };
   return <div className="@container grid grid-cols-1">
     <form className="grid min-w-0 grid-cols-1 gap-2 p-2 @min-[180px]:p-3" onKeyDown={event => {
@@ -117,7 +112,7 @@ function SourceForm({ initialUrl, initialTitle, titleRef, busy, error, canCancel
         </button>
         <span className="flex flex-wrap gap-1">
           {canCancel && <button type="button" className={toolButton + ' px-2 text-ui'} onClick={onCancel}>取消</button>}
-          <button className="editor-tool editor-save" disabled={busy || !url.trim()}>嵌入</button>
+          <button className="editor-tool editor-save" disabled={busy || !url.trim()}>{external ? '保存链接' : '嵌入'}</button>
         </span>
       </div>
     </form>
@@ -173,7 +168,7 @@ function Playback({ card, embed }: { card: MediaData; embed: MediaEmbed | null }
   const source = kindLabel(card, embed);
   const Icon = card.mediaKind === 'video' ? Film : AudioLines;
   return <>
-    <Player key={card.assetId ?? embed?.embedUrl} card={card} embed={embed} />
+    {embed?.provider !== 'external' && <Player key={card.assetId ?? embed?.embedUrl} card={card} embed={embed} />}
     <div className="@container flex min-w-0 touch-none cursor-grab select-none items-center px-2 py-2 active:cursor-grabbing">
       <Icon size={16} className="mx-1 mr-2.5 hidden shrink-0 text-(--text-secondary) @min-[164px]:block" aria-hidden="true" />
       <div className="grid min-w-0 flex-1 grid-cols-1 gap-0.5">
@@ -196,7 +191,7 @@ function Playback({ card, embed }: { card: MediaData; embed: MediaEmbed | null }
           <div title="双击编辑标题" style={saved ? fieldStyle(card.titleStyle) : undefined}
             className={'min-w-0 truncate text-left @min-[164px]:line-clamp-2 @min-[164px]:whitespace-normal [overflow-wrap:anywhere] ' +
               (saved ? 'card-title' : 'card-hint')}
-            onDoubleClick={event => { event.stopPropagation(); setEditingTitle(true); }}>{saved || '添加标题'}</div>}
+            onDoubleClick={event => { event.stopPropagation(); setEditingTitle(true); }}><span className="field-mark">{saved || '添加标题'}</span></div>}
         {(saved !== source || editingTitle) && <span className="truncate text-meta text-(--text-muted)">{source}</span>}
       </div>
       {embed && <a className={toolButton + ' shrink-0 @min-[164px]:ml-2'} aria-label="打开原链接" title="打开原链接"
@@ -210,7 +205,7 @@ function Playback({ card, embed }: { card: MediaData; embed: MediaEmbed | null }
 export function MediaCard({ card, ...frame }: CardProps<MediaData>) {
   const fileRef = useRef<HTMLInputElement>(null);
   const titleRef = useRef<MediaTitle>({ title: card.title, titleStyle: card.titleStyle });
-  const embed = card.url ? resolveMediaEmbed(card.url) : null;
+  const embed = card.url ? resolveMediaLink(card.url) : null;
   const playable = Boolean(card.assetId) || Boolean(embed);
   const [editing, setEditing] = useState(false);
   const [captionOn, setCaptionOn] = useState(false);
@@ -220,7 +215,7 @@ export function MediaCard({ card, ...frame }: CardProps<MediaData>) {
   const showCaption = captionOn || Boolean(card.caption?.trim());
 
   function saveLink(raw: string, { title, titleStyle }: MediaTitle) {
-    const resolved = resolveMediaEmbed(raw);
+    const resolved = resolveMediaLink(raw);
     if (!resolved) { setError('无法识别该链接'); return; }
     useWorkspaceStore.getState().updateCard(card.id, {
       url: resolved.sourceUrl,
@@ -228,7 +223,10 @@ export function MediaCard({ card, ...frame }: CardProps<MediaData>) {
       title: title.trim() || suggestedMediaTitle(resolved),
       titleStyle,
       assetId: undefined,
-      ...(resolved.mediaKind === 'video' && card.width <= 240 ? { width: 360 } : {}),
+      ...(resolved.provider !== 'external' && card.width <= 240 && (
+        resolved.mediaKind === 'video' && !resolved.portrait ? { width: 360 }
+        : resolved.mediaKind === 'audio' && resolved.provider !== 'direct' ? { width: 320 } : {}
+      )),
     });
     setError(null);
     setEditing(false);

@@ -96,7 +96,7 @@ function Cell({ cell, label, save, paste }: {
     <CellEditor cell={cell} label={label} save={save} close={() => setEditingLink(false)} />
   </div>;
   return <div className="group/cell flex min-w-0 items-center" onPaste={paste}>
-    {href ? <a style={fieldStyle(cell)} href={href} target="_blank" rel="noopener noreferrer" className="min-w-0 grow break-all text-[var(--text-link)] underline">{cell.text || cell.href}</a> :
+    {href ? <a style={fieldStyle(cell)} href={href} target="_blank" rel="noopener noreferrer" className="min-w-0 grow break-all text-[var(--text-link)] underline"><span className="field-mark">{cell.text || cell.href}</span></a> :
       <CellText label={label} value={cell.text} style={cell} saveStyle={style => save({ ...cell, ...style })}
         change={text => save({ ...cell, text })}
         onBlur={e => {

@@ -10,7 +10,7 @@ import { contrastInk, formatRgb, normalizeHex } from './colorUtils';
 import type { Point, Rect } from './geometry';
 import { getAsset } from './idb';
 import { buildLinePath, computeEdgeAnchors, defaultCurveOffset, resolveAnchorCardId } from './lineRouting';
-import { resolveMediaEmbed } from './mediaEmbed';
+import { mediaLabel, resolveMediaLink } from './mediaEmbed';
 
 type Entities = Pick<WorkspaceSnapshot, 'boards' | 'cards' | 'lines'>;
 
@@ -351,13 +351,10 @@ export function exportColorSwatch(card: { hex: string; name: string }) {
 }
 
 export function exportMediaBadge(card: { mediaKind: 'audio' | 'video'; url: string; assetId?: string; title: string }) {
-  const embed = card.url ? resolveMediaEmbed(card.url) : null;
+  const embed = card.url ? resolveMediaLink(card.url) : null;
   const badge = card.assetId
     ? (card.mediaKind === 'video' ? '本地视频' : '本地音频')
-    : embed?.provider === 'bilibili' ? '哔哩哔哩'
-    : embed?.provider === 'youtube' ? 'YouTube'
-    : embed?.provider === 'netease' ? '网易云音乐'
-    : embed?.provider === 'direct' ? (embed.mediaKind === 'video' ? '视频直链' : '音频直链')
+    : embed ? mediaLabel(embed)
     : (card.mediaKind === 'video' ? '视频' : '音频');
   return { badge, title: card.title.trim() || (card.mediaKind === 'video' ? '视频' : '音频') };
 }
@@ -416,10 +413,15 @@ export async function exportBoardToPng(boardId: BoardId, entities: Entities, { s
       if (style?.color) return color(textColors[style.color].slice(2));
       return custom && framed ? color('swatch-ink-' + contrastInk(custom)) : color(fallback);
     }
-    function highlight(style: TextStyle | undefined, left: number, y: number, w: number, h: number) {
+    function highlight(style: TextStyle | undefined, lines: string[], left: number, baseline: number,
+      limit: number, size: number, step: number, align: CanvasTextAlign = 'left') {
       if (!style?.hl) return;
       ctx.fillStyle = color(highlights[style.hl].slice(2));
-      ctx.fillRect(left, y, w, h);
+      lines.forEach((line, i) => {
+        const w = Math.min(limit, ctx.measureText(line).width);
+        const offset = align === 'center' ? (limit - w) / 2 : align === 'right' ? limit - w : 0;
+        if (w > 0) ctx.fillRect(left + offset, baseline + step * i - size, w, size + 2);
+      });
     }
     function text(value: string, left = 12, token = 'text-primary', bold = false, size = 14, style?: TextStyle) {
       const font = ((style?.bold ?? bold) ? '600 ' : '') + size + 'px ' + family;
@@ -429,7 +431,7 @@ export async function exportBoardToPng(boardId: BoardId, entities: Entities, { s
       const baseline = top + size;
       content.push(() => {
         ctx.font = font;
-        highlight(style, left, baseline - size, width - left - 12, lineHeight * lines.length);
+        highlight(style, lines, left, baseline, width - left - 12, size, lineHeight);
         ctx.fillStyle = ink(style, token);
         lines.forEach((line, i) => ctx.fillText(line, left, baseline + i * lineHeight));
       });
@@ -522,7 +524,7 @@ export async function exportBoardToPng(boardId: BoardId, entities: Entities, { s
               ctx.strokeStyle = color('border-table');
               ctx.strokeRect(left, rowTop, cellWidth, height);
               ctx.font = font(i);
-              highlight(row[i], left + 5, rowTop + 3, cellWidth - 10, height - 6);
+              highlight(row[i], lines, left + 6, rowTop + 17, cellWidth - 12, 13, 18);
               ctx.fillStyle = ink(row[i], row[i]?.href ? 'text-link' : 'text-primary');
               lines.forEach((line, n) => ctx.fillText(line, left + 6, rowTop + 17 + n * 18, Math.max(1, cellWidth - 12)));
             });
@@ -581,7 +583,7 @@ export async function exportBoardToPng(boardId: BoardId, entities: Entities, { s
         const baseline = top + metrics.fontSize;
         content.push(() => {
           ctx.font = font;
-          highlight(card.textStyle, pad, baseline - metrics.fontSize, width - 2 * pad, lines.length * metrics.lineHeight);
+          highlight(card.textStyle, lines, pad, baseline, width - 2 * pad, metrics.fontSize, metrics.lineHeight, metrics.align);
           ctx.fillStyle = ink(card.textStyle, 'text-primary');
           ctx.textAlign = metrics.align;
           const left = metrics.align === 'center' ? width / 2 : metrics.align === 'right' ? width - pad : pad;

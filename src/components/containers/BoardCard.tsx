@@ -69,7 +69,7 @@ export function BoardCard({ card, onDragStart }: { card: BoardCardEntity; onDrag
           }}
           className={titleType + ' w-fit max-w-full cursor-text text-(--text-primary) ' +
             (nested ? 'line-clamp-2 [overflow-wrap:anywhere]' : inUnsorted ? 'truncate' : 'mx-auto break-words')}>
-          {boardDisplayTitle(board)}
+          <span className="field-mark">{boardDisplayTitle(board)}</span>
         </div>}
       <div className="mt-0.5 [overflow-wrap:anywhere] tabular-nums text-meta text-(--text-muted)">{counts}</div>
       <CardLabelRow labels={card.labels} className={inFlow ? 'px-0' : 'justify-center px-0'} />

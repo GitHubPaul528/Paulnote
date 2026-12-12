@@ -83,7 +83,7 @@ export function LinkCard({ card, ...frame }: CardProps<Link>) {
           <span title={card.url} className="truncate">{hostname}</span>
         </div>
         {href ? <a style={fieldStyle(card.titleStyle)} className="w-fit max-w-full card-title [overflow-wrap:anywhere] hover:text-[var(--text-link)] hover:underline underline-offset-2"
-          href={href} target="_blank" rel="noopener noreferrer">{title}</a> : <strong style={fieldStyle(card.titleStyle)} className="[overflow-wrap:anywhere] card-title">{title}</strong>}
+          href={href} target="_blank" rel="noopener noreferrer"><span className="field-mark">{title}</span></a> : <strong style={fieldStyle(card.titleStyle)} className="[overflow-wrap:anywhere] card-title"><span className="field-mark">{title}</span></strong>}
       </div>}
     {!showEditor && showCaption && <div className="border-t border-[var(--border-card)] px-3 py-2">
       <CardCaption card={card} onClose={() => setCaption(false)} />

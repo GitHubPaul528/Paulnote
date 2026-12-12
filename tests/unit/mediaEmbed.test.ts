@@ -2,7 +2,7 @@ import { createElement } from 'react';
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MediaCard } from '../../src/components/cards/MediaCard';
-import { classifyLocalMedia, resolveMediaEmbed, suggestedMediaTitle } from '../../src/lib/mediaEmbed';
+import { classifyLocalMedia, resolveMediaEmbed, resolveMediaLink, suggestedMediaTitle } from '../../src/lib/mediaEmbed';
 import type { MediaCard as MediaData } from '../../src/types/workspace';
 
 function mediaCard(patch: Partial<MediaData> = {}): MediaData {
@@ -73,7 +73,7 @@ describe('resolveMediaEmbed', () => {
     expect(resolveMediaEmbed('//www.youtube.com/watch?v=dQw4w9WgXcQ')).toBeNull();
     expect(resolveMediaEmbed('https://evil.example/video/BV1GJ411x7h7')).toBeNull();
     expect(resolveMediaEmbed('https://www.youtube.com/watch?v=short')).toBeNull();
-    expect(resolveMediaEmbed('https://music.163.com/#/playlist?id=186016')).toBeNull();
+    expect(resolveMediaEmbed('https://music.163.com/#/playlist?id=invalid')).toBeNull();
     expect(resolveMediaEmbed('https://example.com/notes')).toBeNull();
     expect(resolveMediaEmbed('   ')).toBeNull();
   });
@@ -121,7 +121,7 @@ describe('MediaCard', () => {
       url: 'https://music.163.com/song?id=186016', title: '夜曲',
     }) }));
     expect(html).toContain('src="https://music.163.com/outchain/player?type=2&amp;id=186016&amp;auto=0&amp;height=66"');
-    expect(html).toContain('h-[66px]');
+    expect(html).toContain('height:66px');
     expect(html).not.toContain('aspect-video');
   });
 });
@@ -132,5 +132,52 @@ describe('classifyLocalMedia', () => {
     expect(classifyLocalMedia('clip', 'video/mp4')).toEqual({ mediaKind: 'video', mimeType: 'video/mp4' });
     expect(classifyLocalMedia('song.m4a', '')).toEqual({ mediaKind: 'audio', mimeType: 'audio/mp4' });
     expect(classifyLocalMedia('notes.txt', 'text/plain')).toBeNull();
+  });
+});
+
+describe('shared media links', () => {
+  it.each([
+    ['v.qq.com/x/cover/abc/m0034abcd12.html', 'v.qq.com/txp/iframe/player.html?vid=m0034abcd12'],
+    ['v.youku.com/v_show/id_XMzg0MTE2NjAxNg==.html', 'player.youku.com/embed/XMzg0MTE2NjAxNg=='],
+    ['www.douyin.com/video/7356906132482428172', 'open.douyin.com/player/video?vid=7356906132482428172&autoplay=0'],
+    ['www.ixigua.com/6803260807372079623', 'www.ixigua.com/iframe/6803260807372079623?autoplay=0'],
+    ['www.acfun.cn/v/ac47421657', 'www.acfun.cn/player/ac47421657'],
+    ['bilibili.com/video/av123?p=3', 'player.bilibili.com/player.html?aid=123&page=3&autoplay=0'],
+    ['music.163.com/#/playlist?id=186016', 'music.163.com/outchain/player?type=0&id=186016&auto=0&height=430'],
+    ['music.163.com/album?id=12', 'music.163.com/outchain/player?type=1&id=12&auto=0&height=430'],
+    ['y.qq.com/n/ryqq/songDetail/127570280', 'i.y.qq.com/n2/m/outchain/player/index.html?songid=127570280&songtype=0'],
+    ['www.ximalaya.com/album/22061685', 'www.ximalaya.com/thirdparty/player/album/player.html?id=22061685&type=red'],
+    ['open.spotify.com/intl-de/track/4uLU6hMCjMI75M1A2tKUQC?si=abc', 'open.spotify.com/embed/track/4uLU6hMCjMI75M1A2tKUQC'],
+    ['soundcloud.com/user/song?si=abc', 'w.soundcloud.com/player/?url=https%3A%2F%2Fsoundcloud.com%2Fuser%2Fsong&auto_play=false'],
+    ['music.apple.com/cn/album/demo/123?i=456&l=en', 'embed.music.apple.com/cn/album/demo/123?i=456'],
+    ['podcasts.apple.com/us/podcast/demo/id123?i=456', 'embed.podcasts.apple.com/us/podcast/demo/id123?i=456'],
+    ['www.mixcloud.com/user/mix/', 'www.mixcloud.com/widget/iframe/?hide_cover=1&feed=%2Fuser%2Fmix%2F'],
+    ['vimeo.com/123456/ab12345678', 'player.vimeo.com/video/123456?h=ab12345678'],
+    ['www.tiktok.com/@demo/video/7356906132482428172', 'www.tiktok.com/player/v1/7356906132482428172'],
+    ['geo.dailymotion.com/player/abc.html?video=x7abc', 'geo.dailymotion.com/player/abc.html?video=x7abc'],
+    ['deezer.com/en/track/2636103722', 'widget.deezer.com/widget/dark/track/2636103722'],
+    ['youtube.com/live/dQw4w9WgXcQ', 'www.youtube.com/embed/dQw4w9WgXcQ'],
+    ['youtube.com/playlist?list=PL123456789', 'www.youtube.com/embed/videoseries?list=PL123456789'],
+    ['example.org/demo.flac', 'example.org/demo.flac'],
+  ])('constructs and restores the player for %s', (url, expected) => {
+    const result = resolveMediaLink(url);
+    expect(result?.embedUrl).toBe('https://' + expected);
+    expect(resolveMediaLink(result!.sourceUrl)).toEqual(result);
+  });
+
+  it.each(['分享 https://v.douyin.com/xyz/ 复制', 'b23.tv/xyz', 'dai.ly/x7abc', 'y.qq.com/n/ryqq/songDetail/abc123',
+    'www.xiaoyuzhoufm.com/episode/123', 'www.iqiyi.com/v_test.html', 'vm.tiktok.com/abc/'])('preserves %s for external playback', raw => {
+    const item = resolveMediaLink(raw)!;
+    expect(item.provider).toBe('external');
+    const html = renderToStaticMarkup(createElement(MediaCard, { card: mediaCard({ url: item.sourceUrl }) }));
+    expect(html).toContain('原站播放');
+    expect(html).not.toContain('<iframe');
+    expect(html).not.toContain('操作播放器');
+  });
+
+  it.each(['https://v.qq.com.evil.example/x/page/m0034abcd12.html', 'https://me:pwd@b23.tv/abc',
+    'javascript: https://b23.tv/abc', '<iframe src="https://vimeo.com/123">', 'https://b23.tv/a https://b23.tv/b',
+    'https://example.org/something'])('rejects unsafe or ambiguous input %s', raw => {
+    expect(resolveMediaLink(raw)).toBeNull();
   });
 });

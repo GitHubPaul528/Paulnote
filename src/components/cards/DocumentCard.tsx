@@ -67,7 +67,7 @@ export function DocumentCard({ card, ...frame }: CardProps<DocumentData>) {
           <FileText size={18} />
         </span>
         <span className="min-w-0 flex-1">
-          <span style={fieldStyle(current.titleStyle)} className={'block ' + titleClass}>{documentTitle(current.title)}</span>
+          <span style={fieldStyle(current.titleStyle)} className={'block ' + titleClass}><span className="field-mark">{documentTitle(current.title)}</span></span>
           <span className={'mt-0.5 block ' + countClass}>{words} 字</span>
         </span>
       </div> : <div className="flex flex-col">
@@ -80,7 +80,7 @@ export function DocumentCard({ card, ...frame }: CardProps<DocumentData>) {
           <FileText size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-(--text-secondary)" />
           <div className="min-w-0 flex-1">
             <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
-              <span style={fieldStyle(current.titleStyle)} className={'min-w-0 flex-auto ' + titleClass}>{documentTitle(current.title)}</span>
+              <span style={fieldStyle(current.titleStyle)} className={'min-w-0 flex-auto ' + titleClass}><span className="field-mark">{documentTitle(current.title)}</span></span>
               <span className={'shrink-0 ' + countClass}>{words} 字</span>
             </div>
             <DragFirstField className="cursor-grab mt-0.5">

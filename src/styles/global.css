@@ -122,3 +122,10 @@
   color: var(--accent-primary);
   background-color: var(--accent-primary-soft);
 }
+
+.field-mark {
+  background-color: var(--field-mark, transparent);
+  border-radius: 0.16em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}

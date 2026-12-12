@@ -2,15 +2,15 @@ import { CardPrompt } from './CardFields';
 import { addImage } from '../../hooks/useExternalDrop';
 import { CardText, FieldFormat, fieldStyle } from './FieldFormat';
 import { DragFirstField, dragField } from './DragFirstField';
-import { Expand, ImageOff, ImagePlus } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { Captions, Expand, ImageOff, ImagePlus } from 'lucide-react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { getAssetObjectURL } from '../../lib/idb';
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
 import type { ImageCard as ImageData } from '../../types/workspace';
-import { CardFrame, revealTools, toolButton, type CardProps } from './CardFrame';
+import { CardFrame, field, revealTools, toolButton, type CardProps } from './CardFrame';
 import { ImageAnnotationLayer, ImageLightbox } from './ImageLightbox';
 
-function AssetImage({ card, assetId }: { card: ImageData; assetId: string }) {
+function AssetImage({ card, assetId, footer }: { card: ImageData; assetId: string; footer: boolean }) {
   const [url, setURL] = useState<string | null | undefined>(undefined);
   const [expanded, setExpanded] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -32,7 +32,7 @@ function AssetImage({ card, assetId }: { card: ImageData; assetId: string }) {
     return () => { revision++; unsubscribe(); };
   }, [assetId]);
   const ratio = card.naturalWidth > 0 && card.naturalHeight > 0 ? card.naturalWidth + ' / ' + card.naturalHeight : undefined;
-  return url ? <div className="relative overflow-hidden rounded-t-[var(--radius-card)]">
+  return url ? <div className={'relative overflow-hidden ' + (footer ? 'rounded-t-(--radius-card)' : 'rounded-(--radius-card)')}>
     <img src={url} alt={card.title || card.caption || '图片'} draggable={false} onError={() => setURL(null)}
       onDoubleClick={e => { e.stopPropagation(); trigger.current?.focus({ preventScroll: true }); setExpanded(true); }}
       style={{ aspectRatio: ratio }} className="block h-auto w-full object-contain" />
@@ -78,21 +78,42 @@ function EmptyImage({ id }: { id: string }) {
 
 export function ImageCard({ card, ...frame }: CardProps<ImageData>) {
   const update = useWorkspaceStore(state => state.updateCard);
-  return <CardFrame card={card} {...frame}>
-    {card.assetId ? <AssetImage key={card.assetId} assetId={card.assetId} card={card} /> : <EmptyImage id={card.id} />}
-    <div className="grid min-w-0 grid-cols-1 gap-0.5 border-t border-(--border-card) px-3 py-2">
-      <DragFirstField className="cursor-grab">
+  const [adding, setAdding] = useState(false);
+  const [focused, setFocused] = useState<'title' | 'caption' | null>(null);
+  const titleRef = useRef<HTMLInputElement>(null);
+  const captionRef = useRef<HTMLInputElement>(null);
+  const hasTitle = Boolean(card.title?.trim());
+  const hasCaption = Boolean(card.caption.trim());
+  const showTitle = !card.assetId || hasTitle || adding || focused === 'title';
+  const showCaption = hasCaption || adding || focused === 'caption';
+  const footer = showTitle || showCaption;
+  useLayoutEffect(() => {
+    if (adding) (titleRef.current?.value.trim() ? captionRef : titleRef).current?.focus();
+  }, [adding]);
+
+  return <CardFrame card={card} {...frame} actions={card.assetId && (!hasTitle || !hasCaption) &&
+    <button type="button" className={toolButton} aria-label="添加标题或说明" title="添加标题或说明"
+      onClick={() => setAdding(true)}><Captions size={14} /></button>}>
+    {card.assetId ? <AssetImage key={card.assetId} assetId={card.assetId} card={card} footer={footer} /> : <EmptyImage id={card.id} />}
+    {footer && <div className="grid min-w-0 grid-cols-1 gap-0.5 border-t border-(--border-card) px-3 py-2"
+      onBlur={event => {
+        setFocused(null);
+        if (!event.currentTarget.contains(event.relatedTarget)) setAdding(false);
+      }}>
+      {showTitle && <DragFirstField className="cursor-grab">
         <FieldFormat scope="标题" strong style={card.titleStyle} save={titleStyle => update(card.id, { titleStyle })}>
-          <input aria-label="图片标题" placeholder="标题（可选）" style={fieldStyle(card.titleStyle)} className={dragField + ' card-title'}
+          <input ref={titleRef} aria-label="图片标题" placeholder="标题（可选）" style={fieldStyle(card.titleStyle)}
+            className={(adding ? field : dragField) + ' card-title cursor-text select-text'} onFocus={() => setFocused('title')}
             value={card.title ?? ''} onChange={event => update(card.id, { title: event.target.value })} />
         </FieldFormat>
-      </DragFirstField>
-      <DragFirstField className="cursor-grab">
+      </DragFirstField>}
+      {showCaption && <DragFirstField className="cursor-grab">
         <CardText card={card}>
-          <input aria-label="图片说明" style={fieldStyle(card.textStyle)} placeholder="添加说明" className={dragField + ' card-caption'}
+          <input ref={captionRef} aria-label="图片说明" style={fieldStyle(card.textStyle)} placeholder="添加说明"
+            className={(adding ? field : dragField) + ' card-caption cursor-text select-text'} onFocus={() => setFocused('caption')}
             value={card.caption} onChange={event => update(card.id, { caption: event.target.value })} />
         </CardText>
-      </DragFirstField>
-    </div>
+      </DragFirstField>}
+    </div>}
   </CardFrame>;
 }

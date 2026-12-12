@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { isValidElement, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import type { Card, TextStyle } from '../../types/workspace';
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
@@ -9,8 +9,61 @@ export function fieldStyle({ bold, color, hl }: TextStyle = {}): CSSProperties {
   return {
     ...(bold !== undefined && { fontWeight: bold ? 700 : 400 }),
     ...(color && { color: 'var(' + textColors[color] + ')' }),
-    ...(hl && { color: 'var(--hl-' + hl.split('-')[0] + '-fg)', backgroundColor: 'var(' + highlights[hl] + ')' }),
+    ...(hl && { color: 'var(--hl-' + hl.split('-')[0] + '-fg)', '--field-mark': 'var(' + highlights[hl] + ')' }),
   };
+}
+
+// Native controls cannot wrap their value in an inline mark. Measure line
+// fragments outside the scaled canvas without changing the input hit area.
+function useFieldHighlight(host: RefObject<HTMLSpanElement | null>, hl: TextStyle['hl'], control: unknown) {
+  const repaint = useRef<(() => void) | null>(null);
+  useLayoutEffect(() => {
+    const input = host.current?.querySelector<HTMLInputElement | HTMLTextAreaElement>('input,textarea');
+    if (!hl || !input) return;
+    const mirror = document.createElement('div');
+    mirror.style.cssText = 'position:fixed;left:0;top:0;visibility:hidden;pointer-events:none;contain:layout style';
+    const run = document.createElement('span');
+    mirror.append(run);
+    mirror.setAttribute('aria-hidden', 'true');
+    let previous = '';
+    const paint = () => {
+      const css = getComputedStyle(input);
+      const width = input.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight);
+      const multiline = input instanceof HTMLTextAreaElement;
+      const key = [input.value, width, input.clientHeight, css.font, css.letterSpacing, css.textAlign, input.scrollLeft, input.scrollTop].join('\n');
+      if (key === previous) return;
+      previous = key;
+      Object.assign(mirror.style, { width: width + 'px', font: css.font, lineHeight: css.lineHeight,
+        letterSpacing: css.letterSpacing, textAlign: css.textAlign, whiteSpace: multiline ? 'pre-wrap' : 'pre',
+        overflowWrap: 'anywhere', wordBreak: css.wordBreak, direction: css.direction });
+      run.textContent = input.value;
+      document.body.append(mirror);
+      const origin = mirror.getBoundingClientRect();
+      const top = multiline ? parseFloat(css.paddingTop) : (input.clientHeight - (parseFloat(css.lineHeight) || parseFloat(css.fontSize) * 1.2)) / 2;
+      const left = parseFloat(css.paddingLeft);
+      const rects = Array.from(run.getClientRects()).filter(r => r.width > 0);
+      mirror.remove();
+      const positions = rects.map(r => [left + r.left - origin.left - input.scrollLeft, top + r.top - origin.top - input.scrollTop]);
+      input.style.backgroundImage = rects.map(() => 'linear-gradient(var(--field-mark),var(--field-mark))').join(',');
+      input.style.backgroundPosition = positions.map(([x, y]) => x + 'px ' + y + 'px').join(',');
+      input.style.backgroundSize = rects.map(r => r.width + 'px ' + r.height + 'px').join(',');
+      input.style.backgroundRepeat = 'no-repeat';
+    };
+    repaint.current = paint;
+    const observer = new ResizeObserver(paint);
+    observer.observe(input);
+    input.addEventListener('input', paint);
+    input.addEventListener('scroll', paint);
+    return () => {
+      repaint.current = null;
+      observer.disconnect();
+      input.removeEventListener('input', paint);
+      input.removeEventListener('scroll', paint);
+      input.style.backgroundImage = input.style.backgroundPosition = input.style.backgroundSize = input.style.backgroundRepeat = '';
+      mirror.remove();
+    };
+  }, [host, hl, control]);
+  useLayoutEffect(() => { repaint.current?.(); });
 }
 
 export function CardText({ card, scope = '说明', children, strong }: {
@@ -25,6 +78,7 @@ export function CardText({ card, scope = '说明', children, strong }: {
 export function FieldFormat({ scope, style = {}, save, children, strong = false }: {
   scope: string; style?: TextStyle; save: (next: TextStyle) => void; children: ReactNode; strong?: boolean;
 }) {
+  const host = useRef<HTMLSpanElement>(null);
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const [focused, setFocused] = useState<HTMLInputElement | HTMLTextAreaElement | null>(null);
   useLayoutEffect(() => {
@@ -53,7 +107,8 @@ export function FieldFormat({ scope, style = {}, save, children, strong = false 
     if (format.kind === 'highlight') next.hl = format.value === 'none' ? undefined : format.value;
     save(format.kind === 'clear' ? { bold: undefined, color: undefined, hl: undefined } : next);
   }
-  return <span className="contents" onFocus={event => {
+  useFieldHighlight(host, hl, isValidElement(children) ? children.type : null);
+  return <span ref={host} className="contents" onFocus={event => {
     const input = event.target;
     if (input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement)
       setFocused(input);

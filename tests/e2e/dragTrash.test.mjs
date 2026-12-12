@@ -142,6 +142,8 @@ it('trashes both selected linked cards in one painted drag and restores their ID
   expect(await page.evaluate(() => window.workspace.getState().selectedCardIds)).toEqual([ids.todo, ids.table]);
   const before = await snapshot();
   const end = await point(rail);
+  // Move back from the second card before pressing, as in the Escape drag case.
+  await mouse('mouseMoved', first);
   await observeRelease();
   await press(first);
   expect(await page.evaluate(() => window.captureOwner())).toBe(ids.todo);

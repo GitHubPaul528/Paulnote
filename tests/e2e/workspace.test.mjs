@@ -198,12 +198,13 @@ describe('Paulnote in Chrome', () => {
   it.each([
     ['video', 'https://www.bilibili.com/video/BV1GJ411x7h7'],
     ['audio', 'https://music.163.com/song?id=186016'],
+    ['audio', 'https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC'],
     ['video', ''],
     ['audio', ''],
   ])('drags a %s player smoothly before playback and preserves the player %s', async (mediaKind, url) => {
     // Keep third-party frames offline. Test the card's pointer boundary, not the provider.
     await page.command('Network.enable');
-    await page.command('Network.setBlockedURLs', { urls: ['*bilibili.com/*', '*163.com/*'] });
+    await page.command('Network.setBlockedURLs', { urls: ['*bilibili.com/*', '*163.com/*', '*spotify.com/*'] });
     const bytes = url ? '' : mediaKind === 'audio' ? wav(128) : webm;
     const id = await page.evaluate(async (mediaKind, url, bytes) => {
       const assetId = url ? undefined : 'local-' + mediaKind;
@@ -257,11 +258,22 @@ describe('Paulnote in Chrome', () => {
       await drag(button, button);
       expect(await find(input)).toBe(true);
     }
+    await expect.poll(() => page.evaluate(sel => {
+      const el = document.querySelector(sel);
+      const w = parseFloat(getComputedStyle(el).backgroundSize);
+      return w > 0 && w < el.clientWidth;
+    }, input)).toBe(true);
     await key('Enter');
     const saved = (await persisted()).cards[id];
     expect(saved.titleStyle).toMatchObject({ bold: false, color: 'blue', hl: 'yellow' });
     expect(saved.textStyle).toBeUndefined();
     expect(await page.evaluate(sel => getComputedStyle(document.querySelector(sel)).fontWeight, title)).toBe('400');
+    expect(await page.evaluate(sel => {
+      const el = document.querySelector(sel);
+      const mark = el.querySelector('.field-mark');
+      return mark.offsetWidth < el.clientWidth && getComputedStyle(mark).backgroundColor !== 'rgba(0, 0, 0, 0)'
+        && getComputedStyle(el).backgroundColor === 'rgba(0, 0, 0, 0)';
+    }, title)).toBe(true);
   });
 
   async function blueTitle(selector) {
@@ -302,6 +314,39 @@ describe('Paulnote in Chrome', () => {
       expect(cards[id].titleStyle).toMatchObject({ color: 'blue' });
       expect(cards[id].textStyle).toBeUndefined();
     }
+  });
+
+  it('shows only populated photo metadata and collapses the footer after clearing it', async () => {
+    const root = card(ids.image);
+    const title = root + ' [aria-label="图片标题"]';
+    const caption = root + ' [aria-label="图片说明"]';
+    const add = root + ' [aria-label="添加标题或说明"]';
+    const blank = await point('[data-canvas-root]', 0.9, 460);
+    expect(await find(title)).toBe(false);
+    expect(await find(caption)).toBe(true);
+    await doubleClick(await point(caption, 0.3, 10));
+    await page.evaluate(sel => document.querySelector(sel).select(), caption);
+    await key('Backspace');
+    expect(await find(caption + ':focus')).toBe(true);
+    await drag(blank, blank);
+    await expect.poll(() => find(caption)).toBe(false);
+    const extraHeight = () => page.evaluate(sel => {
+      const el = document.querySelector(sel);
+      return el.clientHeight - el.querySelector('img').offsetHeight;
+    }, root);
+    await expect.poll(extraHeight).toBe(0);
+    await click(add);
+    await expect.poll(() => find(title + ':focus')).toBe(true);
+    await type(title, '池塘');
+    await key('Enter');
+    expect(await find(caption)).toBe(false);
+    expect(await find(title)).toBe(true);
+    await click(add);
+    await expect.poll(() => find(caption + ':focus')).toBe(true);
+    await type(caption, '冬日');
+    await key('Enter');
+    expect(await find(add)).toBe(false);
+    expect((await persisted()).cards[ids.image]).toMatchObject({ title: '池塘', caption: '冬日' });
   });
 
   it('drops an empty photo, formats its title and attaches a file to the same card after reload', async () => {
@@ -375,6 +420,21 @@ describe('Paulnote in Chrome', () => {
     await expect.poll(() => pressed('拖动画布')).toBe(true);
     await reloadWorkspace();
     await expect.poll(() => pressed('拖动画布')).toBe(true);
+  });
+
+  it('saves a shared short link without loading an iframe across reloads', async () => {
+    const id = await page.evaluate(() => window.fixture.useWorkspaceStore.getState().createCard('media', { x: 750, y: 420 }));
+    const root = card(id);
+    const field = root + ' [aria-label="媒体链接"]';
+    await expect.poll(() => find(field)).toBe(true);
+    await type(field, '分享 https://v.douyin.com/abc123/ 打开抖音');
+    expect(await page.evaluate(sel => document.querySelector(sel).textContent, root + ' .editor-save')).toBe('保存链接');
+    await key('Enter');
+    await expect.poll(() => find(root + ' a[href="https://v.douyin.com/abc123/"]')).toBe(true);
+    await persisted();
+    await reloadWorkspace();
+    await expect.poll(() => find(root + ' a[href="https://v.douyin.com/abc123/"]')).toBe(true);
+    expect(await find(root + ' iframe')).toBe(false);
   });
 
   it.each(['link', 'file'])('formats a media title before attaching a %s', async source => {

@@ -181,7 +181,7 @@ export function HeadingCard({ card, ...frame }: CardProps<Heading>) {
           event.stopPropagation();
           setEditing(true);
         }}>
-        {shown ? card.text : <span className="text-[var(--text-muted)]">输入标题</span>}
+        {shown ? <span className="field-mark">{card.text}</span> : <span className="text-[var(--text-muted)]">输入标题</span>}
       </div>}
     </div>
   </CardFrame>;

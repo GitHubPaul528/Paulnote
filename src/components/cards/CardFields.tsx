@@ -39,7 +39,7 @@ export function CardCaption({ card, onClose }: {
     return <div style={fieldStyle(card.textStyle)} title="双击编辑说明" tabIndex={0}
       className="block w-full cursor-grab select-none text-left card-caption break-words whitespace-pre-wrap"
       onKeyDown={event => { if (event.key === 'Enter') { event.stopPropagation(); setEditing(true); } }}
-      onDoubleClick={event => { event.stopPropagation(); setEditing(true); }}>{saved}</div>;
+      onDoubleClick={event => { event.stopPropagation(); setEditing(true); }}><span className="field-mark">{saved}</span></div>;
   }
   return <CardText card={card}>
     <textarea style={fieldStyle(card.textStyle)} aria-label="说明" rows={2} autoFocus defaultValue={saved} placeholder="添加说明"

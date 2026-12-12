@@ -89,7 +89,7 @@ export function ColumnCard({ column, renderChildCard, onDragStart, activeInsertI
               if (e.key === 'Escape') { e.currentTarget.value = column.title; setEditingTitle(false); }
             }} />
         </CardText>
-        : <div style={{ color: paperInk(column.tint), ...fieldStyle(column.textStyle) }} title="双击重命名分栏" className="min-w-0 max-w-full truncate text-heading font-semibold">{column.title}</div>}
+        : <div style={{ color: paperInk(column.tint), ...fieldStyle(column.textStyle) }} title="双击重命名分栏" className="min-w-0 max-w-full truncate text-heading font-semibold"><span className="field-mark">{column.title}</span></div>}
         <div style={{ color: paperInk(column.tint) }} className="shrink-0 tabular-nums text-meta text-[var(--text-muted)]">{formatCountLabel(getColumnCounts(column.id, cards))}</div>
       </div>
       <CardLabelRow labels={column.labels} className="justify-center px-0" />
