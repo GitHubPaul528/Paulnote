@@ -1,109 +1,133 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { Search } from 'lucide-react';
-import { boardAncestry } from '../chrome/TopBar';
-import { useWorkspaceStore } from '../../store/useWorkspaceStore';
-import type { Board, Card } from '../../types/workspace';
 import type { CanvasRef } from '../../hooks/useCanvasViewport';
-import { cardTypeLabel } from '../chrome/uiCopy';
+import { buildWorkspaceSearchIndex, searchWorkspace, type WorkspaceSearchResult } from '../../lib/workspaceSearch';
+import { useWorkspaceStore } from '../../store/useWorkspaceStore';
 import { WorkspaceDialog } from './WorkspaceCanvas';
 
-export function cardText(card: Card, boards: Record<string, Board>): string {
-  switch (card.type) {
-    case 'board': return boards[card.targetBoardId]?.title ?? '';
-    case 'column': return card.title;
-    case 'image': return card.caption;
-    case 'link': return [card.title, card.url].filter(Boolean).join(' · ');
-    case 'todo': return [card.title, ...card.items.map(item => item.text)].filter(Boolean).join(' · ');
-    case 'table': return [...card.headers, ...card.rows.flatMap(row => row.map(cell => cell.text))].filter(Boolean).join(' · ');
-    case 'document': return [card.title, card.body, card.caption].filter(Boolean).join(' · ');
-    case 'heading': return card.text;
-    case 'color': return [card.name, card.hex].filter(Boolean).join(' ');
-    case 'media': return [card.title, card.url, card.caption].filter(Boolean).join(' · ');
-    case 'sketch': return card.caption ?? '';
-    case 'note': {
-      const template = document.createElement('template');
-      template.innerHTML = card.html.replace(/<br\s*\/?>|<\/p>/gi, '$& ');
-      return (template.content.textContent ?? '').replace(/\s+/g, ' ').trim();
-    }
-  }
-}
+function revealCanvasCard(canvasRef: CanvasRef, boardId: string, cardId: string) {
+  const state = useWorkspaceStore.getState();
+  const root = canvasRef.current;
+  if (!root || state.activeBoardId !== boardId) return;
+  const target = root.querySelector('[data-card-id="' + CSS.escape(cardId) + '"]');
+  if (!target) return;
 
-interface Result { boardId: string; cardId?: string; title: string; context: string }
+  const view = root.getBoundingClientRect();
+  const box = target.getBoundingClientRect();
+  if (box.left >= view.left && box.right <= view.right && box.top >= view.top && box.bottom <= view.bottom) return;
+
+  const viewport = state.boards[boardId].viewport;
+  state.setViewport(boardId, {
+    ...viewport,
+    x: viewport.x + view.left + (view.width - Math.min(view.width, box.width)) / 2 - box.left,
+    y: viewport.y + view.top + (view.height - Math.min(view.height, box.height)) / 2 - box.top,
+  });
+}
 
 export function SearchModal({ canvasRef, onClose, onUnsorted }: {
   canvasRef: CanvasRef; onClose: () => void; onUnsorted: (id: string) => void;
 }) {
   const boards = useWorkspaceStore(s => s.boards);
   const cards = useWorkspaceStore(s => s.cards);
+  const boardId = useWorkspaceStore(s => s.activeBoardId);
   const [query, setQuery] = useState('');
-  const index = useMemo(() => {
-    const paths = new Map(Object.values(boards).map(board => {
-      const ancestry = boardAncestry(boards, board.id);
-      const path = ancestry.map(b => b.title);
-      if (ancestry[0]?.parentId === 'unsorted') path.unshift('未整理');
-      return [board.id, path.join(' / ')];
-    }));
-    const entries: Result[] = Object.values(boards).map(b => ({ boardId: b.id, title: b.title, context: paths.get(b.id)! }));
-    for (const card of Object.values(cards)) {
-      if (card.type === 'board') continue;
-      const path = paths.get(card.boardId) ?? '未整理';
-      const column = card.columnId && cards[card.columnId];
-      entries.push({ boardId: card.boardId, cardId: card.id, title: cardText(card, boards),
-        context: [path, column && column.type === 'column' && column.title, cardTypeLabel[card.type]].filter(Boolean).join(' / ') });
-    }
-    return entries;
-  }, [boards, cards]);
-  const term = query.trim().toLocaleLowerCase();
-  const results = useMemo(() => {
-    if (!term) return [];
-    const exact: Result[] = [], partial: Result[] = [];
-    const words = term.split(/\s+/);
-    for (const entry of index) {
-      const title = entry.title.toLocaleLowerCase();
-      if (title.includes(term)) exact.push(entry);
-      else if (words.every(word => title.includes(word))) partial.push(entry);
-    }
-    return [...exact, ...partial];
-  }, [index, term]);
+  const [currentBoardOnly, setCurrentBoardOnly] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const activeOption = useRef<HTMLLIElement>(null);
+  const composing = useRef(false);
+  const listId = useId();
 
-  function open(result: Result) {
+  const index = useMemo(() => buildWorkspaceSearchIndex(boards, cards), [boards, cards]);
+  const scope = currentBoardOnly ? boardId : undefined;
+  const results = useMemo(() => searchWorkspace(index, query, scope), [index, query, scope]);
+  const selectedIndex = Math.min(activeIndex, results.length - 1);
+  const active = results[selectedIndex];
+
+  useEffect(() => {
+    activeOption.current?.scrollIntoView({ block: 'nearest' });
+  }, [active]);
+
+  function open(result: WorkspaceSearchResult) {
     const state = useWorkspaceStore.getState();
-    if (result.boardId === 'unsorted' && result.cardId) {
-      onUnsorted(result.cardId);
+    const card = result.cardId ? state.cards[result.cardId] : undefined;
+    if (result.cardId && !card) return;
+    const column = card?.columnId ? state.cards[card.columnId] : undefined;
+    if (column?.type === 'column' && column.collapsed) state.toggleColumnCollapse(column.id);
+
+    if (card?.boardId === 'unsorted') {
+      state.selectCards([card.id]);
+      onUnsorted(card.id);
+      requestAnimationFrame(() => {
+        document.querySelector('[data-unsorted-panel] [data-card-id="' + CSS.escape(card.id) + '"]')
+          ?.scrollIntoView({ block: 'nearest' });
+      });
       return;
     }
     state.navigateToBoard(result.boardId);
-    if (result.cardId) {
-      const card = state.cards[result.cardId];
-      const column = card.columnId && state.cards[card.columnId];
-      if (column && column.type === 'column' && column.collapsed) state.toggleColumnCollapse(column.id);
+    if (card) {
       state.selectCards([card.id]);
-      requestAnimationFrame(() => {
-        const root = canvasRef.current;
-        const target = root?.querySelector('[data-card-id="' + CSS.escape(card.id) + '"]');
-        if (!root || !target || useWorkspaceStore.getState().activeBoardId !== result.boardId) return;
-        const view = root.getBoundingClientRect(), box = target.getBoundingClientRect();
-        if (box.left >= view.left && box.right <= view.right && box.top >= view.top && box.bottom <= view.bottom) return;
-        const viewport = useWorkspaceStore.getState().boards[result.boardId].viewport;
-        state.setViewport(result.boardId, { ...viewport,
-          x: viewport.x + view.left + view.width / 2 - box.left - Math.min(view.width, box.width) / 2,
-          y: viewport.y + view.top + view.height / 2 - box.top - Math.min(view.height, box.height) / 2 });
-      });
+      requestAnimationFrame(() => revealCanvasCard(canvasRef, result.boardId, card.id));
     }
     onClose();
   }
+
+  function navigate(event: KeyboardEvent<HTMLInputElement>) {
+    if (composing.current || event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229 || !active) return;
+    switch (event.key) {
+      case 'ArrowDown':
+        event.preventDefault();
+        setActiveIndex((selectedIndex + 1) % results.length);
+        break;
+      case 'ArrowUp':
+        event.preventDefault();
+        setActiveIndex((selectedIndex + results.length - 1) % results.length);
+        break;
+      case 'Enter':
+        event.preventDefault();
+        open(active);
+        break;
+    }
+  }
+
   return <WorkspaceDialog title="搜索" onClose={onClose}>
-    <form className="flex items-center gap-2 border-b border-(--border-chrome) pb-3" onSubmit={e => { e.preventDefault(); if (results[0]) open(results[0]); }}>
-      <Search size={16} className="text-(--text-secondary)" />
-      <input data-dialog-focus type="search" aria-label="搜索看板与卡片" placeholder="搜索看板与卡片..." value={query}
-        onChange={e => setQuery(e.target.value)} className="w-full bg-transparent text-sm outline-none" />
-    </form>
-    {term && !results.length && <p role="status" className="mt-4 text-sm text-(--text-secondary)">未找到匹配内容</p>}
-    <ul>{results.map(result => <li key={result.cardId ? 'card-' + result.cardId : 'board-' + result.boardId}>
-      <button type="button" onClick={() => open(result)} className="mt-1 block w-full rounded-(--radius-control) px-2 py-2 text-left hover:bg-(--bg-hover)">
-        <span className="line-clamp-2 break-words text-sm">{result.title}</span>
-        <span className="block truncate text-xs text-(--text-secondary)">{result.context}</span>
-      </button>
-    </li>)}</ul>
+    <div className="flex items-center gap-2 border-b border-(--border-chrome) pb-3 focus-within:border-(--accent-primary)">
+      <Search size={16} aria-hidden="true" className="text-(--text-secondary)" />
+      <input ref={inputRef} data-dialog-focus type="search" role="combobox" aria-label="搜索看板与卡片"
+        aria-autocomplete="list" aria-controls={listId} aria-expanded={results.length > 0}
+        aria-activedescendant={active ? listId + '-' + selectedIndex : undefined}
+        placeholder="搜索看板与卡片…" value={query} onChange={e => {
+          setQuery(e.target.value);
+          setActiveIndex(0);
+        }} onKeyDown={navigate} onCompositionStart={() => { composing.current = true; }}
+        onCompositionEnd={() => { composing.current = false; }}
+        className="w-full bg-transparent text-sm outline-none" />
+    </div>
+    <div role="group" aria-label="搜索范围" className="my-2 flex gap-1">
+      {[false, true].map(local => {
+        const label = local ? '当前看板' : '整个工作区';
+        return <button key={label} type="button" aria-pressed={currentBoardOnly === local} onClick={() => {
+          setCurrentBoardOnly(local);
+          setActiveIndex(0);
+          inputRef.current?.focus();
+        }} className="cursor-pointer rounded-(--radius-control) px-2 py-1 text-xs text-(--text-secondary) hover:bg-(--bg-hover) focus-visible:outline-(--accent-primary) aria-pressed:bg-(--accent-primary-soft) aria-pressed:text-(--accent-primary)">
+          {label}
+        </button>;
+      })}
+    </div>
+    {query.trim() && !results.length && <p role="status" className="mt-4 text-sm text-(--text-secondary)">未找到匹配内容</p>}
+    <ul id={listId} role="listbox" aria-label="搜索结果" hidden={!results.length}
+      className="max-h-[48dvh] overflow-y-auto overscroll-contain">
+      {results.map((result, i) => <li key={result.cardId ? 'card-' + result.cardId : 'board-' + result.boardId}
+        id={listId + '-' + i} role="option" aria-selected={selectedIndex === i}
+        ref={selectedIndex === i ? activeOption : undefined}
+        onPointerMove={e => { if (e.pointerType === 'mouse') setActiveIndex(i); }}
+        onMouseDown={e => e.preventDefault()} onClick={() => open(result)}
+        className="cursor-pointer rounded-(--radius-control) px-2 py-2 aria-selected:bg-(--accent-primary-soft)">
+        <span className="block truncate text-sm font-medium">{result.title}</span>
+        {result.snippet && <span className="block wrap-anywhere text-sm">{result.snippet}</span>}
+        <span className="block wrap-anywhere text-xs text-(--text-secondary)">{result.context}</span>
+      </li>)}
+    </ul>
   </WorkspaceDialog>;
 }
