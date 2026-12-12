@@ -422,8 +422,48 @@ describe('Paulnote in Chrome', () => {
     await expect.poll(() => pressed('拖动画布')).toBe(true);
   });
 
+  it('saves media immediately, preserves manual edits and keeps retrieved titles offline', async () => {
+    await page.command('Network.enable');
+    await page.command('Network.setBlockedURLs', { urls: ['*youtube.com/*', '*spotify.com/*', '*douyin.com/*'] });
+    const ids = await page.evaluate(() => {
+      window.requests = [];
+      window.fetch = url => new Promise(resolve => window.requests.push({ url, resolve }));
+      const state = window.fixture.useWorkspaceStore.getState();
+      return ['media', 'media', 'link'].map((kind, index) => state.createCard(kind, { x: 100 + 360 * index, y: 400 }));
+    });
+    const [first, second, link] = ids.map(card);
+    await type(first + ' [aria-label="媒体链接"]', 'https://youtu.be/dQw4w9WgXcQ');
+    await key('Enter');
+    await expect.poll(() => find(first + ' iframe')).toBe(true);
+    const title = first + ' [title="双击编辑标题"]';
+    await doubleClick(await point(title, 0.2, 8));
+    await type(first + ' input[aria-label="标题"]', '我的演出');
+    await key('Enter');
+    await type(second + ' [aria-label="媒体链接"]', 'https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC');
+    await key('Enter');
+    await type(link + ' [aria-label="链接地址"]', 'https://www.douyin.com/video/7356906132482428172');
+    await key('Enter');
+    await page.evaluate(() => {
+      for (const { url, resolve } of window.requests) {
+        resolve(url.includes('douyin') ? new Response('<meta property="og:title" content="旅行片段"><title>抖音</title>', {
+          headers: { 'Content-Type': 'text/html' },
+        }) : Response.json({ title: url.includes('spotify') ? '太聪明' : '迟到的标题' }));
+      }
+    });
+    const names = () => page.evaluate(ids => ids.map(id => window.fixture.useWorkspaceStore.getState().cards[id]?.title), ids);
+    const expected = ['我的演出', '太聪明', '旅行片段'];
+    await expect.poll(names).toEqual(expected);
+    await persisted();
+    await reloadWorkspace();
+    await expect.poll(() => page.evaluate(selectors => selectors.map(sel =>
+      document.querySelector(sel + ' .card-title')?.textContent), [first, second, link])).toEqual(expected);
+  });
+
   it('saves a shared short link without loading an iframe across reloads', async () => {
-    const id = await page.evaluate(() => window.fixture.useWorkspaceStore.getState().createCard('media', { x: 750, y: 420 }));
+    const id = await page.evaluate(() => {
+      Object.defineProperty(navigator, 'onLine', { value: false });
+      return window.fixture.useWorkspaceStore.getState().createCard('media', { x: 750, y: 420 });
+    });
     const root = card(id);
     const field = root + ' [aria-label="媒体链接"]';
     await expect.poll(() => find(field)).toBe(true);
@@ -484,6 +524,38 @@ describe('Paulnote in Chrome', () => {
       return styles;
     })).toMatchObject(Object.fromEntries(['document', 'link', 'todo', 'color'].map(k => [k, ['14px', '600', '20px']])));
     expect(await page.evaluate(() => [...new Set([...document.querySelectorAll('.card-caption')].map(el => getComputedStyle(el).fontSize))])).toEqual(['13px']);
+  });
+
+  it('fits the Douyin viewport without reloading or applying canvas zoom twice', async () => {
+    await page.command('Network.enable');
+    await page.command('Network.setBlockedURLs', { urls: ['*douyin.com/*'] });
+    const id = await page.evaluate(() => window.fixture.useWorkspaceStore.getState().createCard('media', {
+      x: 300, y: 120, initialData: { width: 240, mediaKind: 'video', url: 'https://www.douyin.com/video/7356906132482428172' },
+    }));
+    const sel = card(id) + ' iframe';
+    await expect.poll(() => find(sel)).toBe(true);
+    await page.evaluate(selector => {
+      const iframe = document.querySelector(selector);
+      iframe.dataset.original = 'yes';
+      iframe.srcdoc = '<body style="margin:0"><main style="width:324px;height:720px"></main></body>';
+    }, sel);
+    for (const [width, zoom] of [[240, 1], [540, 0.75], [288, 1.5]]) {
+      await page.evaluate((id, width, zoom) => {
+        const s = window.fixture.useWorkspaceStore.getState();
+        s.updateCard(id, { width });
+        s.setViewport('home', { x: 0, y: 0, zoom });
+      }, id, width, zoom);
+      await expect.poll(() => page.evaluate(selector => {
+        const player = document.querySelector(selector);
+        const frame = player.getBoundingClientRect();
+        const box = player.parentElement.getBoundingClientRect();
+        const panel = player.contentDocument?.querySelector('main');
+        return panel && panel.offsetWidth === player.clientWidth && panel.offsetHeight === player.clientHeight
+          && player.dataset.original === 'yes' && player.scrolling === 'no'
+          && Math.abs(frame.left - box.left) < 1 && Math.abs(frame.top - box.top) < 1
+          && Math.abs(frame.width - box.width) < 1 && Math.abs(frame.height - box.height) < 1;
+      }, sel)).toBe(true);
+    }
   });
 
   it('fits legacy media, extreme resizing and long titles in narrow columns', async () => {
@@ -714,7 +786,8 @@ describe('Paulnote in Chrome', () => {
     const field = label => root + ' [aria-label="' + label + '"]';
     await doubleClick(await point(field('清单标题'), 0.1, 10));
     expect(await find(field('清单标题') + ':focus')).toBe(true);
-    for (const label of ['完成第 1 项', '加粗第 1 项', '设置第 1 项截止日期']) {
+    expect(await find(field('加粗第 1 项'))).toBe(false);
+    for (const label of ['完成第 1 项', '设置第 1 项截止日期']) {
       const pos = await point(field(label), 0.5, 8);
       await drag(pos, pos);
     }
@@ -723,6 +796,8 @@ describe('Paulnote in Chrome', () => {
     const item = field('第 1 项');
     await doubleClick(await point(item, 0.1, 10));
     expect(await find(item + ':focus')).toBe(true);
+    await key('b', 4);
+    await expect.poll(() => page.evaluate(sel => getComputedStyle(document.querySelector(sel)).fontWeight, item)).toBe('700');
     await page.command('Input.insertText', { text: '长待办自动换行'.repeat(8) });
     await expect.poll(() => page.evaluate(s => document.querySelector(s).clientHeight, item)).toBeGreaterThan(40);
     const blank = { x: 1160, y: 560 };

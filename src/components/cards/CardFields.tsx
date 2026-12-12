@@ -1,3 +1,4 @@
+import { clipboardTitle } from '../../lib/mediaTitle';
 import { useState } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import type { Card, TextStyle } from '../../types/workspace';
@@ -19,6 +20,13 @@ export function SourceFields({ media = false, focus, url, setURL, title, setTitl
     <input data-card-primary autoFocus={focus} aria-label={media ? '媒体链接' : '链接地址'}
       placeholder={media ? '粘贴音视频链接' : '粘贴网页链接'}
       title={media ? '粘贴 B 站、YouTube、网易云或音视频直链' : undefined}
+      onPaste={event => {
+        const { selectionStart, selectionEnd } = event.currentTarget;
+        if (title || selectionStart !== 0 || selectionEnd !== url.length) return;
+        const pasted = event.clipboardData.getData('text/plain').trim();
+        const name = clipboardTitle(event.clipboardData.getData('text/html'), pasted);
+        if (name) setTitle(name);
+      }}
       inputMode="url" autoComplete="off" spellCheck={false}
       className="dialog-input" value={url} onChange={event => setURL(event.target.value)} />
     <FieldFormat scope="标题" style={style} strong save={save}>

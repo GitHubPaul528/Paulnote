@@ -1,4 +1,6 @@
 import { CardCaption, SourceFields } from './CardFields';
+import { fillMediaTitle } from '../../store/mediaTitles';
+import { resolveMediaLink, suggestedMediaTitle } from '../../lib/mediaEmbed';
 import { fieldStyle } from './FieldFormat';
 import { Captions, Globe, Pencil } from 'lucide-react';
 import { useState } from 'react';
@@ -30,8 +32,14 @@ function LinkEditor({ card, close, focus }: { card: Link; focus: boolean; close:
     if (!url.trim()) return;
     const parsed = normalizeURL(url);
     if (parsed.url !== card.url || title !== card.title || titleStyle !== card.titleStyle) {
-      useWorkspaceStore.getState().updateCard(card.id, { ...parsed, title: title.trim(), titleStyle,
-        faviconUrl: parsed.hostname === card.hostname ? card.faviconUrl : null });
+      const media = resolveMediaLink(parsed.url);
+      const reset = title === card.title && parsed.url !== card.url && (card.autoTitle || title === card.hostname);
+      const manual = reset ? '' : title.trim();
+      const nextTitle = manual || (media?.provider === 'direct' ? suggestedMediaTitle(media) : '');
+      const autoTitle = !manual || (title === card.title && card.autoTitle === true);
+      useWorkspaceStore.getState().updateCard(card.id, { ...parsed, title: nextTitle, autoTitle, titleStyle,
+        faviconUrl: parsed.hostname === card.hostname ? card.faviconUrl : null }, Boolean(nextTitle || !media));
+      if (media && !nextTitle) void fillMediaTitle(card.id, media);
     }
     close();
   }
@@ -77,11 +85,11 @@ export function LinkCard({ card, ...frame }: CardProps<Link>) {
       <div className="grid grid-cols-1 cursor-grab select-none gap-0.5 p-3" onDoubleClick={event => {
         if (!(event.target as Element).closest('a')) setEditing(true);
       }}>
-        <div className="order-last flex min-w-0 items-center gap-1.5 text-meta text-[var(--text-muted)]">
+        {title !== hostname && <div className="order-last flex min-w-0 items-center gap-1.5 text-meta text-[var(--text-muted)]">
           {favicon && failed !== favicon ? <img src={favicon} alt="" width={14} height={14} className="size-3.5 shrink-0 object-contain"
             referrerPolicy="no-referrer" onError={() => setFailed(favicon)} /> : <Globe size={14} aria-label="网站" className="shrink-0" />}
           <span title={card.url} className="truncate">{hostname}</span>
-        </div>
+        </div>}
         {href ? <a style={fieldStyle(card.titleStyle)} className="w-fit max-w-full card-title [overflow-wrap:anywhere] hover:text-[var(--text-link)] hover:underline underline-offset-2"
           href={href} target="_blank" rel="noopener noreferrer"><span className="field-mark">{title}</span></a> : <strong style={fieldStyle(card.titleStyle)} className="[overflow-wrap:anywhere] card-title"><span className="field-mark">{title}</span></strong>}
       </div>}

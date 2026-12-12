@@ -1,9 +1,11 @@
 import { CardCaption, SourceFields } from './CardFields';
 import { FieldFormat, fieldStyle } from './FieldFormat';
 import { ArrowUpRight, AudioLines, Captions, Film, MousePointer2, Pencil, Upload } from 'lucide-react';
-import { useEffect, useRef, useState, type ChangeEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ChangeEvent } from 'react';
 import { deleteAsset, getAssetObjectURL, putAsset } from '../../lib/idb';
 import { classifyLocalMedia, mediaLabel, resolveMediaLink, suggestedMediaTitle, type MediaEmbed } from '../../lib/mediaEmbed';
+import { fillMediaTitle } from '../../store/mediaTitles';
+import { sharedTitle } from '../../lib/mediaTitle';
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
 import type { MediaCard as MediaData } from '../../types/workspace';
 import { CardFrame, field, toolButton, type CardProps } from './CardFrame';
@@ -50,9 +52,29 @@ function LocalMedia({ assetId, kind, title }: { assetId: string; kind: MediaData
   </div>;
 }
 
+// Douyin renders a fixed 324 × 720 panel at the top left even in a larger
+// viewport. Scale that panel, leaving the canvas zoom and drag layer alone.
+function DouyinPlayer({ src, title }: { src: string; title: string }) {
+  const frame = useRef<HTMLIFrameElement>(null);
+  useLayoutEffect(() => {
+    const player = frame.current!;
+    const observer = new ResizeObserver(([entry]) => {
+      player.style.transform = 'scale(' + entry.contentRect.width / 324 + ')';
+    });
+    observer.observe(player.parentElement!);
+    return () => observer.disconnect();
+  }, []);
+  return <div className="relative aspect-[324/720] w-full overflow-hidden rounded-t-[var(--radius-card)] bg-black">
+    <iframe ref={frame} title={title} src={src} width={324} height={720} scrolling="no"
+      className="absolute left-0 top-0 origin-top-left border-0" loading="lazy" allowFullScreen
+      allow="autoplay; encrypted-media; picture-in-picture; fullscreen" />
+  </div>;
+}
+
 function RemoteMedia({ embed, title }: { embed: MediaEmbed; title: string }) {
   const [failed, setFailed] = useState(false);
   const label = title.trim() || suggestedMediaTitle(embed);
+  if (embed.provider === 'douyin') return <DouyinPlayer src={embed.embedUrl} title={label} />;
   if (embed.mediaKind === 'audio' && embed.provider !== 'direct') {
     return <div className="overflow-hidden" style={{ height: embed.height }}>
       <iframe title={label} src={embed.embedUrl} allow="encrypted-media; autoplay" className="block size-full border-0" loading="lazy" />
@@ -165,6 +187,7 @@ function Player({ card, embed }: { card: MediaData; embed: MediaEmbed | null }) 
 function Playback({ card, embed }: { card: MediaData; embed: MediaEmbed | null }) {
   const [editingTitle, setEditingTitle] = useState(false);
   const saved = card.title.trim();
+  const sourceOnly = embed && (!saved || (card.autoTitle === undefined && saved === suggestedMediaTitle(embed) && embed.provider !== 'direct'));
   const source = kindLabel(card, embed);
   const Icon = card.mediaKind === 'video' ? Film : AudioLines;
   return <>
@@ -174,12 +197,12 @@ function Playback({ card, embed }: { card: MediaData; embed: MediaEmbed | null }
       <div className="grid min-w-0 flex-1 grid-cols-1 gap-0.5">
         {editingTitle ? <FieldFormat scope="标题" style={card.titleStyle} strong
           save={titleStyle => useWorkspaceStore.getState().updateCard(card.id, { titleStyle })}>
-          <input aria-label="标题" autoFocus defaultValue={card.title} style={fieldStyle(card.titleStyle)}
+          <input aria-label="标题" autoFocus defaultValue={sourceOnly ? '' : card.title} style={fieldStyle(card.titleStyle)}
             className={field + ' cursor-text select-text card-title'}
             onPointerDown={event => event.stopPropagation()}
             onBlur={event => {
               const next = event.target.value.trim();
-              if (next !== card.title) useWorkspaceStore.getState().updateCard(card.id, { title: next });
+              if (next !== card.title && (next || !sourceOnly)) useWorkspaceStore.getState().updateCard(card.id, { title: next, autoTitle: false });
               setEditingTitle(false);
             }}
             onKeyDown={event => {
@@ -190,9 +213,9 @@ function Playback({ card, embed }: { card: MediaData; embed: MediaEmbed | null }
         </FieldFormat> :
           <div title="双击编辑标题" style={saved ? fieldStyle(card.titleStyle) : undefined}
             className={'min-w-0 truncate text-left @min-[164px]:line-clamp-2 @min-[164px]:whitespace-normal [overflow-wrap:anywhere] ' +
-              (saved ? 'card-title' : 'card-hint')}
-            onDoubleClick={event => { event.stopPropagation(); setEditingTitle(true); }}><span className="field-mark">{saved || '添加标题'}</span></div>}
-        {(saved !== source || editingTitle) && <span className="truncate text-meta text-(--text-muted)">{source}</span>}
+              (sourceOnly ? 'text-meta text-(--text-muted)' : saved ? 'card-title' : 'card-hint')}
+            onDoubleClick={event => { event.stopPropagation(); setEditingTitle(true); }}><span className="field-mark">{sourceOnly ? source : saved || '添加标题'}</span></div>}
+        {((!sourceOnly && saved !== source) || editingTitle) && <span className="truncate text-meta text-(--text-muted)">{source}</span>}
       </div>
       {embed && <a className={toolButton + ' shrink-0 @min-[164px]:ml-2'} aria-label="打开原链接" title="打开原链接"
         draggable={false} href={embed.sourceUrl} target="_blank" rel="noopener noreferrer">
@@ -217,19 +240,28 @@ export function MediaCard({ card, ...frame }: CardProps<MediaData>) {
   function saveLink(raw: string, { title, titleStyle }: MediaTitle) {
     const resolved = resolveMediaLink(raw);
     if (!resolved) { setError('无法识别该链接'); return; }
+    const unchanged = title === card.title;
+    const previousDefault = embed && card.autoTitle === undefined && title === suggestedMediaTitle(embed);
+    const replace = unchanged && (previousDefault || (card.autoTitle && card.url !== resolved.sourceUrl));
+    const manual = replace ? '' : title.trim();
+    const inferred = sharedTitle(raw) || (resolved.provider === 'direct' ? suggestedMediaTitle(resolved) : '');
+    const nextTitle = manual || inferred;
+    const autoTitle = !manual || (unchanged && card.autoTitle === true);
     useWorkspaceStore.getState().updateCard(card.id, {
       url: resolved.sourceUrl,
       mediaKind: resolved.mediaKind,
-      title: title.trim() || suggestedMediaTitle(resolved),
+      title: nextTitle,
+      autoTitle,
       titleStyle,
       assetId: undefined,
       ...(resolved.provider !== 'external' && card.width <= 240 && (
         resolved.mediaKind === 'video' && !resolved.portrait ? { width: 360 }
         : resolved.mediaKind === 'audio' && resolved.provider !== 'direct' ? { width: 320 } : {}
       )),
-    });
+    }, Boolean(nextTitle));
     setError(null);
     setEditing(false);
+    if (!nextTitle) void fillMediaTitle(card.id, resolved);
   }
 
   async function upload(file: File) {
@@ -248,6 +280,7 @@ export function MediaCard({ card, ...frame }: CardProps<MediaData>) {
         url: '',
         titleStyle,
         title: title.trim() || fileStem(file.name) || '本地媒体',
+        autoTitle: false,
         ...(kind.mediaKind === 'video' && card.width <= 240 ? { width: 360 } : {}),
       });
       const saved = useWorkspaceStore.getState().cards[card.id];

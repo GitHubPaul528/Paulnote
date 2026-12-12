@@ -80,6 +80,7 @@ export interface NoteCard extends BaseCard {
 
 export interface LinkCard extends BaseCard {
   type: 'link';
+  autoTitle?: boolean;
   titleStyle?: TextStyle;
   url: string;
   title: string;
@@ -168,6 +169,7 @@ export interface ColorCard extends BaseCard {
 
 export interface MediaCard extends BaseCard {
   type: 'media';
+  autoTitle?: boolean;
   titleStyle?: TextStyle; // textStyle remains the caption style.
   mediaKind: 'audio' | 'video';
   url: string;

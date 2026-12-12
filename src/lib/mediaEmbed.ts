@@ -242,7 +242,8 @@ const externalSites: Record<EmbedMediaKind, Record<string, string>> = {
 // Short links cannot be resolved locally. Keep the original address, not a speculative iframe.
 export function resolveMediaLink(raw: string): MediaEmbed | null {
   if (raw.length > 4096 || /^(?:javascript|data|file|blob):/i.test(raw.trim()) || /[<>]/.test(raw)) return null;
-  const input = raw.trim();
+  // Markdown copied by browsers and note apps can repeat the URL as the label.
+  const input = /^\[[^\]\n]*\]\((https?:\/\/[^\s]+)\)$/i.exec(raw.trim())?.[1] ?? raw.trim();
   const links = input.match(/https?:\/\/[^\s，。！？、【】「」“”《》]+/gi);
   if (links && links.length > 1) return null;
   const url = httpUrl(links && /[\s，。！？、【】「」“”《》]/.test(input) ? links[0] : input);
@@ -259,7 +260,10 @@ export function resolveMediaLink(raw: string): MediaEmbed | null {
 }
 
 export function mediaLabel(embed: MediaEmbed) {
-  if (embed.provider === 'external') return embed.externalName + ' · 原站播放';
+  if (embed.provider === 'external') {
+    const article = ['小红书', '微信', '微博', 'Instagram', 'Facebook', 'X'].includes(embed.externalName ?? '');
+    return embed.externalName + (article ? ' · 原站查看' : ' · 原站播放');
+  }
   if (embed.provider === 'direct') return embed.mediaKind === 'video' ? '视频直链' : '音频直链';
   return names[embed.provider];
 }

@@ -1,4 +1,7 @@
 import { useEffect, useState } from 'react';
+import { resolveMediaLink, suggestedMediaTitle } from '../lib/mediaEmbed';
+import { clipboardTitle } from '../lib/mediaTitle';
+import { fillMediaTitle } from '../store/mediaTitles';
 import { compressImageBlob } from '../lib/imageCompress';
 import { deleteAsset, putAsset } from '../lib/idb';
 import { useWorkspaceStore } from '../store/useWorkspaceStore';
@@ -106,7 +109,11 @@ export function useExternalDrop(canvasRef: CanvasRef) {
       if (files.length) importFiles(files, placement);
       else if (url) {
         const state = useWorkspaceStore.getState();
-        const id = state.createCard('link', { ...placement, initialData: { url, title: new URL(url).hostname } });
+        const media = resolveMediaLink(url);
+        const title = clipboardTitle(data.getData('text/html'), new URL(url).href)
+          || (media?.provider === 'direct' ? suggestedMediaTitle(media) : media ? '' : new URL(url).hostname);
+        const id = state.createCard('link', { ...placement, initialData: { url, title, autoTitle: true } });
+        if (media && !title) void fillMediaTitle(id, media);
         state.selectCards([id]);
         setError(null);
       }

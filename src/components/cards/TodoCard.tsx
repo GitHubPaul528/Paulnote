@@ -1,6 +1,6 @@
 import { CardText, FieldFormat, fieldStyle } from './FieldFormat';
 import { positionCardPopover } from './positionCardPopover';
-import { Bold, Calendar, Plus } from 'lucide-react';
+import { Calendar, Plus } from 'lucide-react';
 import { memo, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { classifyDueDate, formatDueDateLabel, todayDateString, type DueDateStatus } from '../../lib/dueDate';
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
@@ -218,9 +218,6 @@ const TodoContent = memo(function TodoContent({ card }: { card: Todo }) {
                 event.preventDefault();
                 pendingFocus.current = card.items[index - 1]?.id ?? card.items[index + 1]?.id ?? null;
                 update(card.id, { items: removeItem(card.items, item.id) });
-              } else if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'b') {
-                event.preventDefault();
-                update(card.id, { items: editItem(card.items, item.id, { bold: !item.bold }) });
               } else if (event.altKey && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
                 event.preventDefault();
                 const to = index + (event.key === 'ArrowUp' ? -1 : 1);
@@ -233,9 +230,6 @@ const TodoContent = memo(function TodoContent({ card }: { card: Todo }) {
             }} />
         </FieldFormat>
       </DragFirstField>
-      <button type="button" aria-label={'加粗第 ' + (index + 1) + ' 项'} aria-pressed={!!item.bold}
-        className={toolButton + ' opacity-0 group-hover/item:opacity-100 group-focus-within/item:opacity-100 aria-pressed:bg-(--accent-primary-soft) aria-pressed:text-(--accent-primary)'}
-        onClick={() => update(card.id, { items: editItem(card.items, item.id, { bold: !item.bold }) })}><Bold size={12} /></button>
       <DueDateControl item={item} index={index} open={editingDueId === item.id} setEditingId={setEditingDueId}
         onCommit={dueDate => setDueDate(item.id, dueDate)} />
     </li>)}</ul>

@@ -47,7 +47,7 @@ export function sanitizeNote(html: string) {
 
 export const cardSchema = z.discriminatedUnion('type', [
   z.object({ ...base, type: z.literal('note'), html: text }),
-  z.object({ ...base, type: z.literal('link'), titleStyle: textStyle.optional(), url: text, title: text, hostname: text, faviconUrl: text.nullable(), description: text.optional() }),
+  z.object({ ...base, type: z.literal('link'), autoTitle: z.boolean().optional(), titleStyle: textStyle.optional(), url: text, title: text, hostname: text, faviconUrl: text.nullable(), description: text.optional() }),
   z.object({ ...base, type: z.literal('todo'), title: text, items: z.array(item) }),
   z.object({ ...base, type: z.literal('image'), titleStyle: textStyle.optional(), title: text.optional(), assetId: id.optional(), caption: text, naturalWidth: number.nonnegative(), naturalHeight: number.nonnegative(), annotations: z.array(imageStroke).optional() }),
   z.object({ ...base, type: z.literal('table'), headers: z.array(text), headerStyles: z.array(textStyle).optional(), rows: z.array(z.array(cell)), columnWidths: z.array(number.positive()).optional() }),
@@ -56,7 +56,7 @@ export const cardSchema = z.discriminatedUnion('type', [
   z.object({ ...base, type: z.literal('document'), titleStyle: textStyle.optional(), title: text, body: text, viewMode: z.enum(['icon', 'card']), caption: text.optional() }),
   z.object({ ...base, type: z.literal('heading'), text, level: z.union([z.literal(1), z.literal(2), z.literal(3)]), align: z.enum(['left', 'center', 'right']) }),
   z.object({ ...base, type: z.literal('color'), hex: hexColor, name: text }),
-  z.object({ ...base, type: z.literal('media'), titleStyle: textStyle.optional(), mediaKind: z.enum(['audio', 'video']), url: text, assetId: id.optional(), title: text, caption: text.optional() }),
+  z.object({ ...base, type: z.literal('media'), autoTitle: z.boolean().optional(), titleStyle: textStyle.optional(), mediaKind: z.enum(['audio', 'video']), url: text, assetId: id.optional(), title: text, caption: text.optional() }),
   z.object({ ...base, type: z.literal('sketch'), strokes: z.array(imageStroke), caption: text.optional(), transparent: z.boolean().optional() }),
 ]);
 export const lineSchema = z.object({ id, boardId: id, fromCardId: id, toCardId: id, style: z.enum(['straight', 'curved']),
