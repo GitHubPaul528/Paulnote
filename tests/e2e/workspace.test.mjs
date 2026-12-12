@@ -726,9 +726,13 @@ describe('Paulnote in Chrome', () => {
       for (const mode of ['light', 'warm', 'dark']) {
         root.dataset.theme = mode;
         for (const tint of ['slate', 'blush', 'sand', 'sage', 'teal', 'sky', 'plum', 'mauve']) {
-          for (const ink of ['primary', 'secondary', 'heading-accent', 'link']) contrast('text-' + ink, 'tint-' + tint, 4.5);
+          for (const ink of ['primary', 'secondary', 'heading-accent', 'link']) {
+            for (const step of ['', '-1', '-2', '-3', '-4']) contrast('text-' + ink + step, 'tint-' + tint, 4.5);
+          }
         }
-        for (const key of ['black', 'yellow', 'cyan']) contrast('hl-' + key + '-bg', 'hl-' + key + '-fg', 4.5);
+        for (const key of ['black', 'yellow', 'cyan']) {
+          for (const step of ['', '-1', '-2', '-3', '-4']) contrast('hl-' + key + '-bg' + step, 'hl-' + key + '-fg', 4.5);
+        }
         for (const key of accents) {
           const token = 'icon-' + key;
           contrast(token, 'bg-card', 3);
@@ -743,6 +747,129 @@ describe('Paulnote in Chrome', () => {
       return issues;
     }, accents, samples, connectorColors);
     expect(problems).toEqual([]);
+  });
+
+  async function hoverShade(label, number) {
+    const selector = '[aria-label="' + label + '"]';
+    const shade = '[aria-label="' + label + ' · ' + number + '"]';
+    await page.command('Input.dispatchMouseEvent', { type: 'mouseMoved', ...await point(selector, 0.5, 10) });
+    await expect.poll(() => find(shade), { message: label }).toBe(true);
+    const pos = await point(shade, 0.5, 12);
+    await page.command('Input.dispatchMouseEvent', { type: 'mouseMoved', ...pos });
+    await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 210)));
+    expect(await find(shade)).toBe(true);
+    await drag(pos, pos);
+    await expect.poll(() => find(shade)).toBe(false);
+  }
+
+  it('opens nearby shades on long press without applying the main color and on ArrowDown', async () => {
+    await click(card(ids.note) + ' button[aria-label="卡片样式"]');
+    const main = '[aria-label="顶部色条：野玫瑰"]';
+    const shade = '[aria-label="顶部色条：野玫瑰 · 2"]';
+    const touch = async (selector, hold) => {
+      const pos = await point(selector, 0.5, 12);
+      await page.command('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [pos] });
+      if (hold) await expect.poll(() => find(shade), { timeout: 2000 }).toBe(true);
+      await page.command('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    };
+    await page.command('Emulation.setTouchEmulationEnabled', { enabled: true });
+    await touch(main, true);
+    expect((await persisted()).cards[ids.note].topStripColor).toBeUndefined();
+    await touch(shade, false);
+    await expect.poll(async () => (await persisted()).cards[ids.note].topStripColor).toBe('#F36A61');
+    await page.evaluate(selector => document.querySelector(selector).focus(), main);
+    await key('ArrowDown');
+    await expect.poll(() => find('[aria-label="顶部色条：野玫瑰 · 1"]:focus')).toBe(true);
+    await key('Escape');
+    expect(await find(main + ':focus')).toBe(true);
+  });
+
+  it('uses nearby shades in labels and swatch cards', async () => {
+    await click(card(ids.note) + ' button[aria-label="卡片标签"]');
+    await page.command('Input.insertText', { text: '珊瑚色' });
+    await hoverShade('标签颜色：野玫瑰', 1);
+    await key('Enter');
+    expect((await persisted()).cards[ids.note].labels[0].color).toBe('#FA9994');
+    await key('Escape');
+    const id = await page.evaluate(() => window.fixture.useWorkspaceStore.getState().createCard('color', { x: 680, y: 410 }));
+    await click(card(id) + ' button[aria-label="卡片样式"]');
+    await hoverShade('色卡颜色：野玫瑰', 4);
+    expect((await persisted()).cards[id].hex).toBe('#92264D');
+  });
+
+  it('uses nearby shades for sketch pens and photo annotations in modal dialogs', async () => {
+    const sketch = await page.evaluate(() => window.fixture.useWorkspaceStore.getState().createCard('sketch', { x: 670, y: 400 }));
+    for (const id of [sketch, ids.image]) {
+      await activate(id);
+      await expect.poll(() => find('dialog[open]')).toBe(true);
+      if (id === ids.image) await click('dialog[open] button[aria-label="图上标注"]');
+      await hoverShade('红', 3);
+      const area = id === ids.image ? '[aria-label="标注区域"]' : '[aria-label="绘制区域"]';
+      await drag(await point(area, 0.3, 70), await point(area, 0.7, 100));
+      await expect.poll(() => find('dialog[open] path[stroke="#C53350"]')).toBe(true);
+      if (id === ids.image) await click('dialog[open] [aria-label="放弃"]');
+      await click('dialog[open] [aria-label="关闭"]');
+      await expect.poll(() => find('dialog[open]')).toBe(false);
+    }
+  });
+
+  it('uses nearby shades for freehand canvas strokes', async () => {
+    await click('[title="在画布上自由涂鸦"]');
+    await hoverShade('蓝', 2);
+    await drag({ x: 540, y: 440 }, { x: 695, y: 555 });
+    expect(await find('[aria-label="涂鸦画布"] path[stroke="#488FEC"]')).toBe(true);
+  });
+
+  it('offers nearby shades without committing on hover and keeps the main palette open', async () => {
+    await click(card(ids.note) + ' button[aria-label="卡片样式"]');
+    const main = '[aria-label="顶部色条：野玫瑰"]';
+    await page.command('Input.dispatchMouseEvent', { type: 'mouseMoved', ...await point(main, 0.5, 12) });
+    const panel = '[aria-label="顶部色条：野玫瑰相近色"]';
+    await expect.poll(() => find(panel)).toBe(true);
+    expect((await persisted()).cards[ids.note].topStripColor).toBeUndefined();
+    await key('Escape');
+    expect(await find(panel)).toBe(false);
+    expect(await find(main)).toBe(true);
+    await hoverShade('背景底色：樱粉', 1);
+    const paper = (await persisted()).cards[ids.note].tint;
+    expect(paper).toMatch(/^#[0-9a-f]{6}$/i);
+    await hoverShade('顶部色条：野玫瑰', 4);
+    expect((await persisted()).cards[ids.note]).toMatchObject({ tint: paper, topStripColor: '#92264D' });
+    await hoverShade('配套颜色：海湾蓝', 2);
+    expect((await persisted()).cards[ids.note].topStripColor).toBe('#488FEC');
+    await click(main);
+    expect((await persisted()).cards[ids.note].topStripColor).toBe('rose');
+  });
+
+  it('applies nearby shades to the note selection and to a table field', async () => {
+    await activate(ids.note);
+    await page.evaluate(root => {
+      const text = document.querySelector(root + ' [contenteditable=true] p').firstChild;
+      getSelection().setBaseAndExtent(text, 0, text, 4);
+    }, card(ids.note));
+    await hoverShade('文字颜色：链接红', 3);
+    await hoverShade('背景高亮：黄色', 1);
+    expect((await persisted()).cards[ids.note].html).toContain('data-color="crimson-3" data-hl="yellow-1"');
+    await key('Escape');
+    await page.evaluate(selector => {
+      const el = document.querySelector(selector);
+      el.focus();
+      el.select();
+    }, card(ids.table) + ' [aria-label="表头 1"]');
+    await expect.poll(() => find('[aria-label="整格格式"]')).toBe(true);
+    await hoverShade('文字颜色：强调蓝', 2);
+    expect((await persisted()).cards[ids.table].headerStyles[0].color).toBe('blue-2');
+  });
+
+  it('offers nearby shades for board icons and connector arrows', async () => {
+    await click(card(ids.board) + ' [aria-label="更换图标与颜色"]');
+    await hoverShade('野玫瑰', 4);
+    expect((await persisted()).boards[ids.nested].iconColor).toBe('#92264D');
+    await key('Escape');
+    await page.evaluate(id => window.fixture.useWorkspaceStore.getState().selectLine(id), ids.line);
+    await hoverShade('玫红', 2);
+    expect((await persisted()).lines[ids.line].color).toBe('#F36A61');
+    expect(await find('marker[id$="-F36A61"] path[fill="#F36A61"]')).toBe(true);
   });
 
   it('saves the selected paper, strip and label independently', async () => {

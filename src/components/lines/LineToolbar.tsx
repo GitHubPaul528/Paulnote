@@ -1,3 +1,5 @@
+import { ShadeButton } from '../cards/ShadeButton';
+import { isHex, shades } from '../../lib/shades';
 import { connectorColors } from '../../lib/palette';
 import type { ComponentType } from 'react';
 import { ArrowLeft, ArrowRight, FlipVertical2, Minus, Plus, Spline, Trash2 } from 'lucide-react';
@@ -36,6 +38,7 @@ export function resolveLineColorId(color?: string): LineColorId {
 }
 
 export function resolveLineColor(color?: string): string {
+  if (isHex(color)) return color;
   const id = resolveLineColorId(color);
   const token = LINE_COLOR_PRESETS.find(preset => preset.id === id)!.token;
   return `var(${token})`;
@@ -53,7 +56,8 @@ export function resolveLineMarkers(
   line: Pick<ConnectorLine, 'color' | 'startMarker' | 'endMarker'>,
   markerBaseId: string,
 ): { markerStart?: string; markerEnd?: string } {
-  const href = `url(#${markerBaseId}-${resolveLineColorId(line.color)})`;
+  const id = isHex(line.color) ? line.color.slice(1) : resolveLineColorId(line.color);
+  const href = `url(#${markerBaseId}-${id})`;
   return {
     ...(line.startMarker === 'arrow' ? { markerStart: href } : {}),
     ...(line.endMarker === 'arrow' ? { markerEnd: href } : {}),
@@ -98,7 +102,7 @@ export function LineToolbar({ line, midpoint, offset, zoom, zIndex }: LineToolba
   const updateLine = useWorkspaceStore(state => state.updateLine);
   const deleteLine = useWorkspaceStore(state => state.deleteLine);
   const curved = line.style === 'curved';
-  const colorId = resolveLineColorId(line.color);
+  const colorId = isHex(line.color) ? undefined : resolveLineColorId(line.color);
   const strokeWidth = resolveLineStrokeWidth(line.strokeWidth);
   return (
     <div data-canvas-overlay role="group" aria-label="连线"
@@ -110,13 +114,14 @@ export function LineToolbar({ line, midpoint, offset, zoom, zIndex }: LineToolba
       <div className="flex flex-wrap items-center gap-0.5">
         <div role="group" aria-label="配色" className="flex w-full items-center justify-between border-b border-(--border-chrome) pb-1 min-[520px]:w-auto min-[520px]:border-0 min-[520px]:pb-0">
           {LINE_COLOR_PRESETS.map(preset => (
-            <button key={preset.id} type="button" title={preset.label} aria-label={preset.label}
+            <ShadeButton key={preset.id} tones={shades[preset.id === 'green' ? 'sage' : preset.id]}
+              selected={line.color} onShade={color => updateLine(line.id, { color })} type="button" title={preset.label} aria-label={preset.label}
               aria-pressed={colorId === preset.id}
               onClick={() => updateLine(line.id, { color: preset.id })}
               className="grid size-6 shrink-0 cursor-pointer place-items-center rounded-(--radius-control) hover:bg-(--bg-hover) aria-pressed:outline-2 aria-pressed:outline-offset-1 aria-pressed:outline-(--accent-primary) focus-visible:outline-(--accent-primary)">
               <span aria-hidden="true" className="size-3.5 rounded-full border border-(--border-card-hover)"
                 style={{ backgroundColor: `var(${preset.token})` }} />
-            </button>
+            </ShadeButton>
           ))}
         </div>
         <span className="hidden min-[520px]:contents"><Divider /></span>

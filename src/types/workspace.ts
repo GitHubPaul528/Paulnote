@@ -48,8 +48,8 @@ export interface CardLabel {
 
 export interface TextStyle {
   bold?: boolean;
-  color?: 'blue' | 'muted' | 'crimson';
-  hl?: 'black' | 'cyan' | 'yellow';
+  color?: Exclude<import('../lib/textPalette').TextColor, 'default'>;
+  hl?: import('../lib/textPalette').Highlight;
 }
 
 export interface BaseCard {

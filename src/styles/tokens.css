@@ -178,3 +178,67 @@
   --dialog-scrim: rgb(4 6 9 / 0.58);
   --shadow-dialog: 0 20px 64px -12px rgb(0 0 0 / 0.54), 0 4px 12px rgb(0 0 0 / 0.22);
 }
+
+/* Nearby type colors retain their identity across themes. */
+:root {
+  --text-primary-1: #515863;
+  --text-primary-2: #3c424b;
+  --text-primary-3: #282b34;
+  --text-primary-4: #101216;
+  --text-secondary-1: #566275;
+  --text-secondary-2: #4e5666;
+  --text-secondary-3: #404958;
+  --text-secondary-4: #333e4e;
+  --text-heading-accent-1: #2c628e;
+  --text-heading-accent-2: #165998;
+  --text-heading-accent-3: #254ba0;
+  --text-heading-accent-4: #34388d;
+  --text-link-1: #ab433a;
+  --text-link-2: #a2333f;
+  --text-link-3: #982740;
+  --text-link-4: #7e2447;
+  --hl-black-bg-1: #656973;
+  --hl-black-bg-2: #484e5d;
+  --hl-black-bg-3: #2c3039;
+  --hl-black-bg-4: #0d1016;
+  --hl-cyan-bg-1: #d9f7f4;
+  --hl-cyan-bg-2: #b6f1e5;
+  --hl-cyan-bg-3: #81dfd8;
+  --hl-cyan-bg-4: #68cedc;
+  --hl-yellow-bg-1: #fff6cf;
+  --hl-yellow-bg-2: #ffeaa7;
+  --hl-yellow-bg-3: #ffd77a;
+  --hl-yellow-bg-4: #ffc261;
+}
+
+/* Nearby type colors retain their identity across themes. */
+[data-theme="dark"] {
+  --text-primary-1: #ffffff;
+  --text-primary-2: #eef2f9;
+  --text-primary-3: #d7deeb;
+  --text-primary-4: #c6cedc;
+  --text-secondary-1: #ced7e6;
+  --text-secondary-2: #bcc6d8;
+  --text-secondary-3: #adbace;
+  --text-secondary-4: #a1adbf;
+  --text-heading-accent-1: #bcdfff;
+  --text-heading-accent-2: #9fd5ff;
+  --text-heading-accent-3: #93b5ff;
+  --text-heading-accent-4: #abaaff;
+  --text-link-1: #ffc0a6;
+  --text-link-2: #ffa9a0;
+  --text-link-3: #ff9ba6;
+  --text-link-4: #f996b5;
+  --hl-black-bg-1: #424853;
+  --hl-black-bg-2: #353c48;
+  --hl-black-bg-3: #222730;
+  --hl-black-bg-4: #07090b;
+  --hl-cyan-bg-1: #246359;
+  --hl-cyan-bg-2: #1f595c;
+  --hl-cyan-bg-3: #18484c;
+  --hl-cyan-bg-4: #12373f;
+  --hl-yellow-bg-1: #694f21;
+  --hl-yellow-bg-2: #634220;
+  --hl-yellow-bg-3: #4f361f;
+  --hl-yellow-bg-4: #412d19;
+}

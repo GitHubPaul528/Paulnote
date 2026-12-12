@@ -1,3 +1,5 @@
+import { ShadeButton } from './ShadeButton';
+import { penShades } from '../../lib/shades';
 import { inks, initialInk } from '../../lib/palette';
 import { X } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -207,7 +209,7 @@ export function SketchModal({ card, aspect, onClose }: SketchModalProps) {
   const [live, setLive] = useState<ImageStroke | null>(null);
   const [tool, setTool] = useState<'pen' | 'select' | 'eraser'>('pen');
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [color, setColor] = useState<(typeof SKETCH_COLORS)[number]['value']>(initialInk);
+  const [color, setColor] = useState<string>(initialInk);
   const [brush, setBrush] = useState<(typeof SKETCH_WIDTHS)[number]['value']>(0.012);
   const [error, setError] = useState('');
   const [sheet, setSheet] = useState(() => typeof window === 'undefined'
@@ -324,7 +326,7 @@ export function SketchModal({ card, aspect, onClose }: SketchModalProps) {
     setSelectedId(null);
   }
 
-  function pickColor(nextColor: (typeof SKETCH_COLORS)[number]['value']) {
+  function pickColor(nextColor: string) {
     setColor(nextColor);
     if (tool === 'select' && selectedId) {
       const next = sessionRef.current.present.map(stroke => stroke.id === selectedId ? { ...stroke, color: nextColor } : stroke);
@@ -403,11 +405,11 @@ export function SketchModal({ card, aspect, onClose }: SketchModalProps) {
       <PillButton label="选择" pressed={tool === 'select'} onClick={() => setTool('select')} />
       <PillButton label="橡皮" pressed={tool === 'eraser'} onClick={() => { setTool('eraser'); setSelectedId(null); }} />
       <Divider />
-      {SKETCH_COLORS.map(item => <button key={item.value} type="button" aria-label={item.label} title={item.label}
+      {SKETCH_COLORS.map(item => <ShadeButton key={item.value} tones={penShades[item.label]} selected={color} onShade={pickColor} type="button" aria-label={item.label} title={item.label}
         aria-pressed={color === item.value && tool !== 'eraser'} onClick={() => pickColor(item.value)}
         className="grid size-6 shrink-0 cursor-pointer place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-(--accent-primary) aria-pressed:ring-2 aria-pressed:ring-(--accent-primary)">
         <span aria-hidden="true" className="size-3.5 rounded-full border border-(--border-card)" style={{ backgroundColor: item.value }} />
-      </button>)}
+      </ShadeButton>)}
       <Divider />
       {SKETCH_WIDTHS.map(item => <PillButton key={item.label} label={item.label} pressed={brush === item.value} onClick={() => pickBrush(item.value)} />)}
       <Divider />

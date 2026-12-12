@@ -35,11 +35,11 @@ export function contrastInk(hex: string): 'light' | 'dark' {
 }
 
 /** Keep a custom pair's paper subtle, just like the theme's preset pairs. */
-export function pairedPaper(accent: string, paper: string): `#${string}` {
+export function pairedPaper(accent: string, paper: string, strength = 0.18): `#${string}` {
   const rgb = hexToRgb(accent);
   const base = hexToRgb(paper);
   if (!rgb || !base) throw new Error('Expected two hex colors');
   const mix = (key: keyof typeof rgb) =>
-    Math.round(rgb[key] * 0.18 + base[key] * 0.82).toString(16).padStart(2, '0');
+    Math.round(rgb[key] * strength + base[key] * (1 - strength)).toString(16).padStart(2, '0');
   return `#${mix('r')}${mix('g')}${mix('b')}`;
 }

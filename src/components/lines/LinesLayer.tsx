@@ -1,3 +1,4 @@
+import { isHex } from '../../lib/shades';
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { screenToWorld, type Point, type Rect } from '../../lib/geometry';
 import { buildLinePath, computeEdgeAnchors, resolveAnchorCardId } from '../../lib/lineRouting';
@@ -131,6 +132,8 @@ export function LinesLayer() {
           {LINE_COLOR_PRESETS.map(preset => (
             <ArrowMarker key={preset.id} id={`${markerId}-${preset.id}`} color={resolveLineColor(preset.id)} />
           ))}
+          {Array.from(new Set(routed.map(({ line }) => line.color).filter(isHex)), color =>
+            <ArrowMarker key={color} id={`${markerId}-${color.slice(1)}`} color={color} />)}
         </defs>
         {routed.filter(item => item !== current).map(({ line, start, end }) => (
           <LineItem key={line.id} line={line} path={buildLinePath(start, end, line.style, line.curveOffset)} selected={line.id === selected}

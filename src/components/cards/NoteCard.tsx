@@ -223,7 +223,7 @@ export function NoteCard({ card, ...frame }: CardProps<Note>) {
       <div ref={editor} role={editing ? 'textbox' : undefined} aria-label="笔记" aria-multiline={editing ? 'true' : undefined}
         contentEditable={editing} suppressContentEditableWarning
         data-placeholder="输入笔记..."
-        className={(editing ? 'cursor-text select-text ' : 'cursor-grab select-none ') + 'min-h-8 whitespace-pre-wrap break-words outline-none empty:before:text-(--text-muted) empty:before:content-[attr(data-placeholder)] [&_[data-ink=black]]:text-[var(--hl-black-fg)]! [&_[data-ink=cyan]]:text-[var(--hl-cyan-fg)]! [&_[data-ink=yellow]]:text-[var(--hl-yellow-fg)]! [&_[data-ink]]:rounded-sm'}
+        className={(editing ? 'cursor-text select-text ' : 'cursor-grab select-none ') + 'min-h-8 whitespace-pre-wrap break-words outline-none empty:before:text-(--text-muted) empty:before:content-[attr(data-placeholder)] [&_[data-ink^=black]]:text-[var(--hl-black-fg)]! [&_[data-ink^=cyan]]:text-[var(--hl-cyan-fg)]! [&_[data-ink^=yellow]]:text-[var(--hl-yellow-fg)]! [&_[data-ink]]:rounded-sm'}
         onFocus={() => setFocused(true)} onInput={save} onSelect={rememberRange} onKeyUp={rememberRange} onMouseUp={rememberRange}
         onKeyDown={event => {
           if (event.nativeEvent.isComposing || event.keyCode === 229) return;
@@ -249,7 +249,7 @@ export function NoteCard({ card, ...frame }: CardProps<Note>) {
               rememberRange();
               const node = selected.commonAncestorContainer;
               const parent = node instanceof Element ? node : node.parentElement;
-              apply({ kind: 'highlight', value: parent?.closest('[data-ink="yellow"]') ? 'none' : 'yellow' });
+              apply({ kind: 'highlight', value: parent?.closest('[data-ink^="yellow"]') ? 'none' : 'yellow' });
               return;
             }
             if (!mod && !event.altKey && Object.hasOwn(closing, event.key) && !selection.toString().includes('\n')) {

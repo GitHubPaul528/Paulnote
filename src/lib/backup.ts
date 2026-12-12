@@ -1,3 +1,4 @@
+import { highlights, textColors, type Highlight, type TextColor } from './textPalette';
 import { accents } from './palette';
 import DOMPurify from 'dompurify';
 import { z } from 'zod';
@@ -22,8 +23,9 @@ export const boardSchema = z.object({
 const tint = z.enum(['default', 'slate', 'blush', 'sand', 'sage', 'teal', 'sky', 'plum', 'mauve']).or(hexColor.transform(value => value as `#${string}`)).optional();
 const cardLabel = z.object({ id, text: text.max(40), color: z.string().min(1).max(32) });
 const textStyle = z.object({
-  bold: z.boolean().optional(), color: z.enum(['blue', 'muted', 'crimson']).optional(),
-  hl: z.enum(['black', 'cyan', 'yellow']).optional(),
+  bold: z.boolean().optional(),
+  color: z.custom<Exclude<TextColor, 'default'>>(v => typeof v === 'string' && v !== 'default' && Object.hasOwn(textColors, v)).optional(),
+  hl: z.custom<Highlight>(v => typeof v === 'string' && Object.hasOwn(highlights, v)).optional(),
 });
 const base = { textStyle: textStyle.optional(), id, boardId: id, columnId: id.nullable(), order: number.int().nonnegative(),
   x: number, y: number, width: number.positive(), minHeight: number.positive().optional(), zIndex: number, tint,

@@ -1,3 +1,6 @@
+import { ShadeButton } from '../cards/ShadeButton';
+import { contrastInk } from '../../lib/colorUtils';
+import { isHex, shades } from '../../lib/shades';
 import { positionCardPopover } from '../cards/positionCardPopover';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
@@ -343,13 +346,15 @@ export function BoardIconPicker({ board, size = 'md' }: { board: Board; size?: '
       </div>
     </div>
     <div role="group" aria-label="颜色" className="flex flex-wrap items-center gap-1 border-t border-(--border-chrome) pt-3">
-      {BOARD_ICON_COLOR_PRESETS.map(color => <button key={color} type="button" aria-label={BOARD_ICON_COLOR_LABELS[color]}
+      {BOARD_ICON_COLOR_PRESETS.map(color => <ShadeButton key={color} type="button" aria-label={BOARD_ICON_COLOR_LABELS[color]}
+        tones={shades[color]} selected={board.iconColor}
+        onShade={iconColor => { setDraftColor(null); updateBoard(board.id, { iconColor }); }}
         aria-pressed={board.iconColor === color} title={BOARD_ICON_COLOR_LABELS[color]}
         className="grid size-7 cursor-pointer place-items-center rounded-full hover:bg-(--bg-hover) aria-pressed:outline-2 aria-pressed:outline-(--accent-primary) focus-visible:outline-(--accent-primary)"
         onPointerDown={() => { colorDirty.current = false; }}
         onClick={() => { setDraftColor(null); updateBoard(board.id, { iconColor: color }); }}>
         <span className="size-5 rounded-full" style={{ backgroundColor: 'var(--icon-' + color + ')' }} />
-      </button>)}
+      </ShadeButton>)}
       <label className="ml-auto flex items-center gap-1 text-ui text-[var(--text-secondary)]">
         自定义颜色
         {pickerHex && <input ref={colorInput} type="color" aria-label="自定义颜色" value={pickerHex}
@@ -384,7 +389,8 @@ export function BoardIconPicker({ board, size = 'md' }: { board: Board; size?: '
           ? 'size-16 rounded-[14px] shadow-[var(--shadow-card)] group-hover/board:shadow-[var(--shadow-card-hover)]'
           : size === 'row' ? 'size-8 rounded-[var(--radius-board-icon)] @min-[180px]/slot:size-[52px]'
           : 'size-11 rounded-[10px]')}
-      style={{ backgroundColor: resolveBoardColorStyle(shownColor) }}>
+      style={{ backgroundColor: resolveBoardColorStyle(shownColor),
+        color: isHex(shownColor) ? 'var(--swatch-ink-' + contrastInk(shownColor) + ')' : undefined }}>
       <Glyph resolved={resolved} size={size} />
     </button>
     {open && typeof document !== 'undefined' && createPortal(dialog, document.body)}

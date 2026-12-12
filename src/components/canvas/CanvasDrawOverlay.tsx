@@ -1,3 +1,5 @@
+import { ShadeButton } from '../cards/ShadeButton';
+import { penShades } from '../../lib/shades';
 import { initialInk } from '../../lib/palette';
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { Eraser, MousePointer2, PencilLine, Redo2, Undo2 } from 'lucide-react';
@@ -240,12 +242,12 @@ export function CanvasDrawOverlay({ canvasRef, onExit }: { canvasRef: CanvasRef;
       </button>
       {divider}
       {DRAW_COLORS.map(swatch => (
-        <button key={swatch.value} type="button" aria-label={swatch.label} title={swatch.label} aria-pressed={color === swatch.value}
-          className="grid size-8 place-items-center rounded-full hover:bg-(--bg-hover) focus-visible:outline-(--accent-primary)"
+        <ShadeButton key={swatch.value} tones={penShades[swatch.label]} selected={color} onShade={pickColor} type="button" aria-label={swatch.label} title={swatch.label} aria-pressed={color === swatch.value}
+          className="grid size-8 shrink-0 place-items-center rounded-full hover:bg-(--bg-hover) focus-visible:outline-(--accent-primary)"
           onClick={() => pickColor(swatch.value)}>
           <span className={'block size-4.5 rounded-full ' + (color === swatch.value ? 'ring-2 ring-(--accent-primary) ring-offset-2 ring-offset-(--bg-card)' : 'ring-1 ring-(--border-chrome)')}
             style={{ backgroundColor: swatch.value }} />
-        </button>
+        </ShadeButton>
       ))}
       {divider}
       {DRAW_WIDTHS.map(option => (

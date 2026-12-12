@@ -9,7 +9,7 @@ export function fieldStyle({ bold, color, hl }: TextStyle = {}): CSSProperties {
   return {
     ...(bold !== undefined && { fontWeight: bold ? 700 : 400 }),
     ...(color && { color: 'var(' + textColors[color] + ')' }),
-    ...(hl && { color: 'var(--hl-' + hl + '-fg)', backgroundColor: 'var(' + highlights[hl] + ')' }),
+    ...(hl && { color: 'var(--hl-' + hl.split('-')[0] + '-fg)', backgroundColor: 'var(' + highlights[hl] + ')' }),
   };
 }
 

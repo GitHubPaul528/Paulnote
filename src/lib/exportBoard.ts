@@ -1,3 +1,4 @@
+import { highlights, textColors } from './textPalette';
 import { accents, connectorColors, samples } from './palette';
 import { GFM, parser as markdownParser } from '@lezer/markdown';
 import { countDocumentWords } from '../components/cards/DocumentCard';
@@ -409,13 +410,13 @@ export async function exportBoardToPng(boardId: BoardId, entities: Entities, { s
     });
     let top = card.type === 'heading' ? 2 : 12;
     function ink(style: TextStyle | undefined, fallback: string) {
-      if (style?.hl) return color('hl-' + style.hl + '-fg');
-      if (style?.color) return color({ blue: 'text-heading-accent', crimson: 'text-link', muted: 'text-secondary' }[style.color]);
+      if (style?.hl) return color('hl-' + style.hl.split('-')[0] + '-fg');
+      if (style?.color) return color(textColors[style.color].slice(2));
       return custom && framed ? color('swatch-ink-' + contrastInk(custom)) : color(fallback);
     }
     function highlight(style: TextStyle | undefined, left: number, y: number, w: number, h: number) {
       if (!style?.hl) return;
-      ctx.fillStyle = color('hl-' + style.hl + '-bg');
+      ctx.fillStyle = color(highlights[style.hl].slice(2));
       ctx.fillRect(left, y, w, h);
     }
     function text(value: string, left = 12, token = 'text-primary', bold = false, size = 14, style?: TextStyle) {

@@ -1,4 +1,6 @@
-import { pairedPaper } from '../../lib/colorUtils';
+import { ShadeButton } from './ShadeButton';
+import { shades, type Hex } from '../../lib/shades';
+import { contrastInk, pairedPaper } from '../../lib/colorUtils';
 import { accents as stripPresets, accentNames as stripLabel, samples } from '../../lib/palette';
 import { positionCardPopover } from './positionCardPopover';
 import { Palette, Tag, RotateCcw, Pipette } from 'lucide-react';
@@ -15,13 +17,14 @@ const iconButton = 'grid size-6 shrink-0 cursor-pointer place-items-center round
 const tile = 'relative h-7 min-w-0 cursor-pointer overflow-hidden rounded-md border border-(--border-card-hover) hover:outline hover:outline-offset-1 hover:outline-(--text-muted) aria-pressed:outline-2 aria-pressed:outline-offset-1 aria-pressed:outline-(--accent-primary) focus-visible:outline-2 focus-visible:outline-(--accent-primary)';
 const action = 'flex h-7 cursor-pointer items-center gap-1 rounded-md px-1.5 text-meta text-(--text-secondary) hover:bg-(--bg-hover) disabled:opacity-40 aria-pressed:bg-(--accent-primary-soft) aria-pressed:text-(--accent-primary)';
 
-function Swatch({ label, color, stripe, pressed, onClick }: {
+function Swatch({ label, color, stripe, pressed, onClick, tones, onShade, selected, paper }: {
+  tones: readonly Hex[]; onShade: (value: Hex) => void; selected?: string; paper?: (hex: Hex) => string;
   label: string; color: string; stripe?: string; pressed: boolean; onClick: () => void;
 }) {
-  return <button type="button" aria-label={label} title={label} aria-pressed={pressed} className={tile}
+  return <ShadeButton tones={tones} selected={selected} onShade={onShade} paper={paper} type="button" aria-label={label} aria-pressed={pressed} className={tile + ' w-full'}
     style={{ backgroundColor: color }} onClick={onClick}>
     {stripe && <span className="absolute inset-x-0 top-0 h-1.5" style={{ backgroundColor: stripe }} />}
-  </button>;
+  </ShadeButton>;
 }
 
 export function CardStylePopover({ card, variant = 'toolbar', onOpenChange }: {
@@ -106,6 +109,7 @@ export function CardStylePopover({ card, variant = 'toolbar', onOpenChange }: {
     const group = kind === 'pair' ? '配套颜色' : title;
     const reset = kind === 'paper' ? '背景底色：默认' : kind === 'strip' ? '无顶部色条' : '重置';
     const base = readTokenHex('--bg-card') ?? '#ffffff';
+    const strengths = contrastInk(base) === 'light' ? [0.5, 0.37, 0.24, 0.12] : [0.12, 0.24, 0.37, 0.5];
     const customStrip = strip && isHexColor(strip) ? strip : undefined;
     const customTint = !transparent && card.tint && isHexColor(card.tint) ? card.tint : undefined;
     const active = kind === 'paper' ? customTint : kind === 'strip' ? customStrip :
@@ -140,7 +144,11 @@ export function CardStylePopover({ card, variant = 'toolbar', onOpenChange }: {
       <div className="grid grid-cols-9 gap-1.5">
         {stripPresets.map((key, i) => {
           const tint = tintOrder[i];
-          return <Swatch key={key} label={group + '：' + (stripe ? stripLabel[key] : tintLabel[tint])}
+          const tones = kind === 'paper' ? shades[key].map((hex, index) =>
+            pairedPaper(hex, base, strengths[index])) : shades[key];
+          return <Swatch key={key} tones={tones} selected={active}
+            paper={kind === 'pair' ? hex => pairedPaper(hex, base) : undefined}
+            onShade={hex => apply(kind === 'pair' ? pairedPaper(hex, base) : hex, hex)} label={group + '：' + (stripe ? stripLabel[key] : tintLabel[tint])}
             color={paper ? cardSurface(tint) : 'var(--bg-card)'} stripe={stripe ? accentValue(key) : undefined}
             pressed={(!paper || (!transparent && card.tint === tint)) && (!stripe || card.topStripColor === key)}
             onClick={() => apply(tint, key)} />;
@@ -179,13 +187,17 @@ export function CardStylePopover({ card, variant = 'toolbar', onOpenChange }: {
         {card.type === 'color' && <div role="group" aria-label="色卡颜色" className="grid gap-1">
           <p className="text-ui font-medium">色卡颜色</p>
           <div className="grid grid-cols-8 gap-1.5">
-            {stripPresets.map(key => <Swatch key={key} label={'色卡颜色：' + stripLabel[key]}
-              color={samples[key]} pressed={card.hex.toUpperCase() === samples[key]}
-              onClick={() => {
-                if (card.hex.toUpperCase() === samples[key]) return;
-                const autoName = !card.name || stripPresets.some(id => card.name === stripLabel[id] && card.hex.toUpperCase() === samples[id]);
-                commit({ hex: samples[key], name: autoName ? stripLabel[key] : card.name });
-              }} />)}
+            {stripPresets.map(key => {
+              function pick(hex: string) {
+                if (card.type !== 'color' || card.hex.toUpperCase() === hex) return;
+                const autoName = !card.name || stripPresets.some(id => card.name === stripLabel[id] &&
+                  [samples[id], ...shades[id]].includes(card.hex.toUpperCase()));
+                commit({ hex, name: autoName ? stripLabel[key] : card.name });
+              }
+              return <Swatch key={key} label={'色卡颜色：' + stripLabel[key]} tones={shades[key]} selected={card.hex}
+                onShade={pick} color={samples[key]} pressed={card.hex.toUpperCase() === samples[key]}
+                onClick={() => pick(samples[key])} />;
+            })}
           </div>
         </div>}
         {colorRow('paper')}

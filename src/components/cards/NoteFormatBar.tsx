@@ -1,14 +1,13 @@
+import { ShadeButton } from './ShadeButton';
+import { textColors, highlights, steps, type TextColor, type Highlight, type TextBase } from '../../lib/textPalette';
 import { useLayoutEffect, useRef } from 'react';
 import { positionCardPopover } from './positionCardPopover';
 import { Bold, RemoveFormatting } from 'lucide-react';
 import { toolButton } from './CardFrame';
 
-export const textColors = { default: '--text-primary', blue: '--text-heading-accent', muted: '--text-secondary', crimson: '--text-link' };
-export const highlights = { black: '--hl-black-bg', cyan: '--hl-cyan-bg', yellow: '--hl-yellow-bg' };
-export type TextColor = keyof typeof textColors;
-export type Highlight = keyof typeof highlights;
+export { textColors, highlights, type TextColor, type Highlight };
 export type Format = { kind: 'clear' } | { kind: 'bold' } | { kind: 'color'; value: TextColor } | { kind: 'highlight'; value: Highlight | 'none' };
-const colorLabels: Record<TextColor, string> = { default: '默认', blue: '强调蓝', muted: '次要', crimson: '链接红' };
+const colorLabels: Record<TextBase, string> = { default: '默认', blue: '强调蓝', muted: '次要', crimson: '链接红' };
 const highlightLabels = { none: '无', black: '黑底白字', cyan: '青色', yellow: '黄色' };
 
 export interface FormatState {
@@ -41,16 +40,24 @@ export function NoteFormatBar({ apply, bold = false, color = 'default', hl, scop
     <button type="button" aria-pressed={bold} className={pressed}
       title="加粗 (⌘B / Ctrl+B)" aria-label="加粗" onClick={() => apply({ kind: 'bold' })}><Bold size={14} /></button>
     {divider}
-    {(Object.keys(textColors) as TextColor[]).map(value => <button type="button" key={value} className={pressed}
+    {(Object.keys(colorLabels) as TextBase[]).map(value => <ShadeButton
+      tones={steps(value)} selected={color} preview={id => 'var(' + textColors[id] + ')'}
+      onShade={id => apply({ kind: 'color', value: id })} type="button" key={value} className={pressed}
       aria-pressed={color === value} aria-label={'文字颜色：' + colorLabels[value]} title={'文字颜色：' + colorLabels[value]}
-      onClick={() => apply({ kind: 'color', value: color === value ? 'default' : value })}><span style={{ color: 'var(' + textColors[value] + ')' }} className="font-semibold">A</span></button>)}
+      onClick={() => apply({ kind: 'color', value: color === value ? 'default' : value })}><span style={{ color: 'var(' + textColors[value] + ')' }} className="font-semibold">A</span></ShadeButton>)}
     {divider}
-    {(['none', 'black', 'cyan', 'yellow'] as const).map(value => <button type="button" key={value} className={pressed}
+    <button type="button" className={pressed} aria-label="背景高亮：无" aria-pressed={!hl} title="背景高亮：无"
+      onClick={() => apply({ kind: 'highlight', value: 'none' })}>
+      <span className="inline-flex size-3.5 items-center justify-center rounded-sm border border-(--border-card-hover)">∕</span>
+    </button>
+    {(['black', 'cyan', 'yellow'] as const).map(value => <ShadeButton
+      tones={steps(value)} selected={hl} preview={id => 'var(' + highlights[id] + ')'}
+      onShade={id => apply({ kind: 'highlight', value: id })} type="button" key={value} className={pressed}
       aria-pressed={(hl ?? 'none') === value} aria-label={'背景高亮：' + highlightLabels[value]} title={'背景高亮：' + highlightLabels[value]}
       onClick={() => apply({ kind: 'highlight', value: hl === value ? 'none' : value })}>
       <span className="inline-flex size-3.5 items-center justify-center rounded-sm border border-(--border-card-hover)"
-        style={{ background: value === 'none' ? 'transparent' : 'var(' + highlights[value] + ')' }}>{value === 'none' ? '∕' : ''}</span>
-    </button>)}
+        style={{ background: 'var(' + highlights[value] + ')' }} />
+    </ShadeButton>)}
     {divider}
     <button type="button" className={toolButton + ' shrink-0'} aria-label="清除格式" title="清除格式 (⌘\ / Ctrl+\)"
       onClick={() => apply({ kind: 'clear' })}><RemoveFormatting size={15} /></button>

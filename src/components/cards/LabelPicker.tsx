@@ -1,3 +1,5 @@
+import { ShadeButton } from './ShadeButton';
+import { shades } from '../../lib/shades';
 import { Check, Plus, Search, X } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 import { accents, accentNames } from '../../lib/palette';
@@ -83,7 +85,9 @@ export function LabelPicker({ card }: { card: Card }) {
         <Plus size={14} className="shrink-0" /><span className="truncate">新建「{draft.trim()}」</span>
       </button>
       <div className="grid grid-cols-9 justify-items-center" role="group" aria-label="标签颜色">
-        {accents.map(id => <button key={id} type="button" className="grid size-7 cursor-pointer place-items-center rounded-md hover:bg-(--bg-hover)"
+        {accents.map(id => <ShadeButton key={id} tones={shades[id]} selected={color}
+          onShade={hex => { setColor(hex); setIndex(-1); input.current?.focus({ preventScroll: true }); }}
+          type="button" className="grid size-7 cursor-pointer place-items-center rounded-md hover:bg-(--bg-hover)"
           aria-label={'标签颜色：' + accentNames[id]} title={accentNames[id]} aria-pressed={color === id} onClick={() => {
             setColor(id);
             setIndex(-1);
@@ -92,7 +96,7 @@ export function LabelPicker({ card }: { card: Card }) {
           <span className="grid size-5 place-items-center rounded-full text-(--bg-card)" style={{ backgroundColor: accentValue(id) }}>
             {color === id && <Check size={13} strokeWidth={3} />}
           </span>
-        </button>)}
+        </ShadeButton>)}
         <CustomColor label="自定义标签颜色" color={color} onChange={setColor} />
       </div>
     </div>}

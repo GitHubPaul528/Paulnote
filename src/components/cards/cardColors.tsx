@@ -1,3 +1,4 @@
+import { isHex as isHexColor } from '../../lib/shades';
 import { contrastInk } from '../../lib/colorUtils';
 import { Pipette } from 'lucide-react';
 import { accents as stripPresets, samples, type Accent as StripPreset } from '../../lib/palette';
@@ -16,9 +17,7 @@ function isPresetColor(value: string): value is StripPreset {
   return (stripPresets as readonly string[]).includes(value);
 }
 
-export function isHexColor(value: string): value is `#${string}` {
-  return /^#[0-9a-fA-F]{6}$/.test(value);
-}
+export { isHexColor };
 
 /** Preset names resolve to theme tokens. Custom values stay `#RRGGBB`. `none` means the strip is off. */
 export function accentValue(color: string | undefined): string | undefined {
