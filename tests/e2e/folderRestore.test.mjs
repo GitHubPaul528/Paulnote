@@ -144,19 +144,21 @@ async function pick(name, label = '关联本地文件夹') {
 async function upload(backup) {
   const file = join(downloadDir, 'input.json');
   await writeFile(file, JSON.stringify(backup));
+  await button('恢复备份', 'dialog[open]');
   const { root } = await page.command('DOM.getDocument');
-  const { nodeId } = await page.command('DOM.querySelector', { nodeId: root.nodeId, selector: panel + ' input[type=file]' });
+  const { nodeId } = await page.command('DOM.querySelector', { nodeId: root.nodeId, selector: '#panel-restore input[type=file]' });
   await page.command('DOM.setFileInputFiles', { nodeId, files: [file] });
-  await button('替换工作区');
+  await button('替换工作区', '#panel-restore');
 }
 async function loadLocalProject() {
   await upload(b);
-  await expect.poll(() => page.evaluate(() => document.querySelector('#panel-backup [role=status]')?.textContent)).toContain('工作区已恢复');
+  await expect.poll(() => page.evaluate(() => document.querySelector('#panel-restore [role=status]')?.textContent)).toContain('工作区已恢复');
+  await button('本地备份', 'dialog[open]');
 }
 async function download() {
   const previous = new Set(await readdir(downloadDir));
   const location = () => page.evaluate(() => {
-    const target = [...document.querySelectorAll('#panel-backup button')].find(el => el.textContent.includes('导出备份文件'));
+    const target = [...document.querySelectorAll('#panel-backup button')].find(el => el.textContent.includes('下载备份'));
     if (!target || target.matches(':disabled')) return null;
     target.scrollIntoView({ block: 'nearest' });
     const box = target.getBoundingClientRect();
@@ -353,7 +355,8 @@ it('rejects each missing live or trashed attachment through both UI paths', asyn
   for (const { id } of a.assets) {
     const missing = { ...a, assets: a.assets.filter(asset => asset.id !== id) };
     await upload(missing);
-    await expect.poll(() => alert(panel), { message: '手动导入应拒绝缺件 ' + id }).toContain('备份');
+    await expect.poll(() => alert('#panel-restore'), { message: '手动导入应拒绝缺件 ' + id }).toContain('备份');
+    await button('本地备份', 'dialog[open]');
     checkContent(await download(), b);
     await folderWrite(archive, JSON.stringify(missing));
     await pick(archive);

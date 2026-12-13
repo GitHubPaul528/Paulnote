@@ -160,16 +160,18 @@ async function testIdText(id) {
 async function uploadBackup(backup) {
   const file = join(downloadDir, 'seed.paulnote.json');
   await writeFile(file, JSON.stringify(backup));
+  await button('恢复备份', 'dialog[open]');
   const { root } = await page.command('DOM.getDocument');
-  const { nodeId } = await page.command('DOM.querySelector', { nodeId: root.nodeId, selector: panel + ' input[type=file]' });
+  const { nodeId } = await page.command('DOM.querySelector', { nodeId: root.nodeId, selector: '#panel-restore input[type=file]' });
   await page.command('DOM.setFileInputFiles', { nodeId, files: [file] });
-  await button('替换工作区', panel);
-  await expect.poll(() => page.evaluate(() => document.querySelector('#panel-backup [role=status]')?.textContent ?? '')).toContain('工作区已恢复');
+  await button('替换工作区', '#panel-restore');
+  await expect.poll(() => page.evaluate(() => document.querySelector('#panel-restore [role=status]')?.textContent ?? '')).toContain('工作区已恢复');
+  await button('本地备份', 'dialog[open]');
 }
 
 async function triggerBrowserDownload() {
   const previous = new Set(await readdir(downloadDir));
-  await button('导出备份文件 (.paulnote.json)', panel);
+  await button('下载备份', panel);
   const newFile = () => readdir(downloadDir).then(files => files.find(name => /^[0-9a-f-]{36}$/i.test(name) && !previous.has(name)));
   await expect.poll(newFile, { timeout: 12000 }).toBeTruthy();
   return JSON.parse(await readFile(join(downloadDir, await newFile()), 'utf8'));
@@ -225,13 +227,13 @@ it('confirms direct file export, preserves last confirmed time on cancel/deny/wr
 
   // Cancelled export before any backup keeps "从未完成外部备份".
   await page.evaluate(() => { window.healthFixture.saveMode = 'cancel'; });
-  await button('保存到本机文件', panel);
+  await button('另存为…', panel);
   await expect.poll(() => page.evaluate(() => document.querySelector('#panel-backup [role=status]')?.textContent ?? '')).toContain('已取消导出');
   expect(await testIdText('external-backup-status')).toContain('从未完成外部备份');
 
   // Confirmed file export updates last confirmed external backup.
   await page.evaluate(() => { window.healthFixture.saveMode = 'ok'; });
-  await button('保存到本机文件', panel);
+  await button('另存为…', panel);
   await expect.poll(() => testIdText('external-backup-status')).toContain('synthetic-export.paulnote.json');
   const confirmedStatus = await testIdText('external-backup-status');
   expect(JSON.parse(await page.evaluate(() => window.healthFixture.savedText)).app).toBe('paulnote');
@@ -239,7 +241,7 @@ it('confirms direct file export, preserves last confirmed time on cancel/deny/wr
   // Cancel, permission denied, and disk write failure must not alter the confirmed timestamp or target.
   for (const mode of ['cancel', 'deny', 'fail-write']) {
     await page.evaluate(next => { window.healthFixture.saveMode = next; }, mode);
-    await button('保存到本机文件', panel);
+    await button('另存为…', panel);
     if (mode === 'cancel') {
       await expect.poll(() => page.evaluate(() => document.querySelector('#panel-backup [role=status]')?.textContent ?? '')).toContain('已取消导出');
     } else {

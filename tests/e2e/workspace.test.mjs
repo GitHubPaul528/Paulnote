@@ -2004,6 +2004,57 @@ describe('Paulnote in Chrome', () => {
     expect(Object.keys((await persisted()).boards)).toHaveLength(Object.keys(before.boards).length + 1);
   });
 
+  it('separates workspace restore from backup and document import without moving the tabs', async () => {
+    await click('header [aria-label="备份"]');
+    const bounds = () => page.evaluate(() => ['dialog[open]', '#tab-backup', '#tab-restore', '#tab-milanote'].map(selector => {
+      const { x, y, width, height } = document.querySelector(selector).getBoundingClientRect();
+      return [x, y, width, height];
+    }));
+    const initial = await bounds();
+    expect(await find('#panel-backup input[type=file]')).toBe(false);
+    await page.evaluate(() => document.querySelector('#tab-backup').focus());
+    for (const [direction, id] of [['ArrowRight','restore'], ['ArrowRight','milanote'], ['ArrowRight','backup'], ['ArrowLeft','milanote'], ['Home','backup']]) {
+      await key(direction);
+      await expect.poll(() => find('#tab-' + id + '[aria-selected=true]:focus')).toBe(true);
+      expect(await bounds()).toEqual(initial);
+      expect(await find('#panel-' + id + ':not([hidden])')).toBe(true);
+      if (id === 'restore') expect(await page.evaluate(() => document.querySelector('#panel-restore').innerText)).toContain('全部被替换');
+    }
+  });
+
+  it('keeps export formats aligned and pairs the backup and export labels', async () => {
+    for (const [width, height] of [[1280, 800], [360, 480], [416, 360]]) {
+      await page.command('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+      const labels = await page.evaluate(() => ['备份', '导出'].map(name => {
+        const label = document.querySelector('header button[aria-label="' + name + '"] span');
+        return label.getBoundingClientRect().width ? label.textContent : '';
+      }));
+      expect(labels).toEqual(width >= 1024 ? ['备份', '导出'] : ['', '']);
+      await click('header [aria-label="导出"]');
+      const geometry = () => page.evaluate(() => {
+        const root = document.querySelector('dialog[open]');
+        const box = el => {
+          const { x, y, width, height } = el.getBoundingClientRect();
+          return [x, y, width, height];
+        };
+        const button = root.querySelector('footer button:last-child');
+        const rect = button.getBoundingClientRect();
+        return { dialog: box(root), tabs: [...root.querySelectorAll('fieldset label')].map(box),
+          action: box(button), visible: rect.bottom <= innerHeight && button.contains(document.elementFromPoint(
+            rect.left + rect.width / 2, rect.top + rect.height / 2)), overflow: root.scrollWidth - root.clientWidth };
+      });
+      const initial = await geometry();
+      expect(initial.visible).toBe(true);
+      expect(initial.overflow).toBe(0);
+      for (const [index, text] of [[2, '.zip'], [3, 'PNG'], [1, '.md'], [3, 'PNG'], [2, '.zip']]) {
+        await click('dialog[open] fieldset label:nth-of-type(' + index + ') input');
+        await expect.poll(() => page.evaluate(() => document.querySelector('dialog footer button:last-child').textContent)).toContain(text);
+        expect(await geometry()).toEqual(initial);
+      }
+      await click('dialog[open] [aria-label="关闭"]');
+    }
+  });
+
   it('shows the ZIP explanation without an extra disclosure step', async () => {
     await click('header [aria-label="导出"]');
     await click('dialog[open] fieldset label:nth-of-type(2) input');
@@ -2054,7 +2105,7 @@ describe('Paulnote in Chrome', () => {
     await mkdir(dir, { recursive: true });
     await chrome.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: dir, browserContextId: page.browserContextId });
     await click('[aria-label="备份"]');
-    await button('导出备份文件 (.paulnote.json)');
+    await button('下载备份');
     const backupName = () => readdir(dir).then(files => files.find(f => /^paulnote-backup-\d{4}-\d{2}-\d{2}\.paulnote\.json$/.test(f)));
     await expect.poll(backupName).toBeTruthy();
     const path = join(dir, await backupName());
@@ -2065,9 +2116,16 @@ describe('Paulnote in Chrome', () => {
     blank.snapshot.cards = {}; blank.snapshot.lines = {}; blank.assets = [];
     const temp = join(dir, 'input.json');
     await writeFile(temp, JSON.stringify(blank));
+    await expect.poll(() => find('#tab-restore:enabled')).toBe(true);
+    await click('#tab-restore');
     await pickFile(temp);
     expect(await find(card(ids.left))).toBe(true);
     await button('取消');
+    expect(await find(card(ids.left))).toBe(true);
+    await pickFile(temp);
+    await click('#tab-backup');
+    await click('#tab-restore');
+    expect(await page.evaluate(() => document.querySelector('#panel-restore').innerText)).not.toContain('替换工作区');
     expect(await find(card(ids.left))).toBe(true);
     await pickFile(temp);
     await button('替换工作区');

@@ -52,8 +52,11 @@ function targetStatusText(target: ExternalTargetHealth): string {
   }
 }
 
+const tabs = ['backup', 'restore', 'milanote'] as const;
+const tabNames = { backup: '本地备份', restore: '恢复备份', milanote: '导入文档' };
+
 export function BackupModal({ onClose }: { onClose: () => void }) {
-  const [tab, setTab] = useState<'backup' | 'milanote'>('backup');
+  const [tab, setTab] = useState<typeof tabs[number]>('backup');
   const input = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
@@ -145,171 +148,201 @@ export function BackupModal({ onClose }: { onClose: () => void }) {
   const target = health?.target;
   const targetNeedsAttention = target?.kind === 'needs-permission' || target?.kind === 'write-error';
 
+  function switchTab(next: typeof tabs[number]) {
+    if (next === tab || running.current) return;
+    setFile(null);
+    setError('');
+    setStatus('');
+    setTab(next);
+  }
+
   return <WorkspaceDialog title="备份" icon={Archive} busy={busy} onClose={onClose}>
-    <div role="tablist" aria-label="备份与导入" className="option-strip mb-5">
-      {(['backup', 'milanote'] as const).map(id => <button key={id} id={'tab-' + id} role="tab"
-        aria-selected={tab === id} aria-controls={'panel-' + id} tabIndex={tab === id ? 0 : -1}
-        disabled={busy} onClick={() => setTab(id)} onKeyDown={e => {
-          if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
-          e.preventDefault();
-          const next = e.key === 'Home' ? 'backup' : e.key === 'End' ? 'milanote' : id === 'backup' ? 'milanote' : 'backup';
-          setTab(next);
-          document.getElementById('tab-' + next)?.focus();
-        }}
-        className="option-tab flex-1">
-        {id === 'backup' ? '本地备份' : '导入 Markdown / HTML'}
-      </button>)}
-    </div>
-    <div hidden={tab !== 'backup'} id="panel-backup" role="tabpanel" aria-labelledby="tab-backup">
-      <dl aria-busy={!health} className="mb-4 grid grid-cols-3 divide-x divide-(--border-chrome) text-center tabular-nums">
-        {[
-          ['看板', health?.boardCount ?? '—'],
-          ['卡片', health?.cardCount ?? '—'],
-          [
-            health ? '附件 · ' + formatBytes(health.attachments.deduplicatedBytes) : '附件',
-            health?.attachments.uniqueAssetCount ?? '—',
-          ],
-        ].map(([label, value]) => <div key={label} className="flex flex-col-reverse items-center gap-0.5 px-1">
-          <dt className="text-meta text-(--text-muted)">{label}</dt>
-          <dd className="text-panel font-semibold">{value}</dd>
-        </div>)}
-      </dl>
-
-      <section
-        aria-labelledby="storage-usage-title"
-        data-testid="storage-usage-section"
-        className="mb-4 rounded-lg border border-(--border-chrome) bg-(--bg-column-slot) p-3.5"
-      >
-        <div className="flex items-baseline justify-between gap-2">
-          <h3 id="storage-usage-title" className="text-ui font-semibold">空间占用估算</h3>
-          <span className="text-meta text-(--text-secondary) tabular-nums" data-testid="workspace-estimated-bytes">
-            {health ? `工作区约 ${formatBytes(health.workspaceEstimatedBytes)}` : '读取中…'}
-          </span>
+    <div className="flex h-[min(36rem,calc(86dvh-6.25rem))] min-w-0 flex-col gap-4">
+      <div role="tablist" aria-label="备份与导入" className="option-strip shrink-0">
+        {tabs.map((id, i) => <button key={id} id={'tab-' + id} role="tab"
+          aria-selected={tab === id} aria-controls={'panel-' + id} tabIndex={tab === id ? 0 : -1}
+          disabled={busy} onClick={() => switchTab(id)} onKeyDown={e => {
+            if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+            e.preventDefault();
+            const next = e.key === 'Home' ? 'backup' : e.key === 'End' ? 'milanote'
+              : tabs[(i + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length];
+            switchTab(next);
+            document.getElementById('tab-' + next)?.focus();
+          }}
+          className="option-tab flex-1 px-1">{tabNames[id]}</button>)}
+      </div>
+      <div hidden={tab !== 'backup'} id="panel-backup" role="tabpanel" aria-labelledby="tab-backup"
+        className="min-h-0 overflow-y-auto overscroll-contain px-1 pb-1 wrap-anywhere">
+        <h3 className="text-ui font-semibold">手动备份整个工作区</h3>
+        <p className="mt-1 text-meta text-(--text-secondary)">包含所有看板、卡片、附件和回收站，保存为 .paulnote.json 文件。</p>
+        <div className="mt-3 space-y-3">
+          {canSaveFile && <div className="flex items-center gap-3">
+            <button className={primary + ' w-32 shrink-0 px-2'} disabled={busy} onClick={() => void run(saveToLocalFile)}>
+              <FileDown size={15} />另存为…
+            </button>
+            <p className="text-caption text-(--text-secondary)">自选文件名和位置，保存后可确认写入。</p>
+          </div>}
+          <div className="flex items-center gap-3">
+            <button className={(canSaveFile ? control : primary) + ' w-32 shrink-0 px-2'} disabled={busy} onClick={() => void run(download)}>
+              <Download size={15} />下载备份
+            </button>
+            <p className="text-caption text-(--text-secondary)">通过浏览器下载，请在下载记录中确认。</p>
+          </div>
         </div>
-        <dl className="mt-2.5 space-y-1.5 text-meta tabular-nums">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <dt className="text-(--text-muted)">去重附件占用</dt>
-            <dd className="text-(--text-primary)" data-testid="attachment-usage-value">
-              {health
-                ? `${formatBytes(health.attachments.deduplicatedBytes)}（${health.attachments.uniqueAssetCount} 个附件${health.attachments.sharedReferenceCount > 0 ? `，已去重，共被 ${health.attachments.totalReferenceCount} 处引用` : ''}）`
-                : '—'}
-            </dd>
-          </div>
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <dt className="text-(--text-muted)">工作区数据</dt>
-            <dd className="text-(--text-secondary)">{health ? formatBytes(health.snapshotBytes) : '—'}</dd>
-          </div>
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <dt className="text-(--text-muted)">浏览器容量估算</dt>
-            <dd className="text-(--text-primary)" data-testid="browser-quota-value">
-              {!quota ? '—'
-                : quota.status === 'available'
-                  ? `${formatBytes(quota.usageBytes!)} / ${formatBytes(quota.quotaBytes!)}（${quota.percentUsed}%）`
-                  : quota.status === 'partial'
-                    ? `${quota.usageBytes !== null ? formatBytes(quota.usageBytes) : '未知'} / ${quota.quotaBytes !== null ? formatBytes(quota.quotaBytes) : '未知'}`
-                    : '未知（当前浏览器未提供容量接口）'}
-            </dd>
-          </div>
+        {error && <p role="alert" className="mt-3 wrap-anywhere text-ui text-(--accent-danger)">{error}</p>}
+        {(busy || status) && <p role="status" className="mt-3 wrap-anywhere text-ui text-(--text-secondary)">{busy ? '处理中…' : status}</p>}
+        <section className="my-4 border-y border-(--border-chrome) py-4" aria-labelledby="local-folder-sync-title">
+          <h3 id="local-folder-sync-title" className="text-ui font-semibold">本地文件夹自动同步</h3>
+          {sync.supported && !sync.folderName && !sync.pending && <p className="mt-1 text-meta text-(--text-secondary)">关联后，编辑内容会自动写入同一份备份文件。</p>}
+          <FolderControls sync={sync} disabled={busy || sync.syncing || !!file} run={run} onComplete={action => {
+            setStatus(action === 'restore' ? '工作区已恢复。' : '文件夹中的备份已替换。');
+            void refreshHealth();
+          }} />
+          {sync.error && <p role="alert" className="mt-3 text-ui text-(--accent-danger)">{sync.error}</p>}
+        </section>
+        <dl aria-busy={!health} className="mb-4 grid grid-cols-3 divide-x divide-(--border-chrome) text-center tabular-nums">
+          {[
+            ['看板', health?.boardCount ?? '—'],
+            ['卡片', health?.cardCount ?? '—'],
+            [
+              health ? '附件 · ' + formatBytes(health.attachments.deduplicatedBytes) : '附件',
+              health?.attachments.uniqueAssetCount ?? '—',
+            ],
+          ].map(([label, value]) => <div key={label} className="flex flex-col-reverse items-center gap-0.5 px-1">
+            <dt className="text-meta text-(--text-muted)">{label}</dt>
+            <dd className="text-panel font-semibold">{value}</dd>
+          </div>)}
         </dl>
-        {quota?.status === 'available' && quota.percentUsed !== null && (
-          <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-(--border-chrome)" aria-hidden="true">
-            <div
-              className={quota.percentUsed >= 85 ? 'h-full bg-(--accent-danger)' : 'h-full bg-(--accent-primary)'}
-              style={{ width: `${Math.max(2, Math.min(100, quota.percentUsed))}%` }}
-            />
-          </div>
-        )}
-      </section>
 
-      <section
-        aria-labelledby="backup-health-title"
-        data-testid="backup-health-section"
-        className="mb-4 rounded-lg border border-(--border-chrome) bg-(--bg-column-slot) p-3.5"
-      >
-        <h3 id="backup-health-title" className="text-ui font-semibold">保存与备份健康状态</h3>
-        <dl className="mt-2.5 space-y-2 text-meta tabular-nums">
-          <div className="flex flex-wrap items-baseline justify-between gap-2" data-testid="browser-save-status">
-            <dt className="text-(--text-muted)">浏览器本地保存</dt>
-            <dd className={health?.browserSave.status === 'error' ? 'text-(--accent-danger)' : 'text-(--text-primary)'}>
-              {health
-                ? `${browserSaveLabel(health.browserSave.status)}${health.browserSave.savedAt ? ' · ' + formatTimestamp(health.browserSave.savedAt) : ''}`
-                : '—'}
-            </dd>
+        <section
+          aria-labelledby="storage-usage-title"
+          data-testid="storage-usage-section"
+          className="mb-4 rounded-lg border border-(--border-chrome) bg-(--bg-column-slot) p-3.5"
+        >
+          <div className="flex items-baseline justify-between gap-2">
+            <h3 id="storage-usage-title" className="text-ui font-semibold">空间占用估算</h3>
+            <span className="text-meta text-(--text-secondary) tabular-nums" data-testid="workspace-estimated-bytes">
+              {health ? `工作区约 ${formatBytes(health.workspaceEstimatedBytes)}` : '读取中…'}
+            </span>
           </div>
-          <p className="text-meta text-(--text-muted)">
-            仅存于当前浏览器 IndexedDB，清理浏览器数据或更换设备会丢失，不等同于外部备份。
-          </p>
-          <div className="flex flex-wrap items-baseline justify-between gap-2 border-t border-(--border-chrome) pt-2" data-testid="external-backup-status">
-            <dt className="text-(--text-muted)">最近成功外部备份</dt>
-            <dd className={external?.status === 'never' ? 'font-medium text-(--accent-danger)' : 'font-medium text-(--text-primary)'}>
-              {!external ? '—'
-                : external.lastConfirmedAt !== null
-                  ? `${formatTimestamp(external.lastConfirmedAt)}（${external.lastConfirmedSource === 'folder' ? '本地文件夹' : '本机文件'}${external.lastConfirmedTarget ? '：' + external.lastConfirmedTarget : ''}）`
-                  : '从未完成外部备份'}
-            </dd>
-          </div>
-          <div className="flex flex-wrap items-baseline justify-between gap-2" data-testid="external-target-status">
-            <dt className="text-(--text-muted)">外部目标状态</dt>
-            <dd className={targetNeedsAttention ? 'text-(--accent-danger)' : 'text-(--text-secondary)'}>
-              {target ? targetStatusText(target) : '—'}
-            </dd>
-          </div>
-          {health?.unconfirmedDownload.lastInitiatedAt !== null && health?.unconfirmedDownload.lastInitiatedAt !== undefined && (
-            <div className="flex flex-wrap items-baseline justify-between gap-2 border-t border-(--border-chrome) pt-2" data-testid="unconfirmed-download-status">
-              <dt className="text-(--text-muted)">最近发起浏览器下载</dt>
-              <dd className="text-(--text-secondary)">
-                {formatTimestamp(health.unconfirmedDownload.lastInitiatedAt)}（未确认落盘）
+          <dl className="mt-2.5 space-y-1.5 text-meta tabular-nums">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <dt className="text-(--text-muted)">去重附件占用</dt>
+              <dd className="text-(--text-primary)" data-testid="attachment-usage-value">
+                {health
+                  ? `${formatBytes(health.attachments.deduplicatedBytes)}（${health.attachments.uniqueAssetCount} 个附件${health.attachments.sharedReferenceCount > 0 ? `，已去重，共被 ${health.attachments.totalReferenceCount} 处引用` : ''}）`
+                  : '—'}
               </dd>
             </div>
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <dt className="text-(--text-muted)">工作区数据</dt>
+              <dd className="text-(--text-secondary)">{health ? formatBytes(health.snapshotBytes) : '—'}</dd>
+            </div>
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <dt className="text-(--text-muted)">浏览器容量估算</dt>
+              <dd className="text-(--text-primary)" data-testid="browser-quota-value">
+                {!quota ? '—'
+                  : quota.status === 'available'
+                    ? `${formatBytes(quota.usageBytes!)} / ${formatBytes(quota.quotaBytes!)}（${quota.percentUsed}%）`
+                    : quota.status === 'partial'
+                      ? `${quota.usageBytes !== null ? formatBytes(quota.usageBytes) : '未知'} / ${quota.quotaBytes !== null ? formatBytes(quota.quotaBytes) : '未知'}`
+                      : '未知（当前浏览器未提供容量接口）'}
+              </dd>
+            </div>
+          </dl>
+          {quota?.status === 'available' && quota.percentUsed !== null && (
+            <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-(--border-chrome)" aria-hidden="true">
+              <div
+                className={quota.percentUsed >= 85 ? 'h-full bg-(--accent-danger)' : 'h-full bg-(--accent-primary)'}
+                style={{ width: `${Math.max(2, Math.min(100, quota.percentUsed))}%` }}
+              />
+            </div>
           )}
-        </dl>
-        {external?.status === 'stale' && (
-          <p className="mt-2 text-meta text-(--accent-danger)">距上次成功外部备份已超过 7 天，建议尽快备份到本机文件或文件夹。</p>
-        )}
-        {external?.hasUnsyncedLocalChanges && (
-          <p className="mt-1.5 text-meta text-(--text-secondary)">浏览器内有较新修改，尚未写入外部备份。</p>
-        )}
-        {offline && (
-          <p className="mt-2 text-meta text-(--text-secondary)" data-testid="offline-backup-note">
-            当前处于离线状态：本地空间占用查看与手动导出备份均可正常使用。
-          </p>
-        )}
-      </section>
+        </section>
 
-      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-        <button className={primary + ' flex-1'} disabled={busy} onClick={() => void run(download)}>
-          <Download size={15} />导出备份文件 (.paulnote.json)
-        </button>
-        {canSaveFile && (
-          <button className={control} disabled={busy} onClick={() => void run(saveToLocalFile)}>
-            <FileDown size={15} />保存到本机文件
-          </button>
-        )}
-        <button className={control} disabled={busy} onClick={() => input.current?.click()}>
-          <Upload size={15} />导入备份文件
-        </button>
-        <input hidden ref={input} type="file" accept=".json,.paulnote.json,application/json" onChange={e => {
-          setFile(e.target.files?.[0] ?? null); setError(''); setStatus(''); e.target.value = '';
-        }} />
+        <section
+          aria-labelledby="backup-health-title"
+          data-testid="backup-health-section"
+          className="mb-4 rounded-lg border border-(--border-chrome) bg-(--bg-column-slot) p-3.5"
+        >
+          <h3 id="backup-health-title" className="text-ui font-semibold">保存与备份记录</h3>
+          <dl className="mt-2.5 space-y-2 text-meta tabular-nums">
+            <div className="flex flex-wrap items-baseline justify-between gap-2" data-testid="browser-save-status">
+              <dt className="text-(--text-muted)">浏览器本地保存</dt>
+              <dd className={health?.browserSave.status === 'error' ? 'text-(--accent-danger)' : 'text-(--text-primary)'}>
+                {health
+                  ? `${browserSaveLabel(health.browserSave.status)}${health.browserSave.savedAt ? ' · ' + formatTimestamp(health.browserSave.savedAt) : ''}`
+                  : '—'}
+              </dd>
+            </div>
+            <p className="text-meta text-(--text-muted)">
+              清除网站数据会移除浏览器内的内容，请另存一份备份。
+            </p>
+            <div className="flex flex-wrap items-baseline justify-between gap-2 border-t border-(--border-chrome) pt-2" data-testid="external-backup-status">
+              <dt className="text-(--text-muted)">最近成功外部备份</dt>
+              <dd className={external?.status === 'never' ? 'font-medium text-(--accent-danger)' : 'font-medium text-(--text-primary)'}>
+                {!external ? '—'
+                  : external.lastConfirmedAt !== null
+                    ? `${formatTimestamp(external.lastConfirmedAt)}（${external.lastConfirmedSource === 'folder' ? '本地文件夹' : '本机文件'}${external.lastConfirmedTarget ? '：' + external.lastConfirmedTarget : ''}）`
+                    : '从未完成外部备份'}
+              </dd>
+            </div>
+            <div className="flex flex-wrap items-baseline justify-between gap-2" data-testid="external-target-status">
+              <dt className="text-(--text-muted)">同步文件夹</dt>
+              <dd className={targetNeedsAttention ? 'text-(--accent-danger)' : 'text-(--text-secondary)'}>
+                {target ? targetStatusText(target) : '—'}
+              </dd>
+            </div>
+            {health?.unconfirmedDownload.lastInitiatedAt !== null && health?.unconfirmedDownload.lastInitiatedAt !== undefined && (
+              <div className="flex flex-wrap items-baseline justify-between gap-2 border-t border-(--border-chrome) pt-2" data-testid="unconfirmed-download-status">
+                <dt className="text-(--text-muted)">最近发起浏览器下载</dt>
+                <dd className="text-(--text-secondary)">
+                  {formatTimestamp(health.unconfirmedDownload.lastInitiatedAt)}（未确认落盘）
+                </dd>
+              </div>
+            )}
+          </dl>
+          {external?.status === 'stale' && (
+            <p className="mt-2 text-meta text-(--accent-danger)">距上次成功外部备份已超过 7 天，建议尽快备份到本机文件或文件夹。</p>
+          )}
+          {external?.hasUnsyncedLocalChanges && (
+            <p className="mt-1.5 text-meta text-(--text-secondary)">浏览器内有较新修改，尚未写入外部备份。</p>
+          )}
+          {offline && (
+            <p className="mt-2 text-meta text-(--text-secondary)" data-testid="offline-backup-note">
+              当前处于离线状态：本地空间占用查看与手动导出备份均可正常使用。
+            </p>
+          )}
+        </section>
+
       </div>
-      {file && <section className="mt-4 rounded-lg bg-(--accent-danger)/5 p-4">
-        <p className="text-ui break-words">要用 <strong>{file.name}</strong> 替换本机整个工作区吗？看板、卡片、回收站和附件都会被替换。你可以先导出备份。</p>
-        <div className="mt-3 flex justify-end gap-2"><button className={control} disabled={busy} onClick={() => setFile(null)}>取消</button>
-          <button className={control + ' dialog-danger'} disabled={busy} onClick={() => void run(restore)}>替换工作区</button></div>
-      </section>}
-      {error && <p role="alert" className="mt-4 text-ui text-(--accent-danger)">{error}</p>}
-      {(busy || status) && <p role="status" className="mt-4 text-ui text-(--text-secondary)">{busy ? '处理中…' : status}</p>}
-      <section className="mt-6 border-t border-(--border-chrome) pt-5" aria-labelledby="local-folder-sync-title">
-        <h3 id="local-folder-sync-title" className="text-ui font-semibold">本地文件夹自动同步</h3>
-        <FolderControls sync={sync} disabled={busy || sync.syncing || !!file} run={run} onComplete={action => {
-          setStatus(action === 'restore' ? '工作区已恢复。' : '文件夹中的备份已替换。');
-          void refreshHealth();
-        }} />
-        {sync.error && <p role="alert" className="mt-3 text-ui text-(--accent-danger)">{sync.error}</p>}
-      </section>
-    </div>
-    <div hidden={tab !== 'milanote'} id="panel-milanote" role="tabpanel" aria-labelledby="tab-milanote">
-      <ImportMilanoteModal onClose={onClose} />
+      <div hidden={tab !== 'restore'} id="panel-restore" role="tabpanel" aria-labelledby="tab-restore"
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-lg border border-(--border-chrome) bg-(--bg-column-slot) p-4">
+        <div className="flex min-h-full flex-col items-center justify-center text-center">
+          <Archive size={32} strokeWidth={1.5} aria-hidden="true" className="mb-3 text-(--text-secondary) [@media(max-height:520px)]:hidden" />
+          <h3 className="text-heading font-semibold">{file ? '确认替换整个工作区？' : '从备份文件恢复'}</h3>
+          {file && <strong className="mt-2 max-w-full wrap-anywhere text-ui">{file.name}</strong>}
+          <p className="mt-2 max-w-80 text-body text-(--text-secondary)">
+            {!file && '请选择 Paulnote 的 .paulnote.json 文件。'}确认恢复后，当前工作区的所有看板、卡片、附件和回收站内容将全部被替换。
+          </p>
+          <input hidden ref={input} type="file" accept=".json,.paulnote.json,application/json" onChange={e => {
+            setFile(e.target.files?.[0] ?? null); setError(''); setStatus(''); e.target.value = '';
+          }} />
+          {file ? <div className="mt-4 flex flex-wrap justify-center gap-2">
+            <button className={control} disabled={busy} onClick={() => setFile(null)}>取消</button>
+            <button className={control + ' dialog-danger'} disabled={busy} onClick={() => void run(restore)}>替换工作区</button>
+          </div> : <button className={primary + ' mt-4'} disabled={busy} onClick={() => input.current?.click()}>
+            <Upload size={15} />选择备份文件
+          </button>}
+          {error && <p role="alert" className="mt-3 max-w-full wrap-anywhere text-ui text-(--accent-danger)">{error}</p>}
+          {(busy || status) && <p role="status" className="mt-3 text-ui text-(--text-secondary)">{busy ? '处理中…' : status}</p>}
+        </div>
+      </div>
+      <div hidden={tab !== 'milanote'} id="panel-milanote" role="tabpanel" aria-labelledby="tab-milanote"
+        className="min-h-0 overflow-y-auto overscroll-contain px-1 pb-1">
+        <h3 className="mb-3 text-ui font-semibold">导入 Markdown / HTML</h3>
+        <ImportMilanoteModal onClose={onClose} />
+      </div>
     </div>
   </WorkspaceDialog>;
 }

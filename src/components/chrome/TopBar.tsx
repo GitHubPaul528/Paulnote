@@ -126,7 +126,9 @@ export function TopBar({ canvasRef, onOpenSearch, onOpenBackup }: {
         <Search size={16} aria-hidden="true" /><span className="hidden lg:inline">搜索</span>
         <kbd className="hidden items-center rounded border border-(--border-chrome) bg-(--bg-column-slot) px-1 py-0.5 font-sans text-meta text-(--text-muted) sm:inline-flex">{shortcutModifier}K</kbd>
       </button>
-      <button type="button" aria-label="备份" title="备份" onClick={onOpenBackup} className={action}><Archive size={16} /></button>
+      <button type="button" aria-label="备份" title="备份" aria-haspopup="dialog" onClick={onOpenBackup} className={action}>
+        <Archive size={16} aria-hidden="true" /><span className="hidden lg:inline">备份</span>
+      </button>
       <BoardExport key={active} boardId={active} />
       {divider}
       <ZoomControls canvasRef={canvasRef} />

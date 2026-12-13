@@ -1,4 +1,4 @@
-import { Copy, Download } from 'lucide-react';
+import { Copy, Download, FileArchive, Image } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { downloadBlob, exportBoardToMarkdown, exportBoardToPng } from '../../lib/exportBoard';
 import { exportMarkdownBundle } from '../../lib/exportMarkdownBundle';
@@ -52,45 +52,51 @@ export function ExportModal({ boardId, onClose }: { boardId: BoardId; onClose: (
     }
   }
 
+  const isMarkdown = format === 'Markdown';
+  const isZip = format === 'Markdown 与附件 (.zip)';
+  const FormatIcon = isZip ? FileArchive : Image;
+  const downloadLabel = isMarkdown ? '下载 .md'
+    : isZip ? (busy ? '正在打包附件…' : '下载附件包 (.zip)')
+    : (busy ? '正在生成图片…' : '下载高清 PNG (2x)');
+
   return <WorkspaceDialog title="导出看板" icon={Download} busy={busy} onClose={onClose}>
-    <fieldset disabled={busy} className="option-strip mb-5 flex-col sm:flex-row">
-      <legend className="sr-only">导出格式</legend>
-      {formats.map(option =>
-        <label key={option} className="relative grow cursor-pointer">
-          <input type="radio" name="export-format" className="sr-only" checked={format === option}
-            data-dialog-focus={format === option ? true : undefined}
-            onChange={() => { setFormat(option); setError(''); }} />
-          <span className="option-tab">{option}</span>
-        </label>)}
-    </fieldset>
-    {format === 'Markdown' && <>
-      <textarea aria-label="Markdown 预览" readOnly value={markdown} spellCheck={false}
-        className="dialog-input block h-[min(34dvh,18rem)] w-full resize-y font-mono leading-relaxed" />
-      <div className="mt-5 flex flex-wrap justify-end gap-2">
-        <button type="button" className={control} onClick={copy} aria-live="polite"><Copy size={15} aria-hidden="true" />{copied === markdown ? '已复制' : '复制 Markdown'}</button>
-        <button type="button" className={primary} onClick={download}><Download size={15} aria-hidden="true" />下载 .md</button>
+    <div className="grid h-[min(25.25rem,calc(86dvh-6.25rem))] grid-rows-[auto_minmax(0,1fr)_auto] gap-3 sm:gap-5">
+      <fieldset disabled={busy} className="option-strip grid grid-cols-[1fr_1.6fr_1.2fr]">
+        <legend className="sr-only">导出格式</legend>
+        {formats.map(option =>
+          <label key={option} className="relative min-w-0 cursor-pointer">
+            <input type="radio" name="export-format" className="sr-only" checked={format === option}
+              data-dialog-focus={format === option ? true : undefined}
+              onChange={() => { setFormat(option); setError(''); }} />
+            <span className="option-tab h-full px-1 max-sm:text-meta">
+              <span>{option === 'Markdown 与附件 (.zip)' ? <><span className="hidden sm:inline">Markdown 与</span>附件 (.zip)</>
+                : option === '高清 PNG 图片' ? <>高清 PNG<span className="hidden sm:inline"> 图片</span></> : option}</span>
+            </span>
+          </label>)}
+      </fieldset>
+      <div className="flex min-h-0 flex-col gap-2">
+        {isMarkdown
+          ? <textarea aria-label="Markdown 预览" readOnly value={markdown} spellCheck={false}
+              className="dialog-input min-h-0 w-full flex-1 resize-none font-mono leading-relaxed" />
+          : <div className="flex min-h-0 flex-1 flex-col overflow-y-auto rounded-lg border border-(--border-chrome) bg-(--bg-column-slot) p-4">
+              <div className="m-auto max-w-80 text-center">
+                <FormatIcon size={30} strokeWidth={1.5} aria-hidden="true" className="mx-auto mb-2 text-(--text-secondary) max-[450px]:hidden" />
+                <p className="mb-2 truncate font-medium">{boards[boardId].title.trim() || '看板'}{isZip ? '.zip' : '.png'}</p>
+                <p className="text-body text-(--text-secondary)">{isZip
+                  ? '解压后打开 Markdown 文件即可阅读。assets 文件夹保存原图和本地音视频。需要保留看板布局、连线和图片上的笔迹时，请选择高清 PNG 图片。'
+                  : '保存完整看板版式，包括图片和连线。'}</p>
+              </div>
+            </div>}
+        {error && <p role="alert" className="max-h-[40%] overflow-y-auto wrap-anywhere text-ui text-(--accent-danger)">{error}</p>}
       </div>
-    </>}
-    {format === 'Markdown 与附件 (.zip)' && <>
-      <p className="rounded-lg bg-(--bg-column-slot) p-4 text-body text-(--text-secondary)">
-        解压后打开 Markdown 文件即可阅读。assets 文件夹保存原图和本地音视频。需要保留看板布局、连线和图片上的笔迹时，请选择高清 PNG 图片。
-      </p>
-      <div className="mt-5 flex justify-end">
-        <button type="button" className={primary} disabled={busy} aria-live="polite" onClick={download}>
-          <Download size={15} aria-hidden="true" />
-          {busy ? '正在打包附件…' : '下载附件包 (.zip)'}
+      <footer className="flex justify-end gap-2">
+        {isMarkdown && <button type="button" className={control + ' max-sm:px-2'} aria-label="复制 Markdown" onClick={copy} aria-live="polite">
+          <Copy size={15} aria-hidden="true" />{copied === markdown ? '已复制' : <span>复制<span className="hidden sm:inline"> Markdown</span></span>}
+        </button>}
+        <button type="button" className={primary + ' w-44 max-sm:px-2'} disabled={busy} aria-live="polite" onClick={download}>
+          <Download size={15} aria-hidden="true" />{downloadLabel}
         </button>
-      </div>
-    </>}
-    {format === '高清 PNG 图片' && <>
-      <p className="rounded-lg bg-(--bg-column-slot) p-4 text-body text-(--text-secondary)">保存完整看板版式，包括图片和连线。</p>
-      <div className="mt-5 flex justify-end">
-        <button type="button" className={primary} disabled={busy} aria-live="polite" onClick={download}>
-          <Download size={15} aria-hidden="true" />
-          {busy ? '正在生成图片…' : '下载高清 PNG (2x)'}
-        </button>
-      </div>
-    </>}
-    {error && <p role="alert" className="mt-3 wrap-anywhere text-ui text-(--accent-danger)">{error}</p>}
+      </footer>
+    </div>
   </WorkspaceDialog>;
 }

@@ -5,6 +5,8 @@ All notable changes to Paulnote are curated here by release.<br>
 
 ## [Unreleased]
 
+- 备份、恢复和文档导入分栏显示，明确区分指定位置保存与浏览器下载。切换导出格式时窗口保持稳定。Separate tabs for backup, restore and document import clarify where files go. Export controls stay in place across formats.
+
 - 卡片和多选工具栏悬停 200 毫秒即可看到图标说明。Card and multi-selection tooltips now appear after 200 ms.
 
 - 切换筛选菜单时，搜索弹窗与结果列表保持稳定。The search dialog and results stay in place as you switch filters.
