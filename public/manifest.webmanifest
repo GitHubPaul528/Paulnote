@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Paulnote",
   "short_name": "Paulnote",
-  "description": "纯本地自由画布白板笔记",
+  "description": "本地存储、支持离线的无限画布与看板笔记",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

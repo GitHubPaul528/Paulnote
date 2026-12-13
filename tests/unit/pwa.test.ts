@@ -31,7 +31,7 @@ it('ships a scope-relative manifest for root and subpath installs', () => {
     id: './',
     name: 'Paulnote',
     short_name: 'Paulnote',
-    description: '纯本地自由画布白板笔记',
+    description: '本地存储、支持离线的无限画布与看板笔记',
     start_url: './',
     scope: './',
     display: 'standalone',
@@ -44,7 +44,7 @@ it('ships a scope-relative manifest for root and subpath installs', () => {
 });
 
 it('caches from the service worker scope and skips waiting only on request', () => {
-  expect(sw).toContain("const CACHE = 'paulnote-static-v17'");
+  expect(sw).toContain("const CACHE = 'paulnote-static-v18'");
   expect(sw).not.toMatch(/paulnote-static-v1\b/);
   expect(sw).toContain('self.registration.scope');
   expect(sw).toContain('paulnote-static-');
@@ -120,5 +120,11 @@ it('shows the install landing page in production browser tabs and opens the work
   expect(shouldShowLandingPage(false, '127.0.0.1', '?landing=1', false)).toBe(true);
   const html = renderToStaticMarkup(createElement(LandingPage));
   expect(html).toContain('安装桌面应用');
-  expect(html).toContain('./hero.svg');
+  expect(html).toContain('./hero.jpg');
+  expect(sw).toContain("'hero.jpg'");
+  expect(html).toContain('16 套离线看板模板');
+  expect(html).toContain('完成缓存后');
+  expect(html).toContain('清除网站数据前');
+  expect(html).toContain('可能连接对应网站');
+  expect(html).not.toMatch(/一键迁移|仅需 3 秒|100% 本地离线/);
 });

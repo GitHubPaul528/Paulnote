@@ -1,39 +1,39 @@
 import { useState } from 'react';
 import {
-  CheckCircle2, Download, FolderSync, Grid2x2, Layers, Monitor, Palette, PenTool, ShieldCheck, Sparkles,
+  CheckCircle2, Download, FolderSync, Grid2x2, Layers, Monitor, Search, PenTool, ShieldCheck, Sparkles,
 } from 'lucide-react';
 import { usePwaInstall } from '../../lib/pwa';
 
 const features = [
   {
     Icon: Grid2x2,
-    title: '无限点阵画布',
-    desc: '18px 点阵精准磁吸、框选对齐、小地图导航与无限层级嵌套看板，把复杂项目理得清清楚楚。',
+    title: '16 套离线看板模板',
+    desc: '从旅行攻略到短片分镜，先预览，再选择保留示例内容或仅保留布局。每次创建都是独立看板。',
   },
   {
     Icon: Layers,
-    title: '12 种专业卡片',
-    desc: '笔记、长文档、待办、表格、图片灯箱、Pantone 色卡、音视频、无边框大标题与手绘草图一应俱全。',
+    title: '四种快捷布局',
+    desc: '悬停在底部工具栏预览布局，点击就能在现有内容下方追加卡片。首页和子看板都能用。',
   },
   {
     Icon: PenTool,
-    title: '自由涂鸦与连线',
-    desc: '全画布红笔圈注自动聚类拆分、单笔触点选拖动改色，搭配三手柄弧度连线箭头。',
+    title: '在画布上串起想法',
+    desc: '把网址、表格和清单直接粘贴到画布。拖动箭头端点到卡片上松手，连线就会吸附到最近的边缘。',
+  },
+  {
+    Icon: Search,
+    title: '跨看板查找和跟进',
+    desc: '从最近访问继续工作，按标签、类型或日期查找资料。在「今日待办」里集中勾选各看板的任务。',
   },
   {
     Icon: FolderSync,
-    title: '本地硬盘自动落盘',
-    desc: '支持关联本机目录或 iCloud / OneDrive 文件夹自动同步，彻底不受浏览器清理缓存制约。',
-  },
-  {
-    Icon: Palette,
-    title: '三套工作室主题',
-    desc: '浅色、暖纸与暗色主题无缝切换，克制柔和的视觉层级，长时间思考与写作依然舒适。',
+    title: '备份到本机',
+    desc: '看板和附件保存在当前浏览器中。清除网站数据前请先导出备份。支持的浏览器还可关联本地文件夹自动保存。',
   },
   {
     Icon: Sparkles,
-    title: 'Milanote 一键迁移',
-    desc: '内置 Markdown / HTML 导入器，快速迁入原有知识库；单看板随时导出 Markdown 或高清 PNG。',
+    title: '导入文档，导出看板',
+    desc: '导入 Markdown 或 HTML 文档。单个看板可以导出为 Markdown、带附件的 ZIP 包或高清 PNG 图片。',
   },
 ] as const;
 
@@ -62,7 +62,7 @@ export function LandingPage() {
           <div className="flex items-center gap-4 text-xs text-(--text-secondary)">
             <span className="hidden items-center gap-1.5 sm:inline-flex">
               <ShieldCheck size={14} className="text-(--icon-sage)" aria-hidden="true" />
-              100% 本地离线 · 零后端
+              本地存储 · 支持离线
             </span>
             <a
               href="https://github.com/GitHubPaul528/Paulnote"
@@ -81,19 +81,19 @@ export function LandingPage() {
         <section className="mx-auto max-w-2xl text-center">
           <p className="inline-flex items-center gap-1.5 rounded-full border border-(--border-card) bg-(--bg-card) px-3.5 py-1 text-xs font-medium text-(--text-secondary) shadow-(--shadow-card)">
             <Monitor size={13} aria-hidden="true" />
-            macOS &amp; Windows 桌面应用 · 永久免费开源
+            macOS &amp; Windows · 免费开源
           </p>
 
           <h1 className="mt-6 text-4xl font-bold tracking-[-0.03em] text-(--text-primary) sm:text-5xl sm:leading-[1.12]">
-            属于你自己的
+            把资料、想法和计划
             <br />
-            纯本地视觉思考白板
+            放在同一张画布上
           </h1>
 
           <p className="mt-5 text-[15.5px] leading-[1.7] text-(--text-secondary) sm:text-[17px]">
-            在无限点阵画布上自由排布笔记、长文档、待办、色卡与手绘涂鸦。
+            从 16 套模板开始，也可以自由排布笔记、图片、长文和待办。
             <br className="hidden sm:inline" />
-            无账号、零订阅、断网秒开，所有数据 100% 留在你自己的电脑里。
+            无需注册。首次联网加载并完成缓存后，即可离线工作。
           </p>
 
           {/* Primary Giant Install CTA */}
@@ -117,7 +117,7 @@ export function LandingPage() {
               </button>
             )}
             <p className="text-xs text-(--text-muted)">
-              推荐使用 Chrome 或 Edge 一键安装 · 仅需 3 秒，安装后即可独立窗口离线运行
+              推荐使用 Chrome 或 Edge，安装后可在独立窗口打开
             </p>
           </div>
 
@@ -128,19 +128,19 @@ export function LandingPage() {
               aria-label="桌面安装指引"
               className="mx-auto mt-6 max-w-xl rounded-(--radius-control) border border-(--border-card) bg-(--bg-card) p-5 text-left shadow-(--shadow-card)"
             >
-              <p className="text-sm font-semibold text-(--text-primary)">如何安装到桌面（30 秒完成）</p>
+              <p className="text-sm font-semibold text-(--text-primary)">如何安装到桌面</p>
               <div className="mt-3 grid gap-3 text-[13px] leading-[1.6] text-(--text-secondary) sm:grid-cols-2">
                 <div className="rounded-(--radius-control) bg-(--bg-column-slot) p-3">
                   <p className="font-semibold text-(--text-primary)">macOS（Chrome / Edge）</p>
-                  <p className="mt-1">点击浏览器地址栏最右侧的「安装 Paulnote」图标，即可自动添加到「应用程序」与程序坞（Dock）。</p>
+                  <p className="mt-1">在地址栏或浏览器菜单中选择安装 Paulnote，确认后从应用程序中打开。</p>
                 </div>
                 <div className="rounded-(--radius-control) bg-(--bg-column-slot) p-3">
                   <p className="font-semibold text-(--text-primary)">Windows（Edge / Chrome）</p>
-                  <p className="mt-1">点击地址栏最右侧的安装图标，勾选创建桌面快捷方式或固定到任务栏，双击即可独立窗口打开。</p>
+                  <p className="mt-1">在地址栏或浏览器菜单中选择安装 Paulnote，确认后从开始菜单打开。</p>
                 </div>
               </div>
               <p className="mt-3 text-xs text-(--text-muted)">
-                提示：若当前使用 Safari 或 Firefox，请复制本页链接在 Chrome 或 Edge 中打开以启用一键桌面安装；如已安装过，请直接从桌面或应用程序启动 Paulnote。
+                找不到安装入口时，请用 Chrome 或 Edge 打开本页。若已安装，可直接启动 Paulnote。
               </p>
             </div>
           )}
@@ -150,8 +150,9 @@ export function LandingPage() {
         <section className="mt-12 sm:mt-16" aria-label="产品界面预览">
           <div className="overflow-hidden rounded-2xl border border-(--border-card) bg-(--bg-card) shadow-(--shadow-popover)">
             <img
-              src="./hero.svg"
-              alt="Paulnote 桌面工作室画布界面预览"
+              src="./hero.jpg"
+              width="1440" height="980"
+              alt="Paulnote 的《末班车之后》分镜看板，包含镜头图、声音表和拍摄清单"
               className="block h-auto w-full"
             />
           </div>
@@ -177,8 +178,8 @@ export function LandingPage() {
       </main>
 
       {/* Clean Footer */}
-      <footer className="border-t border-(--border-chrome) py-8 text-center text-xs text-(--text-muted)">
-        <p>Paulnote · MIT License · 纯本地离线白板，数据 100% 归你自己所有</p>
+      <footer className="border-t border-(--border-chrome) px-5 py-8 text-center text-xs text-(--text-muted)">
+        <p>Paulnote · MIT License · 工作区保存在本机。外部播放器、媒体标题查询和网站图标可能连接对应网站。</p>
       </footer>
     </div>
   );

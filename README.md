@@ -10,7 +10,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 
-<img src="./docs/assets/hero.svg" width="100%" alt="Paulnote Workspace Preview" />
+<img src="./public/hero.jpg" width="100%" alt="Paulnote 分镜看板与拍摄清单" />
 
 </div>
 
@@ -34,7 +34,7 @@ Paulnote 无需账号和后端。在底部工具栏打开「模板库」，可�
 
 ## 安装与备份
 
-在 macOS 或 Windows 上用 Chrome 或 Edge 打开 Paulnote，点击地址栏的「安装 Paulnote」。首次联网加载并完成缓存后即可离线使用。有新版本时可先查看更新内容，暂缓后可从顶部工具栏重新打开。
+在 macOS 或 Windows 上用 Chrome 或 Edge 打开 [Paulnote](https://paulnote.yisa.art/)，在地址栏或浏览器菜单中选择「安装 Paulnote」。首次联网加载并完成缓存后即可离线使用。有新版本时可先查看更新内容，暂缓后可从顶部工具栏重新打开。
 
 看板和附件保存在当前浏览器的 IndexedDB 中，清除网站数据可能导致内容丢失。打开「备份」可查看附件占用和最近一次确认写入的外部备份。在「本地备份」中点击「备份到本机」，保存后请检查 `.paulnote.json` 文件，也可在支持的浏览器中关联本地文件夹自动保存。仅发起下载时，应用无法确认文件已写入磁盘。
 

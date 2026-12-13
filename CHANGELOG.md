@@ -5,6 +5,8 @@ All notable changes to Paulnote are curated here by release.<br>
 
 ## [Unreleased]
 
+- 官网与双语指南使用同一张分镜看板实景截图，说明桌面安装、离线缓存、本机备份及外部媒体访问条件。The website and both guides now share a storyboard screenshot and clarify installation, offline caching, local backups and external media connections.
+
 ## [v0.6.0] - 2026-12-13
 
 > **版本亮点**　从 16 套可编辑的离线案例开始，或在当前看板下方追加一组空白卡片。再次打开搜索时，可以从最近访问的内容继续。

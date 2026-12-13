@@ -10,7 +10,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 
-<img src="./docs/assets/hero.svg" width="100%" alt="Paulnote Workspace Preview" />
+<img src="./public/hero.jpg" width="100%" alt="Paulnote storyboard with a shot list and sound cues" />
 
 </div>
 
@@ -34,7 +34,7 @@ On a blank canvas, use `⌘/Ctrl + Shift + V` to paste plain text. With cards se
 
 ## Install and back up
 
-Open Paulnote in Chrome or Edge on macOS or Windows and choose **Install Paulnote** in the address bar. After the first online load finishes caching, you can work offline. Preview updates before refreshing or reopen a deferred update from the toolbar.
+Open [Paulnote](https://paulnote.yisa.art/) in Chrome or Edge on macOS or Windows and choose **Install Paulnote** from the address bar or browser menu. After the first online load finishes caching, you can work offline. Preview updates before refreshing or reopen a deferred update from the toolbar.
 
 Boards and attachments live in this browser’s IndexedDB. Clearing site data can erase them. Open **Backup** to check attachment usage and the last confirmed external write. Use **Local backup** to save a `.paulnote.json` file and verify the download, or connect a local folder in a supported browser for automatic saves. A started download alone cannot confirm that the file reached disk.
 

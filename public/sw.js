@@ -1,12 +1,10 @@
-const CACHE = 'paulnote-static-v17';
+const CACHE = 'paulnote-static-v18';
 // Refresh these highlights alongside the cache revision on every release.
 const RELEASE_NOTES = [
-  '16 套离线模板可先预览，再选择保留示例或仅保留布局。',
-  '四种快捷布局追加到已有内容下方。拖动连线端点可吸附在卡片四边。',
-  '从最近访问继续工作，切换搜索筛选时结果列表保持稳定。',
-  '本地备份、恢复备份和导入文档分开显示，更容易找到保存位置和记录。',
+  '官网现在展示「末班车之后」分镜看板。打开底部模板库，搜索「拍摄分镜」即可创建自己的副本。',
+  '更新了桌面安装、离线使用和备份说明。清除网站数据前，请先在「备份」中保存一份本机备份。',
 ];
-const PUBLIC_FILES = ['manifest.webmanifest', 'hero.svg', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png'];
+const PUBLIC_FILES = ['manifest.webmanifest', 'hero.jpg', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 function scopeUrl() {
   return new URL(self.registration.scope);
