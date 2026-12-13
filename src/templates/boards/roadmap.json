@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "id": "roadmap",
-  "revision": 1,
+  "revision": 2,
   "name": "产品路线图",
   "category": "工作",
   "sort": 150,
   "enabled": true,
-  "description": "收藏按钮已经够快，下一步该优化什么？",
+  "description": "我负责一款稍后读工具。团队只有两周时间，需要从续读、筛选和提醒中选出一件先做。",
   "cover": "cover",
   "board": {
     "id": "roadmap",
@@ -16,87 +16,115 @@
     "viewport": {
       "x": 0,
       "y": 0,
-      "zoom": 0.88
+      "zoom": 0.92
     }
   },
   "cards": [
     {
       "id": "c1",
-      "type": "image",
-      "boardId": "roadmap",
-      "columnId": null,
-      "order": 0,
-      "x": 624,
-      "y": 48,
-      "width": 552,
-      "zIndex": 1,
-      "assetId": "cover",
-      "caption": "示意图",
-      "naturalWidth": 960,
-      "naturalHeight": 640
-    },
-    {
-      "id": "c2",
       "type": "note",
       "boardId": "roadmap",
       "columnId": null,
-      "order": 1,
-      "x": 48,
-      "y": 48,
-      "width": 552,
-      "zIndex": 2,
-      "html": "<p><strong>让收藏的文章被读完</strong><br>午休时能快速选到一篇，第二次打开能接着读。</p>"
+      "order": 0,
+      "x": 40,
+      "y": 40,
+      "width": 505,
+      "zIndex": 1,
+      "html": "<p><strong>本轮目标　让读到一半的人接得上</strong><br>季度讨论稿 · 模拟数据。两周，1 名前端、1 名设计师。<br>用户已经收藏并开始阅读，下次打开却不知道读到哪儿。先试“继续上次阅读”，不改收藏入口。</p>",
+      "tint": "sage"
     },
     {
-      "id": "c3",
+      "id": "c2",
       "type": "table",
       "boardId": "roadmap",
       "columnId": null,
-      "order": 2,
-      "x": 48,
-      "y": 272,
-      "width": 552,
-      "zIndex": 3,
+      "order": 1,
+      "x": 40,
+      "y": 180,
+      "width": 505,
+      "zIndex": 2,
       "headers": [
-        "机会",
-        "证据",
-        "选择"
+        "同周新增收藏",
+        "篇数",
+        "占 1,000 篇"
       ],
       "rows": [
         [
           {
-            "text": "记住段落"
+            "text": "收藏成功"
           },
           {
-            "text": "4 人提到"
+            "text": "1,000"
           },
           {
-            "text": "先验证"
+            "text": "100%"
           }
         ],
         [
           {
-            "text": "只推荐一篇"
+            "text": "七日内打开"
           },
           {
-            "text": "选择困难"
+            "text": "620"
           },
           {
-            "text": "试原型"
+            "text": "62%"
           }
         ],
         [
           {
-            "text": "跨设备接续"
+            "text": "读到正文一半"
           },
           {
-            "text": "仅 1 人提到"
+            "text": "340"
           },
           {
-            "text": "先补访"
+            "text": "34%"
+          }
+        ],
+        [
+          {
+            "text": "七日内读完"
+          },
+          {
+            "text": "180"
+          },
+          {
+            "text": "18%"
+          }
+        ],
+        [
+          {
+            "text": "过半但未读完"
+          },
+          {
+            "text": "160"
+          },
+          {
+            "text": "16%"
           }
         ]
+      ],
+      "columnWidths": [
+        225,
+        96,
+        182
       ]
+    },
+    {
+      "id": "c3",
+      "type": "image",
+      "boardId": "roadmap",
+      "columnId": null,
+      "order": 2,
+      "x": 569,
+      "y": 40,
+      "width": 625,
+      "zIndex": 3,
+      "caption": "交互草图 · 列表显示进度，回到上次段落，读完可选记一句",
+      "assetId": "resume",
+      "naturalWidth": 960,
+      "naturalHeight": 640
     },
     {
       "id": "c4",
@@ -104,23 +132,130 @@
       "boardId": "roadmap",
       "columnId": null,
       "order": 3,
-      "x": 48,
-      "y": 496,
-      "width": 552,
+      "x": 40,
+      "y": 520,
+      "width": 310,
       "zIndex": 4,
-      "html": "<p><strong>怎么判断有用？</strong><br>让五个人隔天再次打开长文，至少四人不需要从头找段落。</p>"
+      "html": "<p><strong>访谈里的两种停顿</strong><br>6 人回访中 4 人说重新找段落很烦。另 2 人是文章太长，暂时没空读。<br>上次试过“短文优先”，点击增加，长文依然没人回来。</p>"
     },
     {
       "id": "c5",
-      "type": "note",
+      "type": "table",
       "boardId": "roadmap",
       "columnId": null,
       "order": 4,
-      "x": 624,
-      "y": 496,
-      "width": 552,
+      "x": 374,
+      "y": 520,
+      "width": 820,
       "zIndex": 5,
-      "html": "<p><strong>上轮短文筛选测试</strong><br>能找到短文的人从 2 人变成 4 人。保留入口，接下来观察能否读完。</p>"
+      "headers": [
+        "候选",
+        "证据与顾虑",
+        "本轮选择",
+        "何时再看"
+      ],
+      "rows": [
+        [
+          {
+            "text": "记住阅读位置"
+          },
+          {
+            "text": "反复找段落，直接影响续读"
+          },
+          {
+            "text": "先做本机定位"
+          },
+          {
+            "text": "第 2 周看找回率"
+          }
+        ],
+        [
+          {
+            "text": "按时长筛选"
+          },
+          {
+            "text": "有用，但对读到一半的人帮助小"
+          },
+          {
+            "text": "沿用现有筛选"
+          },
+          {
+            "text": "续读后仍弃读"
+          }
+        ],
+        [
+          {
+            "text": "晚间提醒"
+          },
+          {
+            "text": "容易打断，尚未问过接受度"
+          },
+          {
+            "text": "先访谈，不开发"
+          },
+          {
+            "text": "自愿订阅有需求"
+          }
+        ],
+        [
+          {
+            "text": "读完写一句"
+          },
+          {
+            "text": "可做回顾，可能拖慢退出"
+          },
+          {
+            "text": "只留草图"
+          },
+          {
+            "text": "读完率稳定后"
+          }
+        ]
+      ],
+      "columnWidths": [
+        155,
+        275,
+        183,
+        205
+      ]
+    },
+    {
+      "id": "c6",
+      "type": "note",
+      "boardId": "roadmap",
+      "columnId": null,
+      "order": 5,
+      "x": 40,
+      "y": 712,
+      "width": 362,
+      "zIndex": 6,
+      "html": "<p><strong>第一周　先把位置存对</strong><br>只记最后一次停留的段落和文内位置。列表展示最近一篇未读完的内容。<br>文章更新找不到原段落时，从章首打开并提示位置变化。读完后从续读位移除。</p>"
+    },
+    {
+      "id": "c7",
+      "type": "note",
+      "boardId": "roadmap",
+      "columnId": null,
+      "order": 6,
+      "x": 426,
+      "y": 712,
+      "width": 366,
+      "zIndex": 7,
+      "html": "<p><strong>第二周　怎么分组</strong><br>按用户随机分组，旧版做对照，唯一差别是续读入口。每篇收藏满七天后再入统计。<br>分母为组内新增收藏，不把重复打开当成新收藏。先跑两周，再等最后一批满七天。</p>",
+      "tint": "sky"
+    },
+    {
+      "id": "c8",
+      "type": "note",
+      "boardId": "roadmap",
+      "columnId": null,
+      "order": 7,
+      "x": 816,
+      "y": 712,
+      "width": 378,
+      "zIndex": 8,
+      "html": "<p><strong>复盘时能叫停</strong><br>读完指到达末段并停留 5 秒。目标比同期对照提高 4 个百分点，18% 是历史参考。<br>有人被带到另一篇文章立即关入口。样本不够就延长观察，不把几次点击当结论。</p>",
+      "tint": "sand"
     }
   ],
   "lines": [],
@@ -128,6 +263,10 @@
     "cover": {
       "file": "roadmap.jpg",
       "alt": "不同长度的彩色路径从一个起点分开，提示产品取舍。"
+    },
+    "resume": {
+      "file": "resume.jpg",
+      "alt": "交互草图 · 列表显示进度，回到上次段落，读完可选记一句"
     }
   }
 }

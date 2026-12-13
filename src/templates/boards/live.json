@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "id": "live",
-  "revision": 1,
+  "revision": 2,
   "name": "直播带货策划",
   "category": "工作",
   "sort": 140,
   "enabled": true,
-  "description": "一小时里，怎样让新手听懂两款茶的区别？",
+  "description": "21:00 开播，两款春茶，四十分钟。主播只管说清区别，场控按分钟切机位、核对链接和库存。",
   "cover": "cover",
   "board": {
     "id": "live",
@@ -16,137 +16,243 @@
     "viewport": {
       "x": 0,
       "y": 0,
-      "zoom": 0.88
+      "zoom": 0.85
     }
   },
   "cards": [
     {
       "id": "c1",
-      "type": "image",
-      "boardId": "live",
-      "columnId": null,
-      "order": 0,
-      "x": 912,
-      "y": 48,
-      "width": 264,
-      "zIndex": 1,
-      "assetId": "cover",
-      "caption": "示意图",
-      "naturalWidth": 960,
-      "naturalHeight": 640
-    },
-    {
-      "id": "c2",
       "type": "table",
       "boardId": "live",
       "columnId": null,
-      "order": 1,
-      "x": 48,
-      "y": 48,
-      "width": 840,
-      "zIndex": 2,
+      "order": 0,
+      "x": 40,
+      "y": 40,
+      "width": 805,
+      "zIndex": 1,
       "headers": [
-        "分钟",
-        "环节",
-        "主持",
-        "场控"
+        "21:00 开播",
+        "主播动作",
+        "场控口令",
+        "画面与商品"
       ],
       "rows": [
         [
           {
-            "text": "00–05"
+            "text": "00–03 分"
           },
           {
-            "text": "开场"
+            "text": "两杯并排，介绍杯垫"
           },
           {
-            "text": "口味投票"
+            "text": "切正面，确认收音"
           },
           {
-            "text": "置顶选项"
+            "text": "左白右蓝，先不上架"
           }
         ],
         [
           {
-            "text": "05–20"
+            "text": "03–08 分"
           },
           {
-            "text": "试饮"
+            "text": "展示 A 干茶和叶底"
           },
           {
-            "text": "展示茶汤"
+            "text": "切俯拍，白杯入画"
           },
           {
-            "text": "切侧机位"
+            "text": "1 号 A，50 g"
           }
         ],
         [
           {
-            "text": "20–40"
+            "text": "08–13 分"
           },
           {
-            "text": "对比"
+            "text": "展示 B，同样的杯量"
           },
           {
-            "text": "同温冲泡"
+            "text": "蓝杯靠近，不换边"
           },
           {
-            "text": "核对库存"
+            "text": "2 号 B，50 g"
           }
         ],
         [
           {
-            "text": "40–55"
+            "text": "13–20 分"
           },
           {
-            "text": "答疑"
+            "text": "同温试喝，比较回味"
           },
           {
-            "text": "展示规格"
+            "text": "收集甜感与浓淡问题"
           },
           {
-            "text": "记录留言"
+            "text": "双杯同框"
           }
         ],
         [
           {
-            "text": "55–60"
+            "text": "20–25 分"
           },
           {
-            "text": "收尾"
+            "text": "复述适合谁，再报规格"
           },
           {
-            "text": "复述发货"
+            "text": "逐条核价，撤错链"
           },
           {
-            "text": "交接客服"
+            "text": "先 1 后 2"
+          }
+        ],
+        [
+          {
+            "text": "25–31 分"
+          },
+          {
+            "text": "反问观众平常怎么喝"
+          },
+          {
+            "text": "读两条相反偏好"
+          },
+          {
+            "text": "侧机，展示第二泡"
+          }
+        ],
+        [
+          {
+            "text": "31–36 分"
+          },
+          {
+            "text": "解释发货批次与包装"
+          },
+          {
+            "text": "核余量，不报估数"
+          },
+          {
+            "text": "切包装背标"
+          }
+        ],
+        [
+          {
+            "text": "36–40 分"
+          },
+          {
+            "text": "回答剩余问题，预告回访"
+          },
+          {
+            "text": "记未答项，留片尾"
+          },
+          {
+            "text": "回到正面收杯"
           }
         ]
+      ],
+      "columnWidths": [
+        118,
+        227,
+        216,
+        242
       ]
     },
     {
+      "id": "c2",
+      "type": "image",
+      "boardId": "live",
+      "columnId": null,
+      "order": 1,
+      "x": 869,
+      "y": 40,
+      "width": 323,
+      "zIndex": 2,
+      "caption": "布景示意 · 白杯始终放主播右手边",
+      "assetId": "cover",
+      "naturalWidth": 960,
+      "naturalHeight": 640
+    },
+    {
       "id": "c3",
-      "type": "note",
+      "type": "image",
       "boardId": "live",
       "columnId": null,
       "order": 2,
-      "x": 912,
-      "y": 272,
-      "width": 264,
+      "x": 869,
+      "y": 319,
+      "width": 323,
       "zIndex": 3,
-      "html": "<p><strong>开场先把两杯茶端进画面。</strong><br>今天想喝清爽一点的，还是浓一点的？左边还是右边？</p>"
+      "caption": "干茶实拍参考 · 上播需换当批茶样",
+      "assetId": "tea",
+      "naturalWidth": 760,
+      "naturalHeight": 760
     },
     {
       "id": "c4",
-      "type": "note",
+      "type": "table",
       "boardId": "live",
       "columnId": null,
       "order": 3,
-      "x": 48,
-      "y": 496,
-      "width": 552,
+      "x": 40,
+      "y": 364,
+      "width": 500,
       "zIndex": 4,
-      "html": "<p>镜头起雾先切侧机位。某款缺货就撤链接，不临时承诺补货时间。</p>"
+      "headers": [
+        "演练货盘",
+        "净重",
+        "单价",
+        "开场可售"
+      ],
+      "rows": [
+        [
+          {
+            "text": "1 号 · 山前"
+          },
+          {
+            "text": "50 g"
+          },
+          {
+            "text": "68 元"
+          },
+          {
+            "text": "36 罐"
+          }
+        ],
+        [
+          {
+            "text": "2 号 · 云岭"
+          },
+          {
+            "text": "50 g"
+          },
+          {
+            "text": "88 元"
+          },
+          {
+            "text": "24 罐"
+          }
+        ],
+        [
+          {
+            "text": "试饮样品"
+          },
+          {
+            "text": "各 1 罐"
+          },
+          {
+            "text": "不售"
+          },
+          {
+            "text": "已另留"
+          }
+        ]
+      ],
+      "columnWidths": [
+        172,
+        83,
+        94,
+        149
+      ]
     },
     {
       "id": "c5",
@@ -154,18 +260,94 @@
       "boardId": "live",
       "columnId": null,
       "order": 4,
-      "x": 624,
-      "y": 496,
-      "width": 552,
+      "x": 564,
+      "y": 364,
+      "width": 281,
       "zIndex": 5,
-      "html": "<p>下播后把未答问题交给客服。下次在杯垫上印左右标记，方便观众回答。</p>"
+      "html": "<p><strong>开场词　看屏幕左右</strong><br>“白杯在你们左手边，蓝杯在右边。今天不加糖，两杯放到差不多温度再喝。你先猜一猜，哪杯喝完嘴里还留着香？”</p>",
+      "tint": "sage"
+    },
+    {
+      "id": "c6",
+      "type": "note",
+      "boardId": "live",
+      "columnId": null,
+      "order": 5,
+      "x": 40,
+      "y": 523,
+      "width": 374,
+      "zIndex": 6,
+      "html": "<p><strong>20 分钟　两个选择</strong><br>“我自己早上更爱白杯，第一口清爽。配点心时会选蓝杯，喝完再吃一口，味道还在。两罐都是 50 克，先按平常习惯选一种就好。”</p>"
+    },
+    {
+      "id": "c7",
+      "type": "note",
+      "boardId": "live",
+      "columnId": null,
+      "order": 6,
+      "x": 438,
+      "y": 523,
+      "width": 407,
+      "zIndex": 7,
+      "html": "<p><strong>只在耳返里说</strong><br>镜头起雾 → 切正面，让主播读评论。<br>链接和罐身对不上 → 先撤链接，逐字核对再恢复。<br>某款售完 → 说清余量，不把另一款当同款发。</p>",
+      "tint": "blush"
+    },
+    {
+      "id": "c8",
+      "type": "todo",
+      "boardId": "live",
+      "columnId": null,
+      "order": 7,
+      "x": 869,
+      "y": 705,
+      "width": 323,
+      "zIndex": 8,
+      "title": "下播后半小时",
+      "items": [
+        {
+          "id": "t7-0",
+          "text": "演练前清点试饮样品",
+          "done": true
+        },
+        {
+          "id": "t7-1",
+          "text": "导出未答问题，交客服回访",
+          "done": false
+        },
+        {
+          "id": "t7-2",
+          "text": "复核仓库余量和错链时段",
+          "done": false
+        },
+        {
+          "id": "t7-3",
+          "text": "剪下 13 分钟的同温对比",
+          "done": false
+        }
+      ]
+    },
+    {
+      "id": "c9",
+      "type": "note",
+      "boardId": "live",
+      "columnId": null,
+      "order": 8,
+      "x": 40,
+      "y": 663,
+      "width": 805,
+      "zIndex": 9,
+      "html": "<p><strong>给客服的交接单　模拟记录</strong><br>21:17 问开罐后怎么保存，拍两只罐子的背标再回。21:31 有人问礼袋是否另收费，先和仓库确认本批包装。答复完在当场记录补上时间，下一场把两个问题放进开场。</p>"
     }
   ],
   "lines": [],
   "assets": {
     "cover": {
       "file": "live.jpg",
-      "alt": "双茶样、试饮杯与直播机位，演示一眼能看懂的对比台。"
+      "alt": "布景示意 · 白杯始终放主播右手边"
+    },
+    "tea": {
+      "file": "tea.jpg",
+      "alt": "干茶实拍参考 · 上播需换当批茶样"
     }
   }
 }

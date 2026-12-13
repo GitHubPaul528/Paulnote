@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "id": "week",
-  "revision": 1,
+  "revision": 2,
   "name": "每周计划",
   "category": "生活",
   "sort": 50,
   "enabled": true,
-  "description": "工作日只有两个晚上有空，周日要带一件作品回家。",
+  "description": "周二练手，周四取件。把上月烧好的杯子送给姐姐，把这周刚做的留在工作室。",
   "cover": "cover",
   "board": {
     "id": "week",
@@ -16,7 +16,7 @@
     "viewport": {
       "x": 0,
       "y": 0,
-      "zoom": 0.78
+      "zoom": 0.89
     }
   },
   "cards": [
@@ -26,9 +26,9 @@
       "boardId": "week",
       "columnId": null,
       "order": 0,
-      "x": 48,
-      "y": 48,
-      "width": 312,
+      "x": 40,
+      "y": 40,
+      "width": 304,
       "zIndex": 1,
       "title": "待安排",
       "collapsed": false
@@ -41,9 +41,10 @@
       "order": 0,
       "x": 0,
       "y": 0,
-      "width": 288,
+      "width": 300,
       "zIndex": 2,
-      "html": "<p><strong>挑一只青釉杯</strong><br>周末前<br>带回一只握持舒服的成品。</p>"
+      "html": "<p><strong>周日午饭前，装好一只杯子</strong><br>姐姐搬新家，喜欢喝热牛奶。想送她一只手捧起来不硌指节的杯子。先从上月烧好的两只里挑，不拿本周的新坯赶时间。</p>",
+      "tint": "sand"
     },
     {
       "id": "c3",
@@ -53,131 +54,129 @@
       "order": 1,
       "x": 0,
       "y": 0,
-      "width": 288,
+      "width": 280,
       "zIndex": 3,
-      "title": "",
+      "title": "等工作室回信",
       "items": [
         {
-          "id": "t3-0",
-          "text": "试握杯把",
+          "id": "t2-0",
+          "text": "问青釉杯是否已出窑",
+          "done": true
+        },
+        {
+          "id": "t2-1",
+          "text": "确认白釉杯也能试拿",
           "done": false
         },
         {
-          "id": "t3-1",
-          "text": "检查杯底",
+          "id": "t2-2",
+          "text": "约周四 20:30 前取件",
           "done": false
         }
       ]
     },
     {
       "id": "c4",
+      "type": "note",
+      "boardId": "week",
+      "columnId": "c1",
+      "order": 2,
+      "x": 0,
+      "y": 0,
+      "width": 300,
+      "zIndex": 4,
+      "html": "<p><strong>备选方案</strong><br>如果两只都不合适，改送一张双人体验课的手写邀请。杯子等下一窑，不在周六晚上临时买。</p>"
+    },
+    {
+      "id": "c5",
       "type": "column",
       "boardId": "week",
       "columnId": null,
       "order": 1,
-      "x": 384,
-      "y": 48,
-      "width": 312,
-      "zIndex": 4,
+      "x": 368,
+      "y": 40,
+      "width": 304,
+      "zIndex": 5,
       "title": "已排时间",
       "collapsed": false
     },
     {
-      "id": "c5",
+      "id": "c6",
       "type": "note",
       "boardId": "week",
-      "columnId": "c4",
+      "columnId": "c5",
       "order": 0,
       "x": 0,
       "y": 0,
-      "width": 288,
-      "zIndex": 5,
-      "html": "<p><strong>听老师反馈</strong><br>周四 19:00<br>只问一个最想改的动作。</p>"
+      "width": 300,
+      "zIndex": 6,
+      "html": "<p><strong>周二　19:00–21:00</strong><br>18:20 从公司走。前 15 分钟称三份等重的泥，留 70 分钟拉三只直筒，最后收台并拍下侧面。只比较口沿。</p>"
     },
     {
-      "id": "c6",
+      "id": "c7",
       "type": "todo",
       "boardId": "week",
-      "columnId": "c4",
+      "columnId": "c5",
       "order": 1,
       "x": 0,
       "y": 0,
-      "width": 288,
-      "zIndex": 6,
-      "title": "",
+      "width": 280,
+      "zIndex": 7,
+      "title": "帆布袋打包",
       "items": [
         {
           "id": "t6-0",
-          "text": "带上杯口照片",
+          "text": "围裙、短指甲刷",
           "done": true
         },
         {
           "id": "t6-1",
-          "text": "记录建议",
+          "text": "带上次的断面照片",
+          "done": false
+        },
+        {
+          "id": "t6-2",
+          "text": "取件用毛巾和纸盒",
           "done": false
         }
       ]
     },
     {
-      "id": "c7",
-      "type": "column",
-      "boardId": "week",
-      "columnId": null,
-      "order": 2,
-      "x": 720,
-      "y": 48,
-      "width": 312,
-      "zIndex": 7,
-      "title": "已完成",
-      "collapsed": false
-    },
-    {
       "id": "c8",
       "type": "note",
       "boardId": "week",
-      "columnId": "c7",
-      "order": 0,
+      "columnId": "c5",
+      "order": 2,
       "x": 0,
       "y": 0,
-      "width": 288,
+      "width": 300,
       "zIndex": 8,
-      "html": "<p><strong>练习拉坯</strong><br>周二 20:00<br>拉坯两次，记录口沿变形。<br>55 分钟<br>每周复盘：这次先练稳定<br>第二次把动作放慢，杯口比第一次更均匀。下一次只改变手部支点。</p>"
+      "html": "<p><strong>周四　19:30–20:30</strong><br>先请老师看周二的侧面照，再比青釉、白釉两只旧杯。试放进纸盒，拍下釉色和底款。回程顺路取贺卡。</p>",
+      "tint": "sky"
     },
     {
       "id": "c9",
-      "type": "todo",
+      "type": "note",
       "boardId": "week",
-      "columnId": "c7",
-      "order": 1,
+      "columnId": "c5",
+      "order": 3,
       "x": 0,
       "y": 0,
-      "width": 288,
+      "width": 300,
       "zIndex": 9,
-      "title": "",
-      "items": [
-        {
-          "id": "t9-0",
-          "text": "完成练习",
-          "done": true
-        },
-        {
-          "id": "t9-1",
-          "text": "留两张对照照片",
-          "done": true
-        }
-      ]
+      "html": "<p><strong>周日　11:10</strong><br>在地铁站碰头。别把贺卡写成作业总结，告诉她我一直记得她家的那只蓝杯子。</p>"
     },
     {
       "id": "c10",
       "type": "column",
       "boardId": "week",
       "columnId": null,
-      "order": 3,
-      "x": 1056,
-      "y": 48,
-      "width": 312,
+      "order": 2,
+      "x": 696,
+      "y": 40,
+      "width": 304,
       "zIndex": 10,
-      "title": "顺延",
+      "title": "已完成",
       "collapsed": false
     },
     {
@@ -188,9 +187,10 @@
       "order": 0,
       "x": 0,
       "y": 0,
-      "width": 288,
+      "width": 300,
       "zIndex": 11,
-      "html": "<p><strong>成套茶具</strong><br>下周再评估<br>先挑一件器型练习。<br>每周复盘：为什么顺延<br>本周只有两个晚上，先把时间留给反馈。</p>"
+      "html": "<p><strong>上周试杯　我一直抓得太紧</strong><br>第 1 只口沿外翻，第 2 只杯壁上厚下薄，第 3 只好一些。老师让我把手指抬起的那一刻也拍进去。</p>",
+      "tint": "sage"
     },
     {
       "id": "c12",
@@ -200,28 +200,95 @@
       "order": 1,
       "x": 0,
       "y": 0,
-      "width": 288,
+      "width": 280,
       "zIndex": 12,
-      "title": "",
+      "title": "本周一晚饭后",
       "items": [
         {
-          "id": "t12-0",
-          "text": "确认工作室空位",
-          "done": false
+          "id": "t11-0",
+          "text": "取消周三候补课",
+          "done": true
         },
         {
-          "id": "t12-1",
-          "text": "决定是否继续",
-          "done": false
+          "id": "t11-1",
+          "text": "把三张侧面照放到同一相册",
+          "done": true
+        },
+        {
+          "id": "t11-2",
+          "text": "量旧盒内宽 12 厘米",
+          "done": true
         }
       ]
+    },
+    {
+      "id": "c13",
+      "type": "note",
+      "boardId": "week",
+      "columnId": "c10",
+      "order": 2,
+      "x": 0,
+      "y": 0,
+      "width": 300,
+      "zIndex": 13,
+      "html": "<p><strong>时间账</strong><br>这周只排了 3 小时在工作室，另外两次往返共约 2 小时。周三不约课，留给洗衣服和早点睡。</p>"
+    },
+    {
+      "id": "c14",
+      "type": "column",
+      "boardId": "week",
+      "columnId": null,
+      "order": 3,
+      "x": 1024,
+      "y": 40,
+      "width": 304,
+      "zIndex": 14,
+      "title": "顺延",
+      "collapsed": false
+    },
+    {
+      "id": "c15",
+      "type": "note",
+      "boardId": "week",
+      "columnId": "c14",
+      "order": 0,
+      "x": 0,
+      "y": 0,
+      "width": 300,
+      "zIndex": 15,
+      "html": "<p><strong>成套茶具　下月再说</strong><br>杯身还没做稳就想配壶，光选釉就能耗掉一晚。先连续做出三只差不多高的杯子再排。</p>"
+    },
+    {
+      "id": "c16",
+      "type": "note",
+      "boardId": "week",
+      "columnId": "c14",
+      "order": 1,
+      "x": 0,
+      "y": 0,
+      "width": 300,
+      "zIndex": 16,
+      "html": "<p><strong>釉片册　等日光</strong><br>台灯下的青灰和窗边看起来差很多。周六若是阴天，带上一张白纸，下次去工作室再拍。</p>"
+    },
+    {
+      "id": "c17",
+      "type": "note",
+      "boardId": "week",
+      "columnId": "c14",
+      "order": 2,
+      "x": 0,
+      "y": 0,
+      "width": 300,
+      "zIndex": 17,
+      "html": "<p><strong>不补课的约定</strong><br>周二加班就只保留周四取件。周日的礼物和这周拉了几只坯是两回事。</p>",
+      "tint": "sand"
     }
   ],
   "lines": [],
   "assets": {
     "cover": {
       "file": "week.jpg",
-      "alt": "不同完成度的陶杯让一周目标有可见的参照。"
+      "alt": "陶轮上手掌收拢湿泥的黑白实拍"
     }
   }
 }

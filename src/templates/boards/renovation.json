@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "id": "renovation",
-  "revision": 1,
+  "revision": 2,
   "name": "装修计划",
   "category": "生活",
   "sort": 160,
   "enabled": true,
-  "description": "从量房到入住，哪些决定必须在开工前做完？",
+  "description": "两居室局部翻新｜每次付尾款前，把原报价、变更理由和复验记录放在一起。",
   "cover": "cover",
   "board": {
     "id": "renovation",
@@ -16,54 +16,87 @@
     "viewport": {
       "x": 0,
       "y": 0,
-      "zoom": 0.88
+      "zoom": 0.92
     }
   },
   "cards": [
     {
       "id": "c1",
-      "type": "image",
-      "boardId": "renovation",
-      "columnId": null,
-      "order": 0,
-      "x": 48,
-      "y": 48,
-      "width": 264,
-      "zIndex": 1,
-      "assetId": "cover",
-      "caption": "示意图",
-      "naturalWidth": 960,
-      "naturalHeight": 640
-    },
-    {
-      "id": "c2",
       "type": "table",
       "boardId": "renovation",
       "columnId": null,
-      "order": 1,
-      "x": 336,
-      "y": 48,
-      "width": 840,
-      "zIndex": 2,
+      "order": 0,
+      "x": 40,
+      "y": 40,
+      "width": 778,
+      "zIndex": 1,
       "headers": [
-        "项目",
-        "报价（元）",
-        "实付（元）",
-        "备注"
+        "分项 · 示例（元）",
+        "原报价",
+        "增减",
+        "确认价",
+        "已付",
+        "待付"
       ],
       "rows": [
         [
           {
-            "text": "餐厅吊灯"
+            "text": "墙面修补"
           },
           {
-            "text": "1200"
+            "text": "6,800"
+          },
+          {
+            "text": "+400"
+          },
+          {
+            "text": "7,200"
+          },
+          {
+            "text": "6,000"
+          },
+          {
+            "text": "1,200"
+          }
+        ],
+        [
+          {
+            "text": "地板与收边"
+          },
+          {
+            "text": "9,600"
+          },
+          {
+            "text": "−300"
+          },
+          {
+            "text": "9,300"
+          },
+          {
+            "text": "9,300"
           },
           {
             "text": "0"
+          }
+        ],
+        [
+          {
+            "text": "餐区灯具"
           },
           {
-            "text": "试灯"
+            "text": "1,800"
+          },
+          {
+            "text": "+200"
+          },
+          {
+            "text": "2,000"
+          },
+          {
+            "text": "1,200"
+          },
+          {
+            "text": "800"
           }
         ],
         [
@@ -71,44 +104,85 @@
             "text": "玄关柜"
           },
           {
-            "text": "6200"
+            "text": "7,500"
           },
           {
-            "text": "3100"
+            "text": "0"
           },
           {
-            "text": "订金"
+            "text": "7,500"
+          },
+          {
+            "text": "5,000"
+          },
+          {
+            "text": "2,500"
           }
         ],
         [
           {
-            "text": "主卧窗帘"
+            "text": "清运保洁"
           },
           {
-            "text": "2000"
+            "text": "1,000"
           },
           {
-            "text": "1600"
+            "text": "0"
           },
           {
-            "text": "待复验"
+            "text": "1,000"
+          },
+          {
+            "text": "500"
+          },
+          {
+            "text": "500"
           }
         ],
         [
           {
-            "text": "客厅地板"
+            "text": "合计"
           },
           {
-            "text": "9600"
+            "text": "26,700"
           },
           {
-            "text": "9600"
+            "text": "+300"
           },
           {
-            "text": "已签收"
+            "text": "27,000"
+          },
+          {
+            "text": "22,000"
+          },
+          {
+            "text": "5,000"
           }
         ]
+      ],
+      "columnWidths": [
+        186,
+        122,
+        112,
+        122,
+        118,
+        116
       ]
+    },
+    {
+      "id": "c2",
+      "type": "image",
+      "boardId": "renovation",
+      "columnId": null,
+      "order": 1,
+      "x": 842,
+      "y": 40,
+      "width": 350,
+      "zIndex": 2,
+      "caption": "餐区示意 · 现场复验要把桌面和吊灯一起拍进来",
+      "assetId": "cover",
+      "naturalWidth": 960,
+      "naturalHeight": 640
     },
     {
       "id": "c3",
@@ -116,40 +190,24 @@
       "boardId": "renovation",
       "columnId": null,
       "order": 2,
-      "x": 48,
-      "y": 272,
-      "width": 264,
+      "x": 40,
+      "y": 298,
+      "width": 379,
       "zIndex": 3,
-      "html": "<p><strong>餐厅吊灯</strong><br>坐在餐椅上看样灯，眼睛不能直接看到发光面。</p>"
+      "html": "<p><strong>周五对账　先别按原报价结</strong><br>原预算 30,000 元，确认价 27,000 元。未动用的 3,000 元和还要付的 5,000 元分开记。<br>本周先核墙面和灯具，两项都通过再安排 2,000 元。</p>",
+      "tint": "sage"
     },
     {
       "id": "c4",
-      "type": "todo",
+      "type": "note",
       "boardId": "renovation",
       "columnId": null,
       "order": 3,
-      "x": 48,
-      "y": 496,
-      "width": 552,
+      "x": 443,
+      "y": 298,
+      "width": 375,
       "zIndex": 4,
-      "title": "",
-      "items": [
-        {
-          "id": "t4-0",
-          "text": "玄关柜开门试碰撞",
-          "done": false
-        },
-        {
-          "id": "t4-1",
-          "text": "周六复查窗帘中缝漏光",
-          "done": false
-        },
-        {
-          "id": "t4-2",
-          "text": "收好地板保修单",
-          "done": false
-        }
-      ]
+      "html": "<p><strong>变更簿　只认双方确认的版本</strong><br>V2　门后旧漆起皮，补做加 400。<br>V3　退掉一箱未开封地板，减 300。<br>V4　餐桌移位后灯具位置调整，加 200。<br>柜内层板还没定，不计入本轮。</p>"
     },
     {
       "id": "c5",
@@ -157,18 +215,158 @@
       "boardId": "renovation",
       "columnId": null,
       "order": 4,
-      "x": 624,
-      "y": 496,
-      "width": 552,
+      "x": 842,
+      "y": 337,
+      "width": 350,
       "zIndex": 5,
-      "html": "<p>客厅门口收边已复验，余板两块放在储物间。票据与保修单放在资料夹 A。</p>"
+      "html": "<p><strong>问题 06　餐桌中心偏了</strong><br>周二把桌子放回常用位置，灯位相对桌面中心偏右。请安装方周五到场再确认。<br>复验照从门框正中拍，同一张里带上桌边和灯罩。</p>",
+      "tint": "blush"
+    },
+    {
+      "id": "c6",
+      "type": "image",
+      "boardId": "renovation",
+      "columnId": null,
+      "order": 5,
+      "x": 40,
+      "y": 477,
+      "width": 255,
+      "zIndex": 6,
+      "caption": "拼接方式参考 · 非现场凭证",
+      "assetId": "floor",
+      "naturalWidth": 570,
+      "naturalHeight": 760
+    },
+    {
+      "id": "c7",
+      "type": "note",
+      "boardId": "renovation",
+      "columnId": null,
+      "order": 6,
+      "x": 319,
+      "y": 477,
+      "width": 284,
+      "zIndex": 7,
+      "html": "<p><strong>已关 04　卧室门口</strong><br>收边重新压平，周三开合房门三次，没有再擦到。地板款已结清。<br>余板两块放进储物间，包装上保留同批色号。</p>"
+    },
+    {
+      "id": "c8",
+      "type": "table",
+      "boardId": "renovation",
+      "columnId": null,
+      "order": 7,
+      "x": 627,
+      "y": 477,
+      "width": 565,
+      "zIndex": 8,
+      "headers": [
+        "交付物",
+        "案例归档位置",
+        "缺什么"
+      ],
+      "rows": [
+        [
+          {
+            "text": "墙面增项"
+          },
+          {
+            "text": "02 变更 / V2"
+          },
+          {
+            "text": "复验全景"
+          }
+        ],
+        [
+          {
+            "text": "地板退货"
+          },
+          {
+            "text": "03 票据 / 04"
+          },
+          {
+            "text": "已核 300"
+          }
+        ],
+        [
+          {
+            "text": "餐区灯位"
+          },
+          {
+            "text": "04 现场 / 06"
+          },
+          {
+            "text": "复测照"
+          }
+        ],
+        [
+          {
+            "text": "玄关柜"
+          },
+          {
+            "text": "05 柜体 / 01"
+          },
+          {
+            "text": "五金清单"
+          }
+        ]
+      ],
+      "columnWidths": [
+        145,
+        240,
+        178
+      ]
+    },
+    {
+      "id": "c9",
+      "type": "todo",
+      "boardId": "renovation",
+      "columnId": null,
+      "order": 8,
+      "x": 319,
+      "y": 639,
+      "width": 284,
+      "zIndex": 9,
+      "title": "周五去现场",
+      "items": [
+        {
+          "id": "t8-0",
+          "text": "带报价 V4 与卷尺",
+          "done": true
+        },
+        {
+          "id": "t8-1",
+          "text": "自然光下看门后补漆",
+          "done": false
+        },
+        {
+          "id": "t8-2",
+          "text": "复核灯位，补拍同角度照片",
+          "done": false
+        }
+      ]
+    },
+    {
+      "id": "c10",
+      "type": "note",
+      "boardId": "renovation",
+      "columnId": null,
+      "order": 9,
+      "x": 627,
+      "y": 669,
+      "width": 565,
+      "zIndex": 10,
+      "html": "<p><strong>交钥匙前最后一趟</strong><br>柜门逐一开合，按五金清单点齐备用件，再约清运。等柜体复验、清运确认后，分别核销 2,500 和 500 元。<br>拍完水电表读数，备份票据和保修页。</p>"
     }
   ],
   "lines": [],
   "assets": {
     "cover": {
       "file": "renovation.jpg",
-      "alt": "平面图与材料小样对应到房间，帮助核对选材与预算。"
+      "alt": "餐区示意 · 现场复验要把桌面和吊灯一起拍进来"
+    },
+    "floor": {
+      "file": "floor.jpg",
+      "alt": "拼接方式参考 · 非现场凭证"
     }
   }
 }

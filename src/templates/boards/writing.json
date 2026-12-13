@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "id": "writing",
-  "revision": 1,
+  "revision": 2,
   "name": "写作选题",
   "category": "创作",
   "sort": 120,
   "enabled": true,
-  "description": "第一炉面包还没出炉，谁已经开始了一天？",
+  "description": "社区周刊人物稿｜第一位顾客到来之前，店里已经过了多久？用两个人的时间表写一家面包房。",
   "cover": "cover",
   "board": {
     "id": "writing",
@@ -16,7 +16,7 @@
     "viewport": {
       "x": 0,
       "y": 0,
-      "zoom": 0.88
+      "zoom": 0.86
     }
   },
   "cards": [
@@ -26,26 +26,29 @@
       "boardId": "writing",
       "columnId": null,
       "order": 0,
-      "x": 48,
-      "y": 48,
-      "width": 264,
+      "x": 40,
+      "y": 40,
+      "width": 324,
       "zIndex": 1,
+      "caption": "面包房氛围示意 · 开门前那一扇亮窗",
       "assetId": "cover",
-      "caption": "示意图",
       "naturalWidth": 960,
       "naturalHeight": 640
     },
     {
       "id": "c2",
-      "type": "note",
+      "type": "image",
       "boardId": "writing",
       "columnId": null,
       "order": 1,
-      "x": 336,
-      "y": 48,
-      "width": 552,
+      "x": 40,
+      "y": 320,
+      "width": 324,
       "zIndex": 2,
-      "html": "<p><strong>凌晨四点的面包房</strong><br>上一班人的晚饭，为什么正好是下一班人的早餐？</p>"
+      "caption": "面团实拍参考 · 正式刊发前换成自摄照片",
+      "assetId": "dough",
+      "naturalWidth": 570,
+      "naturalHeight": 760
     },
     {
       "id": "c3",
@@ -53,23 +56,90 @@
       "boardId": "writing",
       "columnId": null,
       "order": 2,
-      "x": 912,
-      "y": 48,
-      "width": 264,
+      "x": 388,
+      "y": 40,
+      "width": 444,
       "zIndex": 3,
-      "html": "<p>夜班司机在换班前来。先问他第一次来买面包的那天。</p>"
+      "html": "<p><strong>稿签　凌晨四点的面包房</strong><br>社区周刊 · 城市醒来以前｜人物稿 1,200 字，周五 18:00 交初稿。<br>一位师傅等出炉，一位司机等交班。我要写清两个人的一天怎样在卷帘门下碰到一起。以下为虚构采写样例。</p>",
+      "tint": "sand"
     },
     {
       "id": "c4",
-      "type": "note",
+      "type": "table",
       "boardId": "writing",
       "columnId": null,
       "order": 3,
-      "x": 336,
-      "y": 272,
-      "width": 552,
+      "x": 388,
+      "y": 180,
+      "width": 444,
       "zIndex": 4,
-      "html": "<p><strong>试写</strong><br>街灯还亮着。烤盘撞上案台，门口那辆出租车刚好熄了火。</p>"
+      "headers": [
+        "现场本",
+        "亲眼看到的",
+        "还缺什么"
+      ],
+      "rows": [
+        [
+          {
+            "text": "03:52"
+          },
+          {
+            "text": "侧门亮，前门关着"
+          },
+          {
+            "text": "谁先到"
+          }
+        ],
+        [
+          {
+            "text": "04:08"
+          },
+          {
+            "text": "分好六盘面团"
+          },
+          {
+            "text": "前晚做了多少"
+          }
+        ],
+        [
+          {
+            "text": "04:47"
+          },
+          {
+            "text": "司机把车停在巷口"
+          },
+          {
+            "text": "何时交班"
+          }
+        ],
+        [
+          {
+            "text": "05:06"
+          },
+          {
+            "text": "第一袋递出门"
+          },
+          {
+            "text": "付款时间待核"
+          }
+        ],
+        [
+          {
+            "text": "05:20"
+          },
+          {
+            "text": "第二盘推进去"
+          },
+          {
+            "text": "当天总量"
+          }
+        ]
+      ],
+      "columnWidths": [
+        84,
+        204,
+        154
+      ]
     },
     {
       "id": "c5",
@@ -77,23 +147,26 @@
       "boardId": "writing",
       "columnId": null,
       "order": 4,
-      "x": 912,
-      "y": 272,
-      "width": 264,
+      "x": 388,
+      "y": 405,
+      "width": 444,
       "zIndex": 5,
-      "html": "<p><strong>声音素材</strong><br>揉面、刮板、烤箱提示音。三次响声可以串起整个清晨。</p>"
+      "html": "<p><strong>开头试写　先让声音进来</strong><br>凌晨四点，巷子里第一声响动像一把硬币撒在地上。师傅把空烤盘搁到水池边，挑出一只边角凹下去的，塞到最底下。<br>四十分钟后，一辆车熄了火。司机没按喇叭。他把车窗摇下一半，等里面那个人抬起头。</p>",
+      "tint": "sage"
     },
     {
       "id": "c6",
-      "type": "note",
+      "type": "document",
       "boardId": "writing",
       "columnId": null,
       "order": 5,
-      "x": 48,
-      "y": 496,
-      "width": 552,
+      "x": 388,
+      "y": 567,
+      "width": 444,
       "zIndex": 6,
-      "html": "<p><strong>采访师傅</strong><br>第一炉几点开始？下雨天会少做几盘？哪些细节需要匿名？</p>"
+      "title": "第一袋面包　人物稿草稿",
+      "viewMode": "card",
+      "body": "凌晨四点，巷子里第一声响动像一把硬币撒在地上。师傅把空烤盘搁到水池边，挑出一只边角凹下去的，塞到最底下。\n\n四点零八分，第六盘面团分好了。站在侧门看不见烤箱里的光，倒能从对面杂货店的玻璃上，看见一个橘色的长方形。一有人从烤箱前经过，它就暗一下。\n\n四点四十七分，一辆车在巷口熄了火。司机没按喇叭。他把车窗摇下一半，等里面那个人抬起头。\n\n〔补访〕从上一位乘客下车的地方写到巷口。弄清楚这十九分钟里他在等什么。\n\n五点零六分，一只纸袋从卷帘门下递了出去。司机接过来，托了一下袋底，才把它放在副驾驶座上。\n\n车走了。五点二十分，师傅又推了一盘进去。那只凹掉的烤盘还在最底下。"
     },
     {
       "id": "c7",
@@ -101,18 +174,92 @@
       "boardId": "writing",
       "columnId": null,
       "order": 6,
-      "x": 624,
-      "y": 496,
-      "width": 552,
+      "x": 856,
+      "y": 40,
+      "width": 344,
       "zIndex": 7,
-      "html": "<p>读者来信里还有个问题，最后一炉卖不完怎么办？可以另写一篇。</p>"
+      "html": "<p><strong>师傅　从凹掉的烤盘问起</strong><br>这只盘子用了几年？为什么还留着？<br>昨天最后离开的人给你备了什么？<br>如果明早少来一个人，你会先停掉哪种面包？</p>"
+    },
+    {
+      "id": "c8",
+      "type": "note",
+      "boardId": "writing",
+      "columnId": null,
+      "order": 7,
+      "x": 856,
+      "y": 180,
+      "width": 344,
+      "zIndex": 8,
+      "html": "<p><strong>司机　别替他写答案</strong><br>先请他从上一位乘客下车讲起。他是为了赶第一炉，还是这条路刚好离交班点近？<br>核对“每天来”和“上夜班才来”的差别。</p>"
+    },
+    {
+      "id": "c9",
+      "type": "note",
+      "boardId": "writing",
+      "columnId": null,
+      "order": 8,
+      "x": 856,
+      "y": 320,
+      "width": 344,
+      "zIndex": 9,
+      "html": "<p><strong>中段和结尾怎么接</strong><br>前 300 字只写后厨，转到车里写 450 字。两条时间线在纸袋传出去时合并。<br>最后留 150 字写他走后，那只盘子是否又被翻了出来。</p>"
+    },
+    {
+      "id": "c10",
+      "type": "todo",
+      "boardId": "writing",
+      "columnId": null,
+      "order": 9,
+      "x": 856,
+      "y": 482,
+      "width": 344,
+      "zIndex": 10,
+      "title": "付印前",
+      "items": [
+        {
+          "id": "t9-0",
+          "text": "整理记录本与录音编号",
+          "done": true
+        },
+        {
+          "id": "t9-1",
+          "text": "回听盘子声，删掉听不清的引语",
+          "done": false
+        },
+        {
+          "id": "t9-2",
+          "text": "核对时间和开店年份",
+          "done": false
+        },
+        {
+          "id": "t9-3",
+          "text": "确认拍摄授权，遮住车牌",
+          "done": false
+        }
+      ]
+    },
+    {
+      "id": "c11",
+      "type": "note",
+      "boardId": "writing",
+      "columnId": null,
+      "order": 10,
+      "x": 40,
+      "y": 822,
+      "width": 792,
+      "zIndex": 11,
+      "html": "<p><strong>剪掉的一段</strong><br>第一版里我写“整座城市都在睡”。可街口还有清运车，隔壁早点铺也在烧水。这一句删掉。下一次多站十分钟，把这条街真正醒来的顺序记下来。</p>"
     }
   ],
   "lines": [],
   "assets": {
     "cover": {
       "file": "writing.jpg",
-      "alt": "凌晨的工作台，追踪一块面团成为早餐的过程。"
+      "alt": "面包房氛围示意 · 开门前那一扇亮窗"
+    },
+    "dough": {
+      "file": "dough.jpg",
+      "alt": "面团实拍参考 · 正式刊发前换成自摄照片"
     }
   }
 }

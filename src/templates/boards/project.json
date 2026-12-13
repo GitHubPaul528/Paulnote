@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "id": "project",
-  "revision": 1,
+  "revision": 2,
   "name": "项目启动",
   "category": "工作",
   "sort": 40,
   "enabled": true,
-  "description": "四个摊位，一个小院，两天内把书展办起来。",
+  "description": "一个小院、两天、四家独立出版摊位。我要在周五傍晚之前做出室内外选择。",
   "cover": "cover",
   "board": {
     "id": "project",
@@ -16,118 +16,324 @@
     "viewport": {
       "x": 0,
       "y": 0,
-      "zoom": 0.88
+      "zoom": 0.87
     }
   },
   "cards": [
     {
       "id": "c1",
-      "type": "image",
+      "type": "note",
       "boardId": "project",
       "columnId": null,
       "order": 0,
-      "x": 624,
-      "y": 48,
-      "width": 552,
+      "x": 40,
+      "y": 40,
+      "width": 412,
       "zIndex": 1,
+      "html": "<p><strong>小院书展　让四家摊主都能聊上天</strong><br>6 月 13–14 日，11:00–18:00。每天两场 20 分钟的作者小谈，不设舞台。<br>我负责开场和收摊。希望陌生人能坐下来翻完一本小志，再去找作者。</p>",
+      "tint": "sage"
+    },
+    {
+      "id": "c2",
+      "type": "image",
+      "boardId": "project",
+      "columnId": null,
+      "order": 1,
+      "x": 40,
+      "y": 202,
+      "width": 412,
+      "zIndex": 2,
+      "caption": "场景示意 · 从门口能看到最里面的分享桌",
       "assetId": "cover",
-      "caption": "示意图",
       "naturalWidth": 960,
       "naturalHeight": 640
     },
     {
-      "id": "c2",
+      "id": "c3",
       "type": "note",
       "boardId": "project",
       "columnId": null,
-      "order": 1,
-      "x": 48,
-      "y": 48,
-      "width": 552,
-      "zIndex": 2,
-      "html": "<p><strong>周末小院书展 · 两天，四组摊主</strong><br>给附近居民一个能坐下来翻书的下午。保留阅读区，不临时加摊。</p>"
+      "order": 2,
+      "x": 40,
+      "y": 540,
+      "width": 412,
+      "zIndex": 3,
+      "html": "<p><strong>把入口留给迟到的人</strong><br>入口领折页 → 左墙 A、B 两摊 → 院中试读桌 → 右墙 C、D 两摊 → 出口盖章。<br>每摊自行收款。纸箱放后屋，试读桌只摆每家一本样书。</p>"
     },
     {
-      "id": "c3",
+      "id": "c4",
       "type": "table",
       "boardId": "project",
       "columnId": null,
-      "order": 2,
-      "x": 48,
-      "y": 272,
-      "width": 552,
-      "zIndex": 3,
+      "order": 3,
+      "x": 476,
+      "y": 40,
+      "width": 714,
+      "zIndex": 4,
       "headers": [
-        "事项",
-        "找谁",
-        "约定"
+        "交接点",
+        "负责人",
+        "交到谁手上",
+        "最迟"
       ],
       "rows": [
         [
           {
-            "text": "摊位书目"
+            "text": "摊位宽度"
           },
           {
-            "text": "策展"
+            "text": "场地小组"
           },
           {
-            "text": "周三"
+            "text": "四家摊主确认桌长"
+          },
+          {
+            "text": "周三晚"
           }
         ],
         [
           {
-            "text": "动线图"
+            "text": "摊位图与折页"
           },
           {
-            "text": "设计"
+            "text": "设计伙伴"
           },
           {
-            "text": "周五"
+            "text": "印店收最终 PDF"
+          },
+          {
+            "text": "周四午"
           }
         ],
         [
           {
-            "text": "场地"
+            "text": "天气与场地"
           },
           {
-            "text": "场务"
+            "text": "我"
           },
           {
-            "text": "展前一周"
+            "text": "群里发院内或廊下版"
+          },
+          {
+            "text": "周五 17:00"
+          }
+        ],
+        [
+          {
+            "text": "桌椅和胶带"
+          },
+          {
+            "text": "早班两人"
+          },
+          {
+            "text": "按图贴好 A–D"
+          },
+          {
+            "text": "每天 10:15"
+          }
+        ],
+        [
+          {
+            "text": "小谈提醒"
+          },
+          {
+            "text": "主持"
+          },
+          {
+            "text": "讲者到试读桌"
+          },
+          {
+            "text": "13:50 / 15:50"
+          }
+        ],
+        [
+          {
+            "text": "失物与结算"
+          },
+          {
+            "text": "晚班两人"
+          },
+          {
+            "text": "我签收登记袋"
+          },
+          {
+            "text": "每天 18:30"
           }
         ]
+      ],
+      "columnWidths": [
+        145,
+        126,
+        239,
+        202
       ]
     },
     {
-      "id": "c4",
-      "type": "note",
-      "boardId": "project",
-      "columnId": null,
-      "order": 3,
-      "x": 48,
-      "y": 496,
-      "width": 552,
-      "zIndex": 4,
-      "html": "<p><strong>小院入口 → 书摊 → 阅读区</strong><br>结账台靠出口。试走时让一位同伴推婴儿车通过。</p>"
-    },
-    {
       "id": "c5",
-      "type": "note",
+      "type": "table",
       "boardId": "project",
       "columnId": null,
       "order": 4,
-      "x": 624,
-      "y": 496,
-      "width": 552,
+      "x": 476,
+      "y": 298,
+      "width": 345,
       "zIndex": 5,
-      "html": "<p>下雨改到廊下，撤掉中间两张长桌。如果场地仍不够，按半小时分批入场。</p>"
+      "headers": [
+        "两天支出示例",
+        "元"
+      ],
+      "rows": [
+        [
+          {
+            "text": "院子与廊下"
+          },
+          {
+            "text": "1,200"
+          }
+        ],
+        [
+          {
+            "text": "桌椅运输"
+          },
+          {
+            "text": "320"
+          }
+        ],
+        [
+          {
+            "text": "折页 200 张"
+          },
+          {
+            "text": "180"
+          }
+        ],
+        [
+          {
+            "text": "饮水杂费"
+          },
+          {
+            "text": "100"
+          }
+        ],
+        [
+          {
+            "text": "备用"
+          },
+          {
+            "text": "200"
+          }
+        ],
+        [
+          {
+            "text": "合计"
+          },
+          {
+            "text": "2,000"
+          }
+        ]
+      ],
+      "columnWidths": [
+        212,
+        131
+      ]
+    },
+    {
+      "id": "c6",
+      "type": "note",
+      "boardId": "project",
+      "columnId": null,
+      "order": 5,
+      "x": 476,
+      "y": 556,
+      "width": 345,
+      "zIndex": 6,
+      "html": "<p><strong>不靠现场卖票</strong><br>摊费 4 × 350 = 1,400 元，合作书店出 600 元。遇雨不追加帐篷费，备用款没花就退回。</p>"
+    },
+    {
+      "id": "c7",
+      "type": "image",
+      "boardId": "project",
+      "columnId": null,
+      "order": 6,
+      "x": 845,
+      "y": 298,
+      "width": 345,
+      "zIndex": 7,
+      "caption": "书摊实拍参考 · 只借鉴高低错落的陈列",
+      "assetId": "stall",
+      "naturalWidth": 760,
+      "naturalHeight": 570
+    },
+    {
+      "id": "c8",
+      "type": "note",
+      "boardId": "project",
+      "columnId": null,
+      "order": 7,
+      "x": 845,
+      "y": 620,
+      "width": 345,
+      "zIndex": 8,
+      "html": "<p><strong>下雨就发这条</strong><br>“明天书展照常，四个摊位移至廊下，试读桌暂停。两场分享改在室内，时间不变。请从东门进。”</p>",
+      "tint": "sky"
+    },
+    {
+      "id": "c9",
+      "type": "todo",
+      "boardId": "project",
+      "columnId": null,
+      "order": 8,
+      "x": 40,
+      "y": 680,
+      "width": 412,
+      "zIndex": 9,
+      "title": "开门前走一遍",
+      "items": [
+        {
+          "id": "t8-0",
+          "text": "收到四份书目",
+          "done": true
+        },
+        {
+          "id": "t8-1",
+          "text": "确认雨天能用廊下",
+          "done": true
+        },
+        {
+          "id": "t8-2",
+          "text": "拿一箱书走完整条通道",
+          "done": false
+        },
+        {
+          "id": "t8-3",
+          "text": "试读桌放回收签和铅笔",
+          "done": false
+        }
+      ]
+    },
+    {
+      "id": "c10",
+      "type": "note",
+      "boardId": "project",
+      "columnId": null,
+      "order": 9,
+      "x": 476,
+      "y": 738,
+      "width": 714,
+      "zIndex": 10,
+      "html": "<p><strong>收摊后记在群里</strong><br>请各家报剩余折页数、最常被问的一本书、明天想换掉的一件摆设。若首日试读桌围得太满，第二天取消盖章排队，改成摊主随书盖。</p>"
     }
   ],
   "lines": [],
   "assets": {
     "cover": {
       "file": "project.jpg",
-      "alt": "鸟瞰小院中的摊位摆放，解释通道为何要留白。"
+      "alt": "场景示意 · 从门口能看到最里面的分享桌"
+    },
+    "stall": {
+      "file": "stall.jpg",
+      "alt": "书摊实拍参考 · 只借鉴高低错落的陈列"
     }
   }
 }

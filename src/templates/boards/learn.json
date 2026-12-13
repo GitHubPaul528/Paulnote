@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "id": "learn",
-  "revision": 1,
+  "revision": 2,
   "name": "学习路线",
   "category": "学习",
   "sort": 90,
   "enabled": true,
-  "description": "从认出一颗亮星到画下自己的观察记录。",
+  "description": "冬天第一次认猎户座。我想离开常去的露台，换一个地方也能不用手机指出腰带三星。",
   "cover": "cover",
   "board": {
     "id": "learn",
@@ -16,7 +16,7 @@
     "viewport": {
       "x": 0,
       "y": 0,
-      "zoom": 0.88
+      "zoom": 0.91
     }
   },
   "cards": [
@@ -26,26 +26,168 @@
       "boardId": "learn",
       "columnId": null,
       "order": 0,
-      "x": 336,
-      "y": 48,
-      "width": 552,
+      "x": 40,
+      "y": 40,
+      "width": 570,
       "zIndex": 1,
-      "assetId": "cover",
-      "caption": "示意图",
-      "naturalWidth": 960,
-      "naturalHeight": 640
+      "caption": "猎户座实拍 · 放大后从画面中间找三颗近乎成线的星",
+      "assetId": "stars",
+      "naturalWidth": 820,
+      "naturalHeight": 548
     },
     {
       "id": "c2",
-      "type": "note",
+      "type": "image",
       "boardId": "learn",
       "columnId": null,
       "order": 1,
-      "x": 48,
-      "y": 48,
-      "width": 264,
+      "x": 634,
+      "y": 40,
+      "width": 280,
       "zIndex": 2,
-      "html": "<p>天刚黑时最亮的那一点，明天还能找到吗？</p>"
+      "caption": "金色标出腰带三星，蓝色标出外围四角",
+      "assetId": "orion",
+      "naturalWidth": 760,
+      "naturalHeight": 527,
+      "annotations": [
+        {
+          "id": "star0",
+          "width": 0.004,
+          "color": "#7a9bcc",
+          "points": [
+            {
+              "x": 0.11974,
+              "y": 0.25237
+            },
+            {
+              "x": 0.43553,
+              "y": 0.52751
+            }
+          ]
+        },
+        {
+          "id": "star1",
+          "width": 0.004,
+          "color": "#7a9bcc",
+          "points": [
+            {
+              "x": 0.36053,
+              "y": 0.05313
+            },
+            {
+              "x": 0.46184,
+              "y": 0.38899
+            }
+          ]
+        },
+        {
+          "id": "star2",
+          "width": 0.004,
+          "color": "#7a9bcc",
+          "points": [
+            {
+              "x": 0.76184,
+              "y": 0.57685
+            },
+            {
+              "x": 0.46184,
+              "y": 0.38899
+            }
+          ]
+        },
+        {
+          "id": "star3",
+          "width": 0.004,
+          "color": "#7a9bcc",
+          "points": [
+            {
+              "x": 0.55789,
+              "y": 0.89943
+            },
+            {
+              "x": 0.43553,
+              "y": 0.52751
+            }
+          ]
+        },
+        {
+          "id": "star4",
+          "width": 0.025,
+          "color": "#c6e4ff",
+          "points": [
+            {
+              "x": 0.11974,
+              "y": 0.25237
+            }
+          ]
+        },
+        {
+          "id": "star5",
+          "width": 0.025,
+          "color": "#c6e4ff",
+          "points": [
+            {
+              "x": 0.36053,
+              "y": 0.05313
+            }
+          ]
+        },
+        {
+          "id": "star6",
+          "width": 0.025,
+          "color": "#c6e4ff",
+          "points": [
+            {
+              "x": 0.76184,
+              "y": 0.57685
+            }
+          ]
+        },
+        {
+          "id": "star7",
+          "width": 0.025,
+          "color": "#c6e4ff",
+          "points": [
+            {
+              "x": 0.55789,
+              "y": 0.89943
+            }
+          ]
+        },
+        {
+          "id": "star8",
+          "width": 0.025,
+          "color": "#ffcd53",
+          "points": [
+            {
+              "x": 0.46184,
+              "y": 0.38899
+            }
+          ]
+        },
+        {
+          "id": "star9",
+          "width": 0.025,
+          "color": "#ffcd53",
+          "points": [
+            {
+              "x": 0.45132,
+              "y": 0.4592
+            }
+          ]
+        },
+        {
+          "id": "star10",
+          "width": 0.025,
+          "color": "#ffcd53",
+          "points": [
+            {
+              "x": 0.43553,
+              "y": 0.52751
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "c3",
@@ -53,11 +195,12 @@
       "boardId": "learn",
       "columnId": null,
       "order": 2,
-      "x": 912,
-      "y": 48,
+      "x": 938,
+      "y": 40,
       "width": 264,
       "zIndex": 3,
-      "html": "<p>先不打开星图。对着屋顶和山脊缺口画下亮点位置。</p>"
+      "html": "<p><strong>第一个晚上　先不用望远镜</strong><br>我总被最亮的星带跑。今晚只找一个关系：三颗亮星靠得比较近，间隔相似；周围还有四颗更分散的亮星。</p>",
+      "tint": "sky"
     },
     {
       "id": "c4",
@@ -65,70 +208,185 @@
       "boardId": "learn",
       "columnId": null,
       "order": 3,
-      "x": 48,
-      "y": 272,
-      "width": 264,
+      "x": 634,
+      "y": 298,
+      "width": 568,
       "zIndex": 4,
-      "html": "<p><strong>我的猜测</strong><br>它在屋顶偏右。也有可能是短暂经过的飞机。</p>"
+      "html": "<p><strong>给自己出的盲测题</strong><br>把右上角的连线图移到视野外，在夜空照片上用画笔点出腰带三星，再连外围。翻出参考图核对。<br>第二轮把纸转一个角度，如果只能认横着的三颗，就还没记住形状。</p>"
     },
     {
       "id": "c5",
-      "type": "note",
-      "boardId": "learn",
-      "columnId": null,
-      "order": 4,
-      "x": 912,
-      "y": 272,
-      "width": 264,
-      "zIndex": 5,
-      "html": "<p>再用相同地点和时刻的星图核对。阴天保留空白，别补猜星名。</p>"
-    },
-    {
-      "id": "c6",
       "type": "table",
       "boardId": "learn",
       "columnId": null,
-      "order": 5,
-      "x": 48,
-      "y": 496,
-      "width": 1128,
-      "zIndex": 6,
+      "order": 4,
+      "x": 40,
+      "y": 485,
+      "width": 714,
+      "zIndex": 5,
       "headers": [
-        "时间",
-        "参照物",
-        "观察",
-        "复核"
+        "练习记录 · 示例",
+        "地点与天气",
+        "先画下来的形状",
+        "核对结果"
       ],
       "rows": [
         [
           {
-            "text": "首日 19:40"
+            "text": "12 月 6 日 21:10"
           },
           {
-            "text": "屋脊"
+            "text": "露台 · 薄云"
           },
           {
-            "text": "偏右"
+            "text": "斜着三点，有一颗很远"
           },
           {
-            "text": "待核"
+            "text": "间距不对，重找"
           }
         ],
         [
           {
-            "text": "次日 19:40"
+            "text": "12 月 8 日 21:05"
           },
           {
-            "text": "屋脊"
+            "text": "露台 · 晴"
           },
           {
-            "text": "阴天"
+            "text": "紧挨的三点，外有四角"
           },
           {
-            "text": "未观察"
+            "text": "星图对得上"
+          }
+        ],
+        [
+          {
+            "text": "12 月 10 日 21:00"
+          },
+          {
+            "text": "河堤 · 多云"
+          },
+          {
+            "text": "云缝只看到两颗"
+          },
+          {
+            "text": "留空，不算成功"
+          }
+        ],
+        [
+          {
+            "text": "下一次"
+          },
+          {
+            "text": "换到操场"
+          },
+          {
+            "text": "先画后查"
+          },
+          {
+            "text": "待复核"
           }
         ]
+      ],
+      "columnWidths": [
+        170,
+        152,
+        215,
+        175
       ]
+    },
+    {
+      "id": "c6",
+      "type": "note",
+      "boardId": "learn",
+      "columnId": null,
+      "order": 5,
+      "x": 778,
+      "y": 485,
+      "width": 424,
+      "zIndex": 6,
+      "html": "<p><strong>第二次我改了什么</strong><br>先用屋檐标记方向，遮住路灯，再看一小片天。上回把远处亮星硬凑进来，三个间隔差得太远。<br>屋檐只帮我回到老位置。换地方时，真正有用的是三颗星之间的距离。</p>",
+      "tint": "sage"
+    },
+    {
+      "id": "c7",
+      "type": "table",
+      "boardId": "learn",
+      "columnId": null,
+      "order": 6,
+      "x": 40,
+      "y": 677,
+      "width": 410,
+      "zIndex": 7,
+      "headers": [
+        "随身资料",
+        "我用它核对"
+      ],
+      "rows": [
+        [
+          {
+            "text": "NASA 猎户座图",
+            "href": "https://science.nasa.gov/asset/hubble/orion-constellation/"
+          },
+          {
+            "text": "腰带三星与外轮廓"
+          }
+        ],
+        [
+          {
+            "text": "Stellarium 星图",
+            "href": "https://stellarium-web.org/"
+          },
+          {
+            "text": "所在地点和观察时刻"
+          }
+        ]
+      ],
+      "columnWidths": [
+        170,
+        238
+      ]
+    },
+    {
+      "id": "c8",
+      "type": "todo",
+      "boardId": "learn",
+      "columnId": null,
+      "order": 7,
+      "x": 474,
+      "y": 677,
+      "width": 316,
+      "zIndex": 8,
+      "title": "下一晚带上",
+      "items": [
+        {
+          "id": "t7-0",
+          "text": "铅笔、卡片和夹板",
+          "done": true
+        },
+        {
+          "id": "t7-1",
+          "text": "记下方向、日期和时间",
+          "done": false
+        },
+        {
+          "id": "t7-2",
+          "text": "请同伴独立指出三颗星",
+          "done": false
+        }
+      ]
+    },
+    {
+      "id": "c9",
+      "type": "note",
+      "boardId": "learn",
+      "columnId": null,
+      "order": 8,
+      "x": 814,
+      "y": 677,
+      "width": 388,
+      "zIndex": 9,
+      "html": "<p><strong>这一课怎样算过关</strong><br>两处地点，各一次在翻星图前独立认出三星。没看清的夜晚照记天气，不补画。下一课再去找参宿四和参宿七。</p>"
     }
   ],
   "lines": [],
@@ -136,6 +394,14 @@
     "cover": {
       "file": "learn.jpg",
       "alt": "小型望远镜与地平线提示先建立方向参照。"
+    },
+    "stars": {
+      "file": "stars.jpg",
+      "alt": "猎户座实拍 · 放大后从画面中间找三颗近乎成线的星"
+    },
+    "orion": {
+      "file": "orion.jpg",
+      "alt": "金色标出腰带三星，蓝色标出外围四角"
     }
   }
 }

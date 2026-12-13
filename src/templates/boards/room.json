@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "id": "room",
-  "revision": 1,
+  "revision": 2,
   "name": "空间改造",
   "category": "生活",
   "sort": 80,
   "enabled": true,
-  "description": "在小户型里安置一个不挡窗的阅读角。",
+  "description": "我想坐在窗边读两章书，同时还能拉窗帘、放下杯子。先把两把椅子的占地摆出来。",
   "cover": "cover",
   "board": {
     "id": "room",
@@ -16,7 +16,7 @@
     "viewport": {
       "x": 0,
       "y": 0,
-      "zoom": 0.88
+      "zoom": 0.97
     }
   },
   "cards": [
@@ -26,26 +26,29 @@
       "boardId": "room",
       "columnId": null,
       "order": 0,
-      "x": 48,
-      "y": 48,
-      "width": 552,
+      "x": 40,
+      "y": 40,
+      "width": 607,
       "zIndex": 1,
-      "assetId": "cover",
-      "caption": "示意图",
-      "naturalWidth": 960,
-      "naturalHeight": 640
+      "caption": "摆放概念 · 左侧宽椅挤到帘边，右侧把边几换到左手",
+      "assetId": "room-study",
+      "naturalWidth": 1200,
+      "naturalHeight": 800
     },
     {
       "id": "c2",
-      "type": "note",
+      "type": "image",
       "boardId": "room",
       "columnId": null,
       "order": 1,
-      "x": 624,
-      "y": 48,
-      "width": 552,
+      "x": 671,
+      "y": 40,
+      "width": 286,
       "zIndex": 2,
-      "html": "<p><strong>窗边净空 110 × 95 厘米</strong><br>窗帘拉到底，过道还要能正常通过。</p>"
+      "caption": "氛围示意 · 暖木、低座和可以挪动的小几",
+      "assetId": "cover",
+      "naturalWidth": 960,
+      "naturalHeight": 640
     },
     {
       "id": "c3",
@@ -53,23 +56,79 @@
       "boardId": "room",
       "columnId": null,
       "order": 2,
-      "x": 624,
-      "y": 272,
-      "width": 264,
+      "x": 981,
+      "y": 40,
+      "width": 246,
       "zIndex": 3,
-      "html": "<p><strong>宽椅 ＋ 边几</strong><br>占宽 106 厘米。只剩 4 厘米，可能压住窗帘。</p>"
+      "html": "<p><strong>先量能用的地方</strong><br>窗下宽 110 cm，进深 95 cm。右侧给布帘留 12 cm，真正可摆宽度 98 cm。<br>原有圆几直径 28 cm，先不换。</p>",
+      "tint": "sand"
     },
     {
       "id": "c4",
-      "type": "note",
+      "type": "table",
       "boardId": "room",
       "columnId": null,
       "order": 3,
-      "x": 912,
-      "y": 272,
-      "width": 264,
+      "x": 671,
+      "y": 294,
+      "width": 556,
       "zIndex": 4,
-      "html": "<p><strong>低椅 ＋ 边几</strong><br>占宽 90 厘米。留出 20 厘米，坐下看看膝盖会不会碰桌沿。</p>"
+      "headers": [
+        "纸胶带放样",
+        "宽椅 A",
+        "低椅 B"
+      ],
+      "rows": [
+        [
+          {
+            "text": "椅宽 × 深"
+          },
+          {
+            "text": "78 × 80"
+          },
+          {
+            "text": "58 × 66"
+          }
+        ],
+        [
+          {
+            "text": "并排加圆几"
+          },
+          {
+            "text": "106 cm"
+          },
+          {
+            "text": "86 cm"
+          }
+        ],
+        [
+          {
+            "text": "扣掉帘位后余宽"
+          },
+          {
+            "text": "少 8 cm"
+          },
+          {
+            "text": "余 12 cm"
+          }
+        ],
+        [
+          {
+            "text": "前方余深"
+          },
+          {
+            "text": "15 cm"
+          },
+          {
+            "text": "29 cm"
+          }
+        ]
+      ],
+      "columnWidths": [
+        210,
+        160,
+        184
+      ]
     },
     {
       "id": "c5",
@@ -77,18 +136,93 @@
       "boardId": "room",
       "columnId": null,
       "order": 4,
-      "x": 48,
-      "y": 496,
-      "width": 1128,
+      "x": 40,
+      "y": 508,
+      "width": 292,
       "zIndex": 5,
-      "html": "<p>先用纸胶带在地上贴出两种轮廓。保留直径 28 厘米的旧边几，只借椅子来试。</p>"
+      "html": "<p><strong>A　扶手很舒服</strong><br>坐下时确实想窝着不动，但圆几只好放在右前方。拿杯子得探身，拉窗帘先要挪桌。单摆宽椅能放下，两件一起就不合适。</p>"
+    },
+    {
+      "id": "c6",
+      "type": "note",
+      "boardId": "room",
+      "columnId": null,
+      "order": 5,
+      "x": 356,
+      "y": 508,
+      "width": 291,
+      "zIndex": 6,
+      "html": "<p><strong>B　把杯子换到左边</strong><br>用餐椅模拟低椅的位置，右侧空出一条缝。坐着可以碰到窗帘，起身也不用先推开圆几。周末去店里试靠背。</p>",
+      "tint": "sage"
+    },
+    {
+      "id": "c7",
+      "type": "note",
+      "boardId": "room",
+      "columnId": null,
+      "order": 6,
+      "x": 671,
+      "y": 486,
+      "width": 258,
+      "zIndex": 7,
+      "html": "<p><strong>这一角的预算</strong><br>椅子 680，送货 60，脚垫 18，旧边几 0。合计 758 元，距上限 900 元还有 142 元。先不买灯。</p>"
+    },
+    {
+      "id": "c8",
+      "type": "todo",
+      "boardId": "room",
+      "columnId": null,
+      "order": 7,
+      "x": 953,
+      "y": 486,
+      "width": 274,
+      "zIndex": 8,
+      "title": "周六试坐带着做",
+      "items": [
+        {
+          "id": "t7-0",
+          "text": "贴两种轮廓并各走一遍",
+          "done": true
+        },
+        {
+          "id": "t7-1",
+          "text": "带平常读的那本厚书",
+          "done": false
+        },
+        {
+          "id": "t7-2",
+          "text": "坐 20 分钟看腰背",
+          "done": false
+        },
+        {
+          "id": "t7-3",
+          "text": "量扶手最宽处再下单",
+          "done": false
+        }
+      ]
+    },
+    {
+      "id": "c9",
+      "type": "note",
+      "boardId": "room",
+      "columnId": null,
+      "order": 8,
+      "x": 40,
+      "y": 648,
+      "width": 607,
+      "zIndex": 9,
+      "html": "<p><strong>住进去再回头看</strong><br>先用一周。每天晚上记一次杯子最后放在哪。如果还是放在窗台，圆几就能移去床边，把空地留给脚。</p>"
     }
   ],
   "lines": [],
   "assets": {
     "cover": {
       "file": "room.jpg",
-      "alt": "窗边低椅和边几示意两件家具的比例。"
+      "alt": "氛围示意 · 暖木、低座和可以挪动的小几"
+    },
+    "room-study": {
+      "file": "room-study.jpg",
+      "alt": "摆放概念 · 左侧宽椅挤到帘边，右侧把边几换到左手"
     }
   }
 }

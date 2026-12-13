@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "id": "film",
-  "revision": 1,
+  "revision": 2,
   "name": "拍摄分镜",
   "category": "创作",
   "sort": 70,
   "enabled": true,
-  "description": "用四个镜头拍出一个人等车时的心情。",
+  "description": "一个没赶上末班车的人，把雨里的红手套挪进了站牌下。四个镜头，十五秒，不用台词。",
   "cover": "cover",
   "board": {
     "id": "film",
@@ -16,7 +16,7 @@
     "viewport": {
       "x": 0,
       "y": 0,
-      "zoom": 0.88
+      "zoom": 0.93
     }
   },
   "cards": [
@@ -26,26 +26,29 @@
       "boardId": "film",
       "columnId": null,
       "order": 0,
-      "x": 48,
-      "y": 48,
-      "width": 552,
+      "x": 40,
+      "y": 40,
+      "width": 608,
       "zIndex": 1,
-      "assetId": "cover",
-      "caption": "示意图",
-      "naturalWidth": 960,
-      "naturalHeight": 640
+      "caption": "分镜概念图 · 从左上顺读，红色只留给尾灯和手套",
+      "assetId": "film-study",
+      "naturalWidth": 1200,
+      "naturalHeight": 800
     },
     {
       "id": "c2",
-      "type": "note",
+      "type": "image",
       "boardId": "film",
       "columnId": null,
       "order": 1,
-      "x": 624,
-      "y": 48,
-      "width": 552,
+      "x": 672,
+      "y": 40,
+      "width": 288,
       "zIndex": 2,
-      "html": "<p><strong>末班车之后 · 15 秒</strong><br>观众只看见等车的人和地面的反光，始终不让车入画。</p>"
+      "caption": "夜景示意 · 参考湿地反光和站棚冷光",
+      "assetId": "cover",
+      "naturalWidth": 960,
+      "naturalHeight": 640
     },
     {
       "id": "c3",
@@ -53,11 +56,12 @@
       "boardId": "film",
       "columnId": null,
       "order": 2,
-      "x": 48,
-      "y": 496,
-      "width": 264,
+      "x": 984,
+      "y": 40,
+      "width": 248,
       "zIndex": 3,
-      "html": "<p><strong>01　远景 · 3 秒</strong><br>空站牌靠右，雨棚亮起。</p>"
+      "html": "<p><strong>末班车之后</strong><br>15 秒横屏短片。赶不上车是一个人的倒霉事，替别人捡起手套是她还能做的小事。<br>不拍脸，不给失主镜头。</p>",
+      "tint": "sky"
     },
     {
       "id": "c4",
@@ -65,11 +69,11 @@
       "boardId": "film",
       "columnId": null,
       "order": 3,
-      "x": 336,
-      "y": 496,
-      "width": 264,
+      "x": 672,
+      "y": 296,
+      "width": 560,
       "zIndex": 4,
-      "html": "<p><strong>02　固定 · 3 秒</strong><br>透明伞从左入画，脚步停下。</p>"
+      "html": "<p><strong>调度　第三镜才揭开谜底</strong><br>公交车往右开，演员从左进画。第二镜让她的视线落向长凳。第三镜先把黄伞挂到臂弯，再伸手去捡。末镜只留站牌和手套，画面里不再有人。<br>用可拆的道具站牌拍最后一镜，保留原场地标识。</p>"
     },
     {
       "id": "c5",
@@ -77,11 +81,11 @@
       "boardId": "film",
       "columnId": null,
       "order": 4,
-      "x": 624,
-      "y": 496,
-      "width": 264,
+      "x": 40,
+      "y": 509,
+      "width": 280,
       "zIndex": 5,
-      "html": "<p><strong>03　侧面 · 5 秒</strong><br>听见车声，人往前一步，伞沿压低。</p>"
+      "html": "<p><strong>01　00–03 秒｜远景</strong><br>固定机位。车尾两点红光滑出画面右侧。留半秒空站台，再让伞尖入画。</p>"
     },
     {
       "id": "c6",
@@ -89,11 +93,11 @@
       "boardId": "film",
       "columnId": null,
       "order": 5,
-      "x": 912,
-      "y": 496,
-      "width": 264,
+      "x": 344,
+      "y": 509,
+      "width": 280,
       "zIndex": 6,
-      "html": "<p><strong>04　特写 · 4 秒</strong><br>红色尾灯在积水里散开。</p>"
+      "html": "<p><strong>02　03–06 秒｜中景</strong><br>她停在木凳前，抬头找车又低头。黄伞还在滴水。顺她的视线切下一镜。</p>"
     },
     {
       "id": "c7",
@@ -101,18 +105,148 @@
       "boardId": "film",
       "columnId": null,
       "order": 6,
-      "x": 48,
-      "y": 720,
-      "width": 1128,
+      "x": 648,
+      "y": 509,
+      "width": 280,
       "zIndex": 7,
-      "html": "<p>声音　雨先于画面进入 → 脚步停 → 车声靠近但不减速 → 最后一秒只留雨声。</p>"
+      "html": "<p><strong>03　06–11 秒｜近景</strong><br>从同侧切近。她先擦掉一滴水，再捏起手套的袖口。手抬出画时切走。</p>"
+    },
+    {
+      "id": "c8",
+      "type": "note",
+      "boardId": "film",
+      "columnId": null,
+      "order": 7,
+      "x": 952,
+      "y": 509,
+      "width": 280,
+      "zIndex": 8,
+      "html": "<p><strong>04　11–15 秒｜特写</strong><br>手套出现在透明挡板内。焦点从水滴移到毛线。远处车声消失，黑场。</p>"
+    },
+    {
+      "id": "c9",
+      "type": "table",
+      "boardId": "film",
+      "columnId": null,
+      "order": 8,
+      "x": 40,
+      "y": 627,
+      "width": 640,
+      "zIndex": 9,
+      "headers": [
+        "声音轨",
+        "入点",
+        "处理"
+      ],
+      "rows": [
+        [
+          {
+            "text": "雨底"
+          },
+          {
+            "text": "画面前半秒"
+          },
+          {
+            "text": "贯穿，结尾独留一拍"
+          }
+        ],
+        [
+          {
+            "text": "刹车与发动机"
+          },
+          {
+            "text": "第 1 秒"
+          },
+          {
+            "text": "由左到右，出画后渐远"
+          }
+        ],
+        [
+          {
+            "text": "脚步"
+          },
+          {
+            "text": "第 3 秒"
+          },
+          {
+            "text": "停在第二镜中段"
+          }
+        ],
+        [
+          {
+            "text": "毛线摩擦"
+          },
+          {
+            "text": "第 9 秒"
+          },
+          {
+            "text": "另录一条干声，压低雨声"
+          }
+        ]
+      ],
+      "columnWidths": [
+        150,
+        150,
+        338
+      ]
+    },
+    {
+      "id": "c10",
+      "type": "todo",
+      "boardId": "film",
+      "columnId": null,
+      "order": 9,
+      "x": 704,
+      "y": 627,
+      "width": 244,
+      "zIndex": 10,
+      "title": "场记与收音",
+      "items": [
+        {
+          "id": "t9-0",
+          "text": "两只同款右手套",
+          "done": true
+        },
+        {
+          "id": "t9-1",
+          "text": "拍干湿两种状态",
+          "done": false
+        },
+        {
+          "id": "t9-2",
+          "text": "对黄伞和袖口方向",
+          "done": false
+        },
+        {
+          "id": "t9-3",
+          "text": "单收 30 秒环境音",
+          "done": false
+        }
+      ]
+    },
+    {
+      "id": "c11",
+      "type": "note",
+      "boardId": "film",
+      "columnId": null,
+      "order": 10,
+      "x": 972,
+      "y": 627,
+      "width": 260,
+      "zIndex": 11,
+      "html": "<p><strong>雨停就先补近景</strong><br>先拍 04，再拍 03，最后等车拍 01 和 02。第一条场记照同时带进手套方向、长凳水迹和伞柄。</p>",
+      "tint": "sand"
     }
   ],
   "lines": [],
   "assets": {
     "cover": {
       "file": "film.jpg",
-      "alt": "雨夜车站作为全片灯光和构图基准。"
+      "alt": "夜景示意 · 参考湿地反光和站棚冷光"
+    },
+    "film-study": {
+      "file": "film-study.jpg",
+      "alt": "分镜概念图 · 从左上顺读，红色只留给尾灯和手套"
     }
   }
 }

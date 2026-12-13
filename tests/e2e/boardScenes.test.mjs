@@ -230,15 +230,18 @@ it('opens and edits every built-in scene on the offline workspace canvas', async
         await tick();
         check(state().activeBoardId === board, 'redo');
         const element = (c) => document.querySelector('[data-card-id="' + c.id + '"]');
-        const rects = cards()
-          .filter((c) => !c.columnId)
-          .map((c) => element(c).getBoundingClientRect());
-        for (const [i, r] of rects.entries())
-          for (const b of rects.slice(i + 1))
-            check(
-              r.right <= b.left || b.right <= r.left || r.bottom <= b.top || b.bottom <= r.top,
-              'overlap ' + i + ' ' + JSON.stringify([r, b]),
-            );
+        const checkLayout = () => {
+          const rects = cards()
+            .filter((c) => !c.columnId)
+            .map((c) => element(c).getBoundingClientRect());
+          for (const [i, r] of rects.entries())
+            for (const b of rects.slice(i + 1))
+              check(
+                r.right <= b.left || b.right <= r.left || r.bottom <= b.top || b.bottom <= r.top,
+                'overlap ' + i + ' ' + JSON.stringify([r, b]),
+              );
+        };
+        checkLayout();
         const edit = async (note) => {
           const el = element(note).querySelector('[aria-label="笔记"]');
           el.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
@@ -298,10 +301,12 @@ it('opens and edits every built-in scene on the offline workspace canvas', async
         state().deleteCards([cards().find((c) => c.type === 'note').id]);
         check(!!state().cards[note.id], 'delete');
         const empty = await create(1);
+        checkLayout();
         check(
           !cards().some(
             (c) =>
-              c.columnId || c.html || c.items?.length || c.assetId || c.rows?.flat().some((cell) => cell.text),
+              c.columnId || c.html || c.body || c.items?.length || c.assetId || c.annotations?.length ||
+              c.rows?.flat().some((cell) => cell.text || cell.href),
           ),
           'structure',
         );
@@ -315,7 +320,12 @@ it('opens and edits every built-in scene on the offline workspace canvas', async
         state().setViewport(empty, { x: 10, y: 12, zoom: 0.75 });
         await tick();
         check(document.querySelector('[data-canvas-world]').style.transform.includes('0.75'), 'zoom');
-        return { board, second, empty, notes: [note.id, blank.id], id };
+        const images = Object.values(state().cards)
+          .filter((c) => [board, second].includes(c.boardId) && c.assetId)
+          .map(({ id, boardId, caption, naturalWidth, naturalHeight, annotations }) => ({
+            id, boardId, caption, naturalWidth, naturalHeight, annotations,
+          }));
+        return { board, second, empty, images, notes: [note.id, blank.id], id };
       }, id);
       records.push(record);
       console.log('canvas', id);
@@ -351,13 +361,15 @@ it('opens and edits every built-in scene on the offline workspace canvas', async
             state().navigateToBoard(board);
             await tick();
             if (state().activeBoardId !== board || !document.querySelector('[data-card-id]')) return false;
-            const image = Object.values(state().cards).find((c) => c.boardId === board && c.assetId);
-            if (image) {
+            for (const image of row.images.filter((c) => c.boardId === board)) {
+              const restored = state().cards[image.id];
+              if (!restored?.assetId || restored.boardId !== board || restored.caption !== image.caption) return false;
+              if (JSON.stringify(restored.annotations) !== JSON.stringify(image.annotations)) return false;
               const selector = '[data-card-id="' + image.id + '"] img';
               for (let i = 0; i < 30 && !document.querySelector(selector); i++) await tick();
               const img = document.querySelector(selector);
               await img.decode();
-              if (img.naturalWidth !== image.naturalWidth || image.caption !== '示意图') return false;
+              if (img.naturalWidth !== image.naturalWidth || img.naturalHeight !== image.naturalHeight) return false;
             }
           }
         }
@@ -388,6 +400,7 @@ it('isolates undecodable and wrong-size JPEGs in development and rejects both du
     await mkdir(join(dir, 'assets'), { recursive: true });
     await mkdir(join(dir, 'boards'));
     await writeFile(join(root, 'index.html'), '<!doctype html>');
+    await copyFile('src/templates/assets/film-study.jpg', join(dir, 'assets', 'film-study.jpg'));
     for (const [key, data] of Object.entries(fixtures)) {
       await copyFile('src/templates/boards/' + key + '.json', join(dir, 'boards', key + '.json'));
       await writeFile(join(dir, 'assets', key + '.jpg'), Buffer.from(data.split(',')[1], 'base64'));

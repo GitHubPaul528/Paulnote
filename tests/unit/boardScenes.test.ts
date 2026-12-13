@@ -25,7 +25,12 @@ it('discovers independent files and isolates invalid entries', () => {
       .sort(),
   ).toEqual(['books', 'movies', 'week']);
   const s = find('writing');
-  const images = { 'writing.jpg': coverURL(s)! };
+  const note = s.cards.find((card) => card.type === 'note')!;
+  const images = Object.fromEntries(
+    Object.entries(
+      import.meta.glob<string>('../../src/templates/assets/*.jpg', { eager: true, import: 'default', query: '?scene' }),
+    ).map(([file, url]) => [file.split('/').pop()!, url]),
+  );
   const extra = { ...s, id: 'extra', board: { ...s.board, id: 'extra' }, cards: [], sort: -1 };
   const files = { 'writing.json': JSON.stringify(s), 'extra.json': JSON.stringify(extra), 'broken.json': '{' };
   const result = discoverScenes(files, images);
@@ -41,9 +46,9 @@ it('discovers independent files and isolates invalid entries', () => {
     { assets: {} },
     { cards: [s.cards[0], s.cards[0]] },
     { cards: [{ ...s.cards[0], width: -1 }] },
-    { cards: [{ ...s.cards[1], html: '<img onerror="bad">' }] },
-    { cards: [{ ...s.cards[1], columnId: s.cards[1].id }] },
-    { cards: [{ ...s.cards[1], type: 'board', targetBoardId: s.id }] },
+    { cards: [{ ...note, html: '<img onerror="bad">' }] },
+    { cards: [{ ...note, columnId: note.id }] },
+    { cards: [{ ...note, type: 'board', targetBoardId: s.id }] },
     { cards: Array(501).fill(s.cards[0]) },
     {
       lines: [

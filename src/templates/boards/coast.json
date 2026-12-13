@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "id": "coast",
-  "revision": 1,
+  "revision": 2,
   "name": "视觉灵感",
   "category": "创作",
   "sort": 20,
   "enabled": true,
-  "description": "把海边的颜色变成能打样的咖啡包装。",
+  "description": "两款豆子共用一张刀版。把潮水退去的白线变成货架上可辨认的轮廓。",
   "cover": "cover",
   "board": {
     "id": "coast",
@@ -16,7 +16,7 @@
     "viewport": {
       "x": 0,
       "y": 0,
-      "zoom": 0.78
+      "zoom": 0.97
     }
   },
   "cards": [
@@ -26,84 +26,218 @@
       "boardId": "coast",
       "columnId": null,
       "order": 0,
-      "x": 48,
-      "y": 48,
-      "width": 840,
+      "x": 40,
+      "y": 40,
+      "width": 430,
       "zIndex": 1,
+      "caption": "海岸实拍参考 · 取泡沫边缘，舍掉碎浪",
+      "assetId": "wave",
+      "naturalWidth": 760,
+      "naturalHeight": 570
+    },
+    {
+      "id": "c2",
+      "type": "image",
+      "boardId": "coast",
+      "columnId": null,
+      "order": 1,
+      "x": 494,
+      "y": 40,
+      "width": 450,
+      "zIndex": 2,
+      "caption": "包装概念图 · 同一条曲线，两种烘焙",
       "assetId": "cover",
-      "caption": "示意图",
       "naturalWidth": 960,
       "naturalHeight": 640
     },
     {
-      "id": "c2",
-      "type": "color",
-      "boardId": "coast",
-      "columnId": null,
-      "order": 1,
-      "x": 912,
-      "y": 48,
-      "width": 264,
-      "zIndex": 2,
-      "hex": "#214AA6",
-      "name": "主色"
-    },
-    {
       "id": "c3",
-      "type": "color",
+      "type": "note",
       "boardId": "coast",
       "columnId": null,
       "order": 2,
-      "x": 912,
-      "y": 272,
-      "width": 264,
+      "x": 494,
+      "y": 404,
+      "width": 450,
       "zIndex": 3,
-      "hex": "#E9D9B8",
-      "name": "纸张底色"
+      "html": "<p><strong>先看袋子，再读产地</strong><br>店里只有一层窄架，客人在两步外先认颜色。浅烘留大面积原纸，橙色浪头落在右下；深烘用整片蓝，白线抬到左上。并排放时两道浪刚好接起来。</p>",
+      "tint": "sand"
     },
     {
       "id": "c4",
-      "type": "color",
+      "type": "note",
       "boardId": "coast",
       "columnId": null,
       "order": 3,
-      "x": 912,
-      "y": 496,
-      "width": 264,
+      "x": 40,
+      "y": 426,
+      "width": 430,
       "zIndex": 4,
-      "hex": "#CE5829",
-      "name": "点缀色"
+      "html": "<p><strong>我要留下的三件事</strong><br>① 泡沫只描最外面一条边，别把水花也画进去。<br>② 蓝色用整块，露出的纸当作沙滩。<br>③ 橙色只在浅烘出现，贴纸另印批次，换豆不用改袋。</p>"
     },
     {
       "id": "c5",
-      "type": "note",
+      "type": "color",
       "boardId": "coast",
       "columnId": null,
       "order": 4,
-      "x": 48,
-      "y": 720,
-      "width": 552,
+      "x": 968,
+      "y": 40,
+      "width": 256,
       "zIndex": 5,
-      "html": "<p>把退潮留下的白线印在粗纹原纸上。深烘用蓝底，浅烘只留一个橙色圆点。</p>"
+      "name": "深烘 · 潮水蓝",
+      "hex": "#214AA6"
     },
     {
       "id": "c6",
-      "type": "note",
+      "type": "color",
       "boardId": "coast",
       "columnId": null,
       "order": 5,
-      "x": 624,
-      "y": 720,
-      "width": 552,
+      "x": 968,
+      "y": 239,
+      "width": 256,
       "zIndex": 6,
-      "html": "<p>首样折痕处的浪线断了。下次打样把细线移出折边，退到两米外再看一次。</p>"
+      "name": "共用 · 牛皮纸",
+      "hex": "#E9D9B8"
+    },
+    {
+      "id": "c7",
+      "type": "color",
+      "boardId": "coast",
+      "columnId": null,
+      "order": 6,
+      "x": 968,
+      "y": 438,
+      "width": 256,
+      "zIndex": 7,
+      "name": "浅烘 · 晚霞橙",
+      "hex": "#CB552B"
+    },
+    {
+      "id": "c8",
+      "type": "table",
+      "boardId": "coast",
+      "columnId": null,
+      "order": 7,
+      "x": 40,
+      "y": 566,
+      "width": 600,
+      "zIndex": 8,
+      "headers": [
+        "打样记录",
+        "第一轮发现",
+        "第二轮动作"
+      ],
+      "rows": [
+        [
+          {
+            "text": "正面白线"
+          },
+          {
+            "text": "折边处断开"
+          },
+          {
+            "text": "向内移 8 mm"
+          }
+        ],
+        [
+          {
+            "text": "深蓝墨块"
+          },
+          {
+            "text": "揉过后露出白点"
+          },
+          {
+            "text": "另做一张哑膜版"
+          }
+        ],
+        [
+          {
+            "text": "袋底批次"
+          },
+          {
+            "text": "立起后看不见"
+          },
+          {
+            "text": "移到背面封口下"
+          }
+        ],
+        [
+          {
+            "text": "浅烘标签"
+          },
+          {
+            "text": "暖灯下和纸色太近"
+          },
+          {
+            "text": "改用深蓝字"
+          }
+        ]
+      ],
+      "columnWidths": [
+        118,
+        223,
+        257
+      ]
+    },
+    {
+      "id": "c9",
+      "type": "todo",
+      "boardId": "coast",
+      "columnId": null,
+      "order": 8,
+      "x": 664,
+      "y": 566,
+      "width": 280,
+      "zIndex": 9,
+      "title": "周五带去店里",
+      "items": [
+        {
+          "id": "t8-0",
+          "text": "装入 200 g 豆试撑",
+          "done": true
+        },
+        {
+          "id": "t8-1",
+          "text": "两款交错放三排",
+          "done": false
+        },
+        {
+          "id": "t8-2",
+          "text": "请店员背对标签取豆",
+          "done": false
+        },
+        {
+          "id": "t8-3",
+          "text": "留一只揉折样给印厂",
+          "done": false
+        }
+      ]
+    },
+    {
+      "id": "c10",
+      "type": "note",
+      "boardId": "coast",
+      "columnId": null,
+      "order": 9,
+      "x": 968,
+      "y": 637,
+      "width": 256,
+      "zIndex": 10,
+      "html": "<p><strong>先不下大货</strong><br>如果遮住文字仍有两人拿错，就把浅烘改成竖向橙条。色卡只作屏幕参考，签样看实物。</p>",
+      "tint": "sage"
     }
   ],
   "lines": [],
   "assets": {
     "cover": {
       "file": "coast.jpg",
-      "alt": "两袋不同主色的样品帮助对照纸纹与印色。"
+      "alt": "包装概念图 · 同一条曲线，两种烘焙"
+    },
+    "wave": {
+      "file": "wave.jpg",
+      "alt": "海岸实拍参考 · 取泡沫边缘，舍掉碎浪"
     }
   }
 }

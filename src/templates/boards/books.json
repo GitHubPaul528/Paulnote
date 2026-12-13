@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "id": "books",
-  "revision": 2,
+  "revision": 3,
   "name": "书单",
   "category": "学习",
   "sort": 100,
   "enabled": true,
-  "description": "读到哪一页，写下了什么，都跟着这本书走。",
+  "description": "周末走读小组｜从街角、店门和陌生人的距离，读一座城市。",
   "cover": "cover",
   "board": {
     "id": "books",
@@ -16,7 +16,7 @@
     "viewport": {
       "x": 0,
       "y": 0,
-      "zoom": 0.88
+      "zoom": 1.0
     }
   },
   "cards": [
@@ -26,9 +26,9 @@
       "boardId": "books",
       "columnId": null,
       "order": 0,
-      "x": 48,
-      "y": 48,
-      "width": 312,
+      "x": 40,
+      "y": 40,
+      "width": 366,
       "zIndex": 1,
       "title": "想读",
       "collapsed": false
@@ -41,9 +41,9 @@
       "order": 0,
       "x": 0,
       "y": 0,
-      "width": 288,
+      "width": 300,
       "zIndex": 2,
-      "html": "<p><strong>看不见的城市</strong><br>伊塔洛·卡尔维诺<br>挑一座城，试着画出它的样子。</p>"
+      "html": "<p><strong>看不见的城市　·　卡尔维诺</strong><br>朋友推荐我随便挑一座城开始。想先写下记忆里的老车站，再读一章，把我遗漏的气味和声音补回来。<br>借阅单上排第 2，等到书再约走读。</p>"
     },
     {
       "id": "c3",
@@ -53,46 +53,46 @@
       "order": 1,
       "x": 0,
       "y": 0,
-      "width": 288,
+      "width": 300,
       "zIndex": 3,
-      "html": "<p><strong>东京八平米</strong><br>吉井忍<br>想知道一间小屋怎样延伸到街区。</p>"
+      "html": "<p><strong>东京八平米　·　吉井忍</strong><br>租屋这么小，客厅的功能都搬到了哪里？随书画一张从住处到澡堂、食堂和书店的步行图。</p>",
+      "tint": "sand"
     },
     {
       "id": "c4",
-      "type": "column",
+      "type": "note",
       "boardId": "books",
-      "columnId": null,
-      "order": 1,
-      "x": 384,
-      "y": 48,
-      "width": 312,
+      "columnId": "c1",
+      "order": 2,
+      "x": 0,
+      "y": 0,
+      "width": 300,
       "zIndex": 4,
-      "title": "在读",
-      "collapsed": false
+      "html": "<p><strong>城市意象　·　凯文·林奇</strong><br>下次领读用。请大家进屋前各画一张地铁口到书店的地图，收起来，读完再比较我们画了哪些标志物。</p>"
     },
     {
       "id": "c5",
       "type": "note",
       "boardId": "books",
-      "columnId": "c4",
-      "order": 0,
+      "columnId": "c1",
+      "order": 3,
       "x": 0,
       "y": 0,
-      "width": 288,
+      "width": 300,
       "zIndex": 5,
-      "html": "<p><strong>美国大城市的死与生</strong><br>简·雅各布斯 · 第 48 页<br>本周观察店铺打烊前后的街道。<br>读后感：打烊以后，谁还在街上？<br>昨晚绕远走了一次。水果店收摊后，等公交的人还在，店门口的两把椅子却被收了进去。下次想坐下来数一数，同一处地方能让多少人愿意多停几分钟。</p>"
+      "html": "<p><strong>台北人　·　白先勇</strong><br>先读《永远的尹雪艳》。同一间客厅里，谁在说此刻的城市，谁仍然住在从前？准备跟《城南旧事》对读。</p>"
     },
     {
       "id": "c6",
       "type": "column",
       "boardId": "books",
       "columnId": null,
-      "order": 2,
-      "x": 720,
-      "y": 48,
-      "width": 312,
+      "order": 1,
+      "x": 430,
+      "y": 40,
+      "width": 366,
       "zIndex": 6,
-      "title": "读完",
+      "title": "在读",
       "collapsed": false
     },
     {
@@ -103,9 +103,10 @@
       "order": 0,
       "x": 0,
       "y": 0,
-      "width": 288,
+      "width": 300,
       "zIndex": 7,
-      "html": "<p><strong>乡土中国</strong><br>费孝通<br>试着给自己的街区画一张关系图。<br>读后感：地图上没有的那条路<br>楼下的修车铺和菜场离我家一样远，可我只会把备用钥匙留给其中一家。画下这些熟悉程度不同的关系，才发现我心里的街区和地图长得完全不一样。</p>"
+      "html": "<p><strong>美国大城市的死与生　·　简·雅各布斯</strong><br>页签夹在谈人行道接触的地方。<br>周六 08:40 在早餐铺等了十分钟。修车师傅替摊主看了一眼炉子，两个人没寒暄。这算不算书里写的街道信任？<br>下次傍晚再来一次，别只挑热闹时段。</p>",
+      "tint": "sky"
     },
     {
       "id": "c8",
@@ -115,9 +116,83 @@
       "order": 1,
       "x": 0,
       "y": 0,
-      "width": 288,
+      "width": 300,
       "zIndex": 8,
-      "html": "<p><strong>城南旧事</strong><br>林海音<br>从孩子的视角重看熟悉的街道。<br>读后感：胡同尽头的人<br>读完后最想记下的是上学路上的那家小店。记忆里的城市有时只剩几张脸，每张脸都能带我走回一整条街。</p>"
+      "html": "<p><strong>街道的美学　·　芦原义信</strong><br>这周读街宽和建筑高度的关系。昨晚拍了菜场出口和学校围墙两段路，照片看起来差不多，走起来却完全不同。<br>周日补拍同一视高的街道断面，记下沿街开了几扇门。</p>"
+    },
+    {
+      "id": "c9",
+      "type": "note",
+      "boardId": "books",
+      "columnId": "c6",
+      "order": 2,
+      "x": 0,
+      "y": 0,
+      "width": 300,
+      "zIndex": 9,
+      "html": "<p><strong>江城　·　彼得·海斯勒</strong><br>读到渡船和岸边的日常。把叙述者初来时的判断用铅笔圈起来，等读到后半本再看，他会不会改变主意。</p>"
+    },
+    {
+      "id": "c10",
+      "type": "column",
+      "boardId": "books",
+      "columnId": null,
+      "order": 2,
+      "x": 820,
+      "y": 40,
+      "width": 366,
+      "zIndex": 10,
+      "title": "读完",
+      "collapsed": false
+    },
+    {
+      "id": "c11",
+      "type": "note",
+      "boardId": "books",
+      "columnId": "c10",
+      "order": 0,
+      "x": 0,
+      "y": 0,
+      "width": 300,
+      "zIndex": 11,
+      "html": "<p><strong>乡土中国　·　费孝通</strong><br>合上书才意识到，我每次说“老街的人都熟”，其实只认识楼下三家店。<br>走读问题：熟悉一条街，和在街上被人认出来，有什么分别？</p>",
+      "tint": "sage"
+    },
+    {
+      "id": "c12",
+      "type": "note",
+      "boardId": "books",
+      "columnId": "c10",
+      "order": 1,
+      "x": 0,
+      "y": 0,
+      "width": 300,
+      "zIndex": 12,
+      "html": "<p><strong>城南旧事　·　林海音</strong><br>最想重读《冬阳·童年·骆驼队》。记得最牢的是孩子模仿咀嚼的动作。下次写街景，从一个人手上正在做的事落笔。</p>"
+    },
+    {
+      "id": "c13",
+      "type": "note",
+      "boardId": "books",
+      "columnId": "c10",
+      "order": 2,
+      "x": 0,
+      "y": 0,
+      "width": 300,
+      "zIndex": 13,
+      "html": "<p><strong>小城三月　·　萧红</strong><br>我原本只摘了春天的颜色，后来把翠姨走过的地方重排一遍，才发现她能去的地方有多少限制。留给下次读书会的最后十分钟。</p>"
+    },
+    {
+      "id": "c14",
+      "type": "note",
+      "boardId": "books",
+      "columnId": "c10",
+      "order": 3,
+      "x": 0,
+      "y": 0,
+      "width": 300,
+      "zIndex": 14,
+      "html": "<p><strong>伦敦人　·　克雷格·泰勒</strong><br>分三周听完这些声音。记在扉页的问题：同一个地铁站，在报站的人和赶车的人嘴里，各是什么样子？下周每个人带回一句路上的话。</p>"
     }
   ],
   "lines": [],

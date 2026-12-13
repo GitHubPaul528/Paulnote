@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "id": "meeting",
-  "revision": 1,
+  "revision": 2,
   "name": "会议纪要",
   "category": "工作",
   "sort": 60,
   "enabled": true,
-  "description": "评审结束后，能马上分清定了什么和谁来跟。",
+  "description": "灯罩往下收多少，才能兼顾小个子读者和书页外沿？把分歧留在记录里，让打样师傅只改一处。",
   "cover": "cover",
   "board": {
     "id": "meeting",
@@ -16,125 +16,214 @@
     "viewport": {
       "x": 0,
       "y": 0,
-      "zoom": 0.88
+      "zoom": 1.0
     }
   },
   "cards": [
     {
       "id": "c1",
-      "type": "image",
+      "type": "note",
       "boardId": "meeting",
       "columnId": null,
       "order": 0,
-      "x": 624,
-      "y": 48,
-      "width": 264,
+      "x": 40,
+      "y": 40,
+      "width": 696,
       "zIndex": 1,
+      "html": "<p><strong>第二轮评审　先做 B2，灯臂暂不改</strong><br>周三 15:00–15:35，样品间。产品、结构、外观和试用同事到场，我记录。<br>B1 能挡住低坐姿时露出的亮点，但书页外缘偏暗。保留 A 的底座、灯臂和光源，只把灯罩下沿从加长 12 mm 回调到加长 8 mm。先手作一件，收到固定机位对照图再排下一批。</p>",
+      "tint": "sage"
+    },
+    {
+      "id": "c2",
+      "type": "image",
+      "boardId": "meeting",
+      "columnId": null,
+      "order": 1,
+      "x": 760,
+      "y": 40,
+      "width": 424,
+      "zIndex": 2,
+      "caption": "外形参考示意 · 样号和实测记录以左侧表格为准",
       "assetId": "cover",
-      "caption": "示意图",
       "naturalWidth": 960,
       "naturalHeight": 640
     },
     {
-      "id": "c2",
-      "type": "note",
-      "boardId": "meeting",
-      "columnId": null,
-      "order": 1,
-      "x": 48,
-      "y": 48,
-      "width": 552,
-      "zIndex": 2,
-      "html": "<p><strong>阅读灯评审 · 这次只改灯罩倾角</strong><br>向后靠时会直视光源。为判断改变是否有效，底座和开关暂时保持原样。</p>"
-    },
-    {
       "id": "c3",
-      "type": "note",
-      "boardId": "meeting",
-      "columnId": null,
-      "order": 2,
-      "x": 48,
-      "y": 272,
-      "width": 552,
-      "zIndex": 3,
-      "html": "<p>还没定的是灯臂长度。等同机位样片回来再比，不把它写进这次打样要求。</p>"
-    },
-    {
-      "id": "c4",
       "type": "table",
       "boardId": "meeting",
       "columnId": null,
-      "order": 3,
-      "x": 48,
-      "y": 496,
-      "width": 552,
-      "zIndex": 4,
+      "order": 2,
+      "x": 40,
+      "y": 180,
+      "width": 696,
+      "zIndex": 3,
       "headers": [
-        "复测",
-        "保持不变"
+        "模拟试读",
+        "A 原样",
+        "B1 加长 12 mm",
+        "复测看哪里"
       ],
       "rows": [
         [
           {
-            "text": "位置"
+            "text": "坐低一档"
           },
           {
-            "text": "同一张桌子"
+            "text": "能看到亮点"
+          },
+          {
+            "text": "看不到"
+          },
+          {
+            "text": "眼平视线"
           }
         ],
         [
           {
-            "text": "光源"
+            "text": "双页摊平"
           },
           {
-            "text": "每次一盏"
+            "text": "外缘字清楚"
+          },
+          {
+            "text": "右下角偏暗"
+          },
+          {
+            "text": "页码与脚注"
           }
         ],
         [
           {
-            "text": "参照"
+            "text": "斜放画册"
           },
           {
-            "text": "同一页书"
+            "text": "有一条亮带"
+          },
+          {
+            "text": "亮带变短"
+          },
+          {
+            "text": "封面反光"
+          }
+        ],
+        [
+          {
+            "text": "左手写字"
+          },
+          {
+            "text": "手影落在右页"
+          },
+          {
+            "text": "几乎一样"
+          },
+          {
+            "text": "下轮换摆位"
           }
         ]
+      ],
+      "columnWidths": [
+        142,
+        160,
+        194,
+        198
       ]
     },
     {
+      "id": "c4",
+      "type": "note",
+      "boardId": "meeting",
+      "columnId": null,
+      "order": 3,
+      "x": 40,
+      "y": 372,
+      "width": 336,
+      "zIndex": 4,
+      "html": "<p><strong>没采纳的提议</strong><br>外观同事想把灯臂拉长 30 mm。结构同事担心重心变了，要重做底座测试。我同意暂缓，等 B2 的结果决定要不要开第二条试验。</p>",
+      "tint": "sand"
+    },
+    {
       "id": "c5",
-      "type": "todo",
+      "type": "note",
       "boardId": "meeting",
       "columnId": null,
       "order": 4,
-      "x": 624,
-      "y": 304,
-      "width": 264,
+      "x": 400,
+      "y": 372,
+      "width": 336,
       "zIndex": 5,
-      "title": "",
+      "html": "<p><strong>复测条件　别让照片骗人</strong><br>同一本书固定在第 48 页，底座对齐桌面胶带。关窗帘、锁曝光、亮度不变。高低两档坐姿各拍一组，A 和 B2 同框标号。</p>"
+    },
+    {
+      "id": "c6",
+      "type": "todo",
+      "boardId": "meeting",
+      "columnId": null,
+      "order": 5,
+      "x": 760,
+      "y": 386,
+      "width": 424,
+      "zIndex": 6,
+      "title": "交接给下一个人",
       "items": [
         {
           "id": "t5-0",
-          "text": "周二交倾角图",
-          "done": false
+          "text": "产品｜发出评审纪要与 B2 改图",
+          "done": true
         },
         {
           "id": "t5-1",
-          "text": "周三补对照照片",
+          "text": "结构｜周四午前交手工样",
           "done": false
         },
         {
           "id": "t5-2",
-          "text": "下次试用比较开关位置",
+          "text": "试用｜周五 14:00 拍四张对比照片",
+          "done": false
+        },
+        {
+          "id": "t5-3",
+          "text": "外观｜周五下班前核对边缘阴影",
+          "done": false
+        },
+        {
+          "id": "t5-4",
+          "text": "我｜更新样品袋上的版本号",
           "done": false
         }
       ]
+    },
+    {
+      "id": "c7",
+      "type": "note",
+      "boardId": "meeting",
+      "columnId": null,
+      "order": 6,
+      "x": 760,
+      "y": 660,
+      "width": 424,
+      "zIndex": 7,
+      "html": "<p><strong>下一次只回答一个问题</strong><br>坐低时看不见亮点，摊开书时两侧页码也能读清吗？两项都满足才打第二件。任一失败，带着样品开 15 分钟复盘。</p>",
+      "tint": "sky"
+    },
+    {
+      "id": "c8",
+      "type": "note",
+      "boardId": "meeting",
+      "columnId": null,
+      "order": 7,
+      "x": 40,
+      "y": 512,
+      "width": 696,
+      "zIndex": 8,
+      "html": "<p><strong>发给打样师傅的原话</strong><br>“请在原版 A 上加长下沿 8 mm，其他零件都沿用 A。B1 留样不要拆。盒上标 B2 和完成日期，交接时带上旧灯罩。”</p>"
     }
   ],
   "lines": [],
   "assets": {
     "cover": {
       "file": "meeting.jpg",
-      "alt": "对比同一台灯的两个灯罩角度，作为讨论对象。"
+      "alt": "外形参考示意 · 样号和实测记录以左侧表格为准"
     }
   }
 }

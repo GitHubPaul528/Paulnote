@@ -1,22 +1,22 @@
 {
   "schemaVersion": 1,
   "id": "movies",
-  "revision": 2,
+  "revision": 3,
   "name": "影单",
   "category": "学习",
   "sort": 110,
   "enabled": true,
-  "description": "记住暂停的那一分钟，也记住散场后还留在心里的镜头。",
+  "description": "私人放映室｜一组关于重复、日常和城市声音的双片展。每张卡只跟一部电影走。",
   "cover": "cover",
   "board": {
     "id": "movies",
-    "title": "我的私人放映室",
+    "title": "私人放映室 · 日常的回声",
     "icon": "folder",
     "iconColor": "slate",
     "viewport": {
       "x": 0,
       "y": 0,
-      "zoom": 0.88
+      "zoom": 0.98
     }
   },
   "cards": [
@@ -26,9 +26,9 @@
       "boardId": "movies",
       "columnId": null,
       "order": 0,
-      "x": 48,
-      "y": 48,
-      "width": 312,
+      "x": 40,
+      "y": 40,
+      "width": 374,
       "zIndex": 1,
       "title": "想看",
       "collapsed": false
@@ -41,9 +41,9 @@
       "order": 0,
       "x": 0,
       "y": 0,
-      "width": 288,
+      "width": 300,
       "zIndex": 2,
-      "html": "<p><strong>花样年华</strong><br>王家卫<br>留给一个想仔细看色彩和构图的晚上。</p>"
+      "html": "<p><strong>花样年华　·　王家卫</strong><br>下个雨夜和朋友看。想数一数人物经过同一段楼梯时，镜头里先出现的是脚步、食盒，还是另一个人。<br>看完和《重庆森林》的快餐店对照。</p>"
     },
     {
       "id": "c3",
@@ -53,46 +53,46 @@
       "order": 1,
       "x": 0,
       "y": 0,
-      "width": 288,
+      "width": 300,
       "zIndex": 3,
-      "html": "<p><strong>帕特森</strong><br>吉姆·贾木许<br>周末找个安静的下午看。</p>"
+      "html": "<p><strong>帕特森　·　吉姆·贾木许</strong><br>排在《完美的日子》之后。准备一张纸分成七格，每天只记一次与前一天不同的小动作。</p>",
+      "tint": "sand"
     },
     {
       "id": "c4",
-      "type": "column",
+      "type": "note",
       "boardId": "movies",
-      "columnId": null,
-      "order": 1,
-      "x": 384,
-      "y": 48,
-      "width": 312,
+      "columnId": "c1",
+      "order": 2,
+      "x": 0,
+      "y": 0,
+      "width": 300,
       "zIndex": 4,
-      "title": "在看",
-      "collapsed": false
+      "html": "<p><strong>小森林 夏秋篇　·　森淳一</strong><br>周六白天看。把做饭时听到的三种声音记下来，试试能不能只靠声音讲清楚一个季节。</p>"
     },
     {
       "id": "c5",
       "type": "note",
       "boardId": "movies",
-      "columnId": "c4",
-      "order": 0,
+      "columnId": "c1",
+      "order": 3,
       "x": 0,
       "y": 0,
-      "width": 288,
+      "width": 300,
       "zIndex": 5,
-      "html": "<p><strong>布达佩斯大饭店</strong><br>韦斯·安德森 · 看到 42:16<br>下次留意画幅变化和叙事时间的关系。</p>"
+      "html": "<p><strong>东京物语　·　小津安二郎</strong><br>留给家庭放映夜。看完不急着说谁对谁错，先请大家各选一扇记得的门和一个空房间。</p>"
     },
     {
       "id": "c6",
       "type": "column",
       "boardId": "movies",
       "columnId": null,
-      "order": 2,
-      "x": 720,
-      "y": 48,
-      "width": 312,
+      "order": 1,
+      "x": 438,
+      "y": 40,
+      "width": 374,
       "zIndex": 6,
-      "title": "看完",
+      "title": "在看",
       "collapsed": false
     },
     {
@@ -103,9 +103,10 @@
       "order": 0,
       "x": 0,
       "y": 0,
-      "width": 288,
+      "width": 300,
       "zIndex": 7,
-      "html": "<p><strong>完美的日子</strong><br>维姆·文德斯<br>想重看午休时仰望树冠的镜头。<br>观后感：同一棵树下的第二天<br>起初以为每天都一样，后来反而等着看今天的光线。散场后没有戴上耳机，走到路口才听见风吹树叶的声音。</p>"
+      "html": "<p><strong>布达佩斯大饭店　·　韦斯·安德森</strong><br>停在酒店大堂的段落。画了两张小草图，门童进画前是一片对称，进来后我的眼睛就只跟着他走。<br>续看时留意画幅变化，别把几个年代的构图混在一起。</p>",
+      "tint": "sky"
     },
     {
       "id": "c8",
@@ -115,9 +116,83 @@
       "order": 1,
       "x": 0,
       "y": 0,
-      "width": 288,
+      "width": 300,
       "zIndex": 8,
-      "html": "<p><strong>海街日记</strong><br>是枝裕和<br>记下梅子酒和那张餐桌。<br>观后感：多摆一副碗筷<br>最喜欢那些没有大事发生的饭桌场景。几个人慢慢知道彼此的口味，回家的感觉也就一点点长出来了。</p>"
+      "html": "<p><strong>一一　·　杨德昌</strong><br>昨晚看到洋洋拿起相机。先停下来记一个问题：窗玻璃里的倒影和房间里的人，哪一个更先被我看见？<br>明晚从上一次的室内长镜头往前退一点看。</p>"
+    },
+    {
+      "id": "c9",
+      "type": "note",
+      "boardId": "movies",
+      "columnId": "c6",
+      "order": 2,
+      "x": 0,
+      "y": 0,
+      "width": 300,
+      "zIndex": 9,
+      "html": "<p><strong>迷失东京　·　索菲亚·科波拉</strong><br>二刷，看到酒店酒吧。第一次只记得夜里的霓虹，这次戴耳机听背景里什么时候还有人声，什么时候只剩空气声。</p>"
+    },
+    {
+      "id": "c10",
+      "type": "column",
+      "boardId": "movies",
+      "columnId": null,
+      "order": 2,
+      "x": 836,
+      "y": 40,
+      "width": 374,
+      "zIndex": 10,
+      "title": "看完",
+      "collapsed": false
+    },
+    {
+      "id": "c11",
+      "type": "note",
+      "boardId": "movies",
+      "columnId": "c10",
+      "order": 0,
+      "x": 0,
+      "y": 0,
+      "width": 300,
+      "zIndex": 11,
+      "html": "<p><strong>完美的日子　·　维姆·文德斯</strong><br>周日散场后走回家，第一次听清路口扫帚擦地的声音。最喜欢午休时抬头看树影的片刻。<br>下回放映先不介绍剧情，请大家记下每次起床后的一点变化。</p>",
+      "tint": "sage"
+    },
+    {
+      "id": "c12",
+      "type": "note",
+      "boardId": "movies",
+      "columnId": "c10",
+      "order": 1,
+      "x": 0,
+      "y": 0,
+      "width": 300,
+      "zIndex": 12,
+      "html": "<p><strong>海街日记　·　是枝裕和</strong><br>看完想起家里的饭桌。四个人不必把话讲完，座位和递过来的那只碗已经把关系说清楚。想重看酿梅酒的部分。</p>"
+    },
+    {
+      "id": "c13",
+      "type": "note",
+      "boardId": "movies",
+      "columnId": "c10",
+      "order": 2,
+      "x": 0,
+      "y": 0,
+      "width": 300,
+      "zIndex": 13,
+      "html": "<p><strong>重庆森林　·　王家卫</strong><br>关掉画面只听几分钟，重复出现的歌比台词更快把我带回快餐店。放映后试着把一个场景改用环境声剪一遍。</p>"
+    },
+    {
+      "id": "c14",
+      "type": "note",
+      "boardId": "movies",
+      "columnId": "c10",
+      "order": 3,
+      "x": 0,
+      "y": 0,
+      "width": 300,
+      "zIndex": 14,
+      "html": "<p><strong>步履不停　·　是枝裕和</strong><br>同一张桌子，有人一直在厨房，有人等着被招呼。写给搭档的选片理由：下一场把它接在《海街日记》前面，看两次饭桌散场。</p>"
     }
   ],
   "lines": [],

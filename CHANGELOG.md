@@ -5,6 +5,8 @@ All notable changes to Paulnote are curated here by release.<br>
 
 ## [Unreleased]
 
+- 16 套看板模板现含可编辑的完整案例，加入实拍参考、分镜草图、观察记录和预算明细，均可离线使用。All 16 board templates now include editable offline examples with reference photos, storyboards, field notes and itemized budgets.
+
 - 影单模板从「生活」移至「学习」。Moved the movie list template from Life to Learning.
 
 - 拖动连线端点并在卡片内松手，即可吸附到最近的边缘位置。移动或调整卡片大小后保留落点。Drop a connector endpoint anywhere on a card to pin it to the nearest edge, even as the card moves or resizes.

@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "id": "shorts",
-  "revision": 1,
+  "revision": 2,
   "name": "短视频选题",
   "category": "创作",
   "sort": 130,
   "enabled": true,
-  "description": "只有一部手机和一扇窗，哪条选题值得先拍？",
+  "description": "窗边早餐拍摄实验｜把补光前后放进同一条 15 秒视频，试三个开头。",
   "cover": "cover",
   "board": {
     "id": "shorts",
@@ -16,7 +16,7 @@
     "viewport": {
       "x": 0,
       "y": 0,
-      "zoom": 0.88
+      "zoom": 0.84
     }
   },
   "cards": [
@@ -26,26 +26,29 @@
       "boardId": "shorts",
       "columnId": null,
       "order": 0,
-      "x": 48,
-      "y": 48,
-      "width": 552,
+      "x": 40,
+      "y": 40,
+      "width": 551,
       "zIndex": 1,
-      "assetId": "cover",
-      "caption": "示意图",
-      "naturalWidth": 960,
-      "naturalHeight": 640
+      "caption": "光线概念对照 · 左侧直拍，右侧白纸补光。正式成片用同机位实拍。",
+      "assetId": "shorts-study",
+      "naturalWidth": 1200,
+      "naturalHeight": 800
     },
     {
       "id": "c2",
-      "type": "note",
+      "type": "image",
       "boardId": "shorts",
       "columnId": null,
       "order": 1,
-      "x": 624,
-      "y": 48,
-      "width": 264,
+      "x": 615,
+      "y": 40,
+      "width": 260,
       "zIndex": 2,
-      "html": "<p><strong>窗边早餐 · 竖屏 15 秒</strong><br>固定机位和曝光，前三秒直接给观众看变化。</p>"
+      "caption": "构图示意 · 杯子留在右上角",
+      "assetId": "cover",
+      "naturalWidth": 960,
+      "naturalHeight": 640
     },
     {
       "id": "c3",
@@ -53,11 +56,12 @@
       "boardId": "shorts",
       "columnId": null,
       "order": 2,
-      "x": 48,
-      "y": 496,
-      "width": 264,
+      "x": 899,
+      "y": 40,
+      "width": 286,
       "zIndex": 3,
-      "html": "<p><strong>阴天怎么拍吐司？</strong><br>阴天和晴天两张图同时推进画面。</p>"
+      "html": "<p><strong>这条只让人学会一个动作</strong><br>把白纸立在窗户对面，看杯柄内侧和面包边缘。<br>上一条 800 次播放、64 次收藏。留言里三个人问“家里没有补光灯呢？”这次我只用一张折过的打印纸。</p>",
+      "tint": "sand"
     },
     {
       "id": "c4",
@@ -65,11 +69,11 @@
       "boardId": "shorts",
       "columnId": null,
       "order": 3,
-      "x": 336,
-      "y": 496,
-      "width": 264,
+      "x": 615,
+      "y": 277,
+      "width": 570,
       "zIndex": 4,
-      "html": "<p><strong>咖啡杯上的影子</strong><br>从画面外抽走菜单，窗影落下来。</p>"
+      "html": "<p><strong>机位便签</strong><br>竖屏，左边是窗。手机夹在杯口上方，斜向下拍。用胶带标出盘子、杯脚和支架的位置，锁定对焦与曝光。<br>先拍十秒空镜。纸从右边滑进来，停一下，再慢慢退出。别让它碰到杯子。</p>"
     },
     {
       "id": "c5",
@@ -77,11 +81,11 @@
       "boardId": "shorts",
       "columnId": null,
       "order": 4,
-      "x": 624,
-      "y": 496,
-      "width": 264,
+      "x": 40,
+      "y": 471,
+      "width": 366,
       "zIndex": 5,
-      "html": "<p><strong>一张白纸能补多少光？</strong><br>先给草莓的切面，再把纸移到暗侧。</p>"
+      "html": "<p><strong>开头 A　先给结果</strong><br>左右同时放一帧，口播“这两张只差一张纸”。第一眼就懂，风险是杯柄太小。先裁近一版。</p>"
     },
     {
       "id": "c6",
@@ -89,18 +93,154 @@
       "boardId": "shorts",
       "columnId": null,
       "order": 5,
-      "x": 48,
-      "y": 720,
-      "width": 840,
+      "x": 430,
+      "y": 471,
+      "width": 366,
       "zIndex": 6,
-      "html": "<p>上条片子 800 次播放、64 次收藏。评论最常问没有阳光怎么办。这次先拍吐司，结尾把白卡位置拍进去。</p>"
+      "html": "<p><strong>开头 B　先给动作</strong><br>折纸声起，白纸立起来，杯子暗面亮了。字幕只写“看杯柄”。选这个，观众能跟着手一起试。</p>",
+      "tint": "sage"
+    },
+    {
+      "id": "c7",
+      "type": "note",
+      "boardId": "shorts",
+      "columnId": null,
+      "order": 6,
+      "x": 820,
+      "y": 471,
+      "width": 366,
+      "zIndex": 7,
+      "html": "<p><strong>开头 C　先问问题</strong><br>“为什么鸡蛋拍出来总是灰的？”拿鸡蛋当主角会让人以为在教调色，留给下一条。</p>"
+    },
+    {
+      "id": "c8",
+      "type": "table",
+      "boardId": "shorts",
+      "columnId": null,
+      "order": 7,
+      "x": 40,
+      "y": 589,
+      "width": 704,
+      "zIndex": 8,
+      "headers": [
+        "时间",
+        "要拍到的变化",
+        "声音与字幕"
+      ],
+      "rows": [
+        [
+          {
+            "text": "00–02 秒"
+          },
+          {
+            "text": "纸从画外立起"
+          },
+          {
+            "text": "折纸声，字幕「看杯柄」"
+          }
+        ],
+        [
+          {
+            "text": "02–05 秒"
+          },
+          {
+            "text": "拉远露出窗和白纸"
+          },
+          {
+            "text": "窗在左，纸在右"
+          }
+        ],
+        [
+          {
+            "text": "05–10 秒"
+          },
+          {
+            "text": "纸慢慢靠近，再离开"
+          },
+          {
+            "text": "杯子不动，影子在变"
+          }
+        ],
+        [
+          {
+            "text": "10–13 秒"
+          },
+          {
+            "text": "同一位置前后切两次"
+          },
+          {
+            "text": "关掉配乐，留杯碟声"
+          }
+        ],
+        [
+          {
+            "text": "13–15 秒"
+          },
+          {
+            "text": "定在补光后的那帧"
+          },
+          {
+            "text": "换成深色纸会怎样？"
+          }
+        ]
+      ],
+      "columnWidths": [
+        121,
+        270,
+        311
+      ]
+    },
+    {
+      "id": "c9",
+      "type": "note",
+      "boardId": "shorts",
+      "columnId": null,
+      "order": 8,
+      "x": 768,
+      "y": 589,
+      "width": 418,
+      "zIndex": 9,
+      "html": "<p><strong>周三发布　隔天 20:00 回看</strong><br>样例基线 64 ÷ 800 = 8%。先发 B，24 小时后记录播放、收藏和问机位的评论。<br>如果大家只注意到杯子换了位置，就重拍固定机位，别急着换标题。</p>"
+    },
+    {
+      "id": "c10",
+      "type": "todo",
+      "boardId": "shorts",
+      "columnId": null,
+      "order": 9,
+      "x": 768,
+      "y": 751,
+      "width": 418,
+      "zIndex": 10,
+      "title": "导出前",
+      "items": [
+        {
+          "id": "t9-0",
+          "text": "擦掉杯壁上的水点",
+          "done": true
+        },
+        {
+          "id": "t9-1",
+          "text": "静音看一次能否看懂",
+          "done": false
+        },
+        {
+          "id": "t9-2",
+          "text": "检查前后画面有没有跳位",
+          "done": false
+        }
+      ]
     }
   ],
   "lines": [],
   "assets": {
     "cover": {
       "file": "shorts.jpg",
-      "alt": "在同一份早餐上对比窗光方向，作为首帧参考。"
+      "alt": "构图示意 · 杯子留在右上角"
+    },
+    "shorts-study": {
+      "file": "shorts-study.jpg",
+      "alt": "光线概念对照 · 左侧直拍，右侧白纸补光。正式成片用同机位实拍。"
     }
   }
 }

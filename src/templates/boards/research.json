@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "id": "research",
-  "revision": 1,
+  "revision": 2,
   "name": "文档研读",
   "category": "学习",
   "sort": 30,
   "enabled": true,
-  "description": "看窗边停留人数多，能否断定读者偏爱采光？",
+  "description": "我在核对一篇书店观察报告。先把事实、推断和反例分开，再决定要不要把桌子搬到窗边。",
   "cover": "cover",
   "board": {
     "id": "research",
@@ -16,7 +16,7 @@
     "viewport": {
       "x": 0,
       "y": 0,
-      "zoom": 0.88
+      "zoom": 0.99
     }
   },
   "cards": [
@@ -26,12 +26,12 @@
       "boardId": "research",
       "columnId": null,
       "order": 0,
-      "x": 624,
-      "y": 48,
-      "width": 552,
+      "x": 40,
+      "y": 40,
+      "width": 332,
       "zIndex": 1,
+      "caption": "空间示意 · 靠窗长桌与书架旁座席",
       "assetId": "cover",
-      "caption": "示意图",
       "naturalWidth": 960,
       "naturalHeight": 640
     },
@@ -41,11 +41,11 @@
       "boardId": "research",
       "columnId": null,
       "order": 1,
-      "x": 48,
-      "y": 48,
-      "width": 552,
+      "x": 40,
+      "y": 325,
+      "width": 332,
       "zIndex": 2,
-      "html": "<p><strong>读者真的更喜欢自然光吗？</strong><br>想区分喜欢坐在窗边，和窗边刚好座位更多。</p>"
+      "html": "<p><strong>材料夹　田野笔记 03</strong><br>《街角书店座席观察》第二稿，课堂模拟材料。<br>第 2 页写观察办法，第 4 页附座位图，第 6 页提出添置窗桌。上面这张图只帮我记住位置。</p>"
     },
     {
       "id": "c3",
@@ -53,11 +53,12 @@
       "boardId": "research",
       "columnId": null,
       "order": 2,
-      "x": 48,
-      "y": 272,
-      "width": 264,
+      "x": 40,
+      "y": 465,
+      "width": 332,
       "zIndex": 3,
-      "html": "<p><strong>第 2 页 · 观察范围</strong><br>周末下午的一次店内记录。</p>"
+      "html": "<p><strong>第 2 页　先锁定分母</strong><br>临窗 8 席，内侧 4 席。每次整点拍一次座位分布，只计坐着的人。<br>同一读者可能出现两次，所以两区相加的 40 人次，不能写成 40 位读者。</p>",
+      "tint": "sand"
     },
     {
       "id": "c4",
@@ -65,42 +66,226 @@
       "boardId": "research",
       "columnId": null,
       "order": 3,
-      "x": 336,
-      "y": 272,
-      "width": 264,
+      "x": 396,
+      "y": 40,
+      "width": 450,
       "zIndex": 4,
-      "html": "<p><strong>第 4 页 · 现场计数</strong><br>靠窗一侧停留的人更多，未登记两区的座位总数。</p>"
+      "html": "<p><strong>要核对的句子　p.6</strong><br>原稿说窗口坐的人多，建议把内侧书架换成长桌。我要先回答一个问题：两边各有多少空位可选？</p>",
+      "tint": "sky"
     },
     {
       "id": "c5",
-      "type": "note",
+      "type": "table",
       "boardId": "research",
       "columnId": null,
       "order": 4,
-      "x": 48,
-      "y": 496,
-      "width": 552,
+      "x": 396,
+      "y": 158,
+      "width": 450,
       "zIndex": 5,
-      "html": "<p><strong>反例</strong><br>入口的高书架可能挡住了通往后排的路。下次先画出各区座位和动线。</p>"
+      "headers": [
+        "p.4 观察时点",
+        "窗边 / 8",
+        "内侧 / 4",
+        "现场情况"
+      ],
+      "rows": [
+        [
+          {
+            "text": "周五 14 点"
+          },
+          {
+            "text": "5"
+          },
+          {
+            "text": "3"
+          },
+          {
+            "text": "阴天"
+          }
+        ],
+        [
+          {
+            "text": "周五 16 点"
+          },
+          {
+            "text": "6"
+          },
+          {
+            "text": "4"
+          },
+          {
+            "text": "有插座"
+          }
+        ],
+        [
+          {
+            "text": "周六 10 点"
+          },
+          {
+            "text": "7"
+          },
+          {
+            "text": "3"
+          },
+          {
+            "text": "晴天"
+          }
+        ],
+        [
+          {
+            "text": "周六 14 点"
+          },
+          {
+            "text": "4"
+          },
+          {
+            "text": "4"
+          },
+          {
+            "text": "西晒"
+          }
+        ],
+        [
+          {
+            "text": "周六 16 点"
+          },
+          {
+            "text": "3"
+          },
+          {
+            "text": "1"
+          },
+          {
+            "text": "活动散场"
+          }
+        ],
+        [
+          {
+            "text": "合计"
+          },
+          {
+            "text": "25 / 40"
+          },
+          {
+            "text": "15 / 20"
+          },
+          {
+            "text": "5 次快照"
+          }
+        ]
+      ],
+      "columnWidths": [
+        146,
+        90,
+        90,
+        122
+      ]
     },
     {
       "id": "c6",
-      "type": "note",
+      "type": "document",
       "boardId": "research",
       "columnId": null,
       "order": 5,
-      "x": 624,
-      "y": 496,
-      "width": 552,
+      "x": 396,
+      "y": 556,
+      "width": 450,
       "zIndex": 6,
-      "html": "<p><strong>可以写进报告的句子</strong><br>这次观察中靠窗区停留人数较多。现有记录还无法解释原因。</p>"
+      "title": "田野笔记 03　报告原稿节选",
+      "viewMode": "card",
+      "body": "p.2　观察办法\n我站在杂志架旁，每到记录时间，在小平面图上给有人坐的椅子画一个圈。只有包、围巾或者摊开的书时留空。没有记录顾客进门的次序，也没跟踪谁中途换过位子。\n\np.4　座席图旁的速记\n窗边从门口起编 1–8，内侧从收银台起编 1–4。插座在内侧长桌下面。\n周五 14 点　窗 12468，内 134。\n周五 16 点　窗 123568，内 1234。有两根充电线拖在地上。\n周六 10 点　窗 1234568，内 124。\n周六 14 点　窗 1268，内 1234。窗边有人把书举到眼前挡光。\n周六 16 点　窗 248，内 2。读书会散场。\n\np.6　原建议，待讨论\n五次记录加在一起，窗边比里面多坐了十人次。我想把靠门这组书架挪走，再沿窗加一张桌子。"
+    },
+    {
+      "id": "c7",
+      "type": "note",
+      "boardId": "research",
+      "columnId": null,
+      "order": 6,
+      "x": 396,
+      "y": 416,
+      "width": 450,
+      "zIndex": 7,
+      "html": "<p><strong>拿计算器复核了一遍</strong><br>临窗 25 ÷ 40 = 62.5%，内侧 15 ÷ 20 = 75%。<br>如果只数人次，临窗多 10；换成利用率，内侧高出 12.5 个百分点。这两种算法回答的问题不同。</p>",
+      "tint": "sage"
+    },
+    {
+      "id": "c8",
+      "type": "note",
+      "boardId": "research",
+      "columnId": null,
+      "order": 7,
+      "x": 870,
+      "y": 40,
+      "width": 316,
+      "zIndex": 8,
+      "html": "<p><strong>反例　周六 14 点</strong><br>窗边还空四把椅子，内侧全满。我差点把这一次写成“怕晒”，翻回平面图才发现内侧有插座。</p>",
+      "tint": "blush"
+    },
+    {
+      "id": "c9",
+      "type": "note",
+      "boardId": "research",
+      "columnId": null,
+      "order": 8,
+      "x": 870,
+      "y": 180,
+      "width": 316,
+      "zIndex": 9,
+      "html": "<p><strong>贴进报告的修订稿</strong><br>五次观察中，临窗记录的占座人次更多，但座位利用率较低。现有记录无法分清光照、充电和同行人数的作用。暂留书架。</p>"
+    },
+    {
+      "id": "c10",
+      "type": "todo",
+      "boardId": "research",
+      "columnId": null,
+      "order": 9,
+      "x": 870,
+      "y": 320,
+      "width": 316,
+      "zIndex": 10,
+      "title": "带回现场的三个问题",
+      "items": [
+        {
+          "id": "t9-0",
+          "text": "标出每张桌子的插座",
+          "done": true
+        },
+        {
+          "id": "t9-1",
+          "text": "记下入店时两边是否都有空位",
+          "done": false
+        },
+        {
+          "id": "t9-2",
+          "text": "询问同行者为何选这里",
+          "done": false
+        },
+        {
+          "id": "t9-3",
+          "text": "相同时段再做一个工作日",
+          "done": false
+        }
+      ]
+    },
+    {
+      "id": "c11",
+      "type": "note",
+      "boardId": "research",
+      "columnId": null,
+      "order": 10,
+      "x": 870,
+      "y": 564,
+      "width": 316,
+      "zIndex": 11,
+      "html": "<p><strong>复查后再做决定</strong><br>如果两边都空着时仍有人为了充电绕去内侧，下一轮先试可移动电源，再谈换桌。</p>"
     }
   ],
   "lines": [],
   "assets": {
     "cover": {
       "file": "research.jpg",
-      "alt": "示意空间关系，明确不能充当调研原图。"
+      "alt": "空间示意 · 靠窗长桌与书架旁座席"
     }
   }
 }

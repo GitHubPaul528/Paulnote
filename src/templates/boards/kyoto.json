@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "id": "kyoto",
-  "revision": 1,
+  "revision": 2,
   "name": "旅行攻略",
   "category": "生活",
   "sort": 10,
   "enabled": true,
-  "description": "两个早起的人，想看鸭川，也想留半天空白。",
+  "description": "两个人住在四条附近，早晨走鸭川，午后逛书店。三天只约一顿饭，遇雨也不赶路。",
   "cover": "cover",
   "board": {
     "id": "kyoto",
@@ -16,7 +16,7 @@
     "viewport": {
       "x": 0,
       "y": 0,
-      "zoom": 0.88
+      "zoom": 0.99
     }
   },
   "cards": [
@@ -26,12 +26,12 @@
       "boardId": "kyoto",
       "columnId": null,
       "order": 0,
-      "x": 48,
-      "y": 48,
-      "width": 552,
+      "x": 40,
+      "y": 40,
+      "width": 430,
       "zIndex": 1,
+      "caption": "鸭川实景 · 记住从桥面下到河岸的岔口",
       "assetId": "cover",
-      "caption": "示意图",
       "naturalWidth": 960,
       "naturalHeight": 640
     },
@@ -41,23 +41,90 @@
       "boardId": "kyoto",
       "columnId": null,
       "order": 1,
-      "x": 624,
-      "y": 48,
-      "width": 264,
+      "x": 40,
+      "y": 390,
+      "width": 430,
       "zIndex": 2,
-      "html": "<p><strong>第一天 · 住处附近</strong><br>到店寄存行李，沿河步行去电车站。17:00 逛街区，晚到就直接吃饭。</p>"
+      "html": "<p><strong>这次我俩各挑一件事</strong><br>我想在河边吃早饭，她要挑一本带回家的书。住四条附近两晚，不换酒店。每天只设一个碰头点，走散就在那里等。</p>",
+      "tint": "sage"
     },
     {
       "id": "c3",
-      "type": "note",
+      "type": "table",
       "boardId": "kyoto",
       "columnId": null,
       "order": 2,
-      "x": 912,
-      "y": 48,
-      "width": 264,
+      "x": 40,
+      "y": 508,
+      "width": 430,
       "zIndex": 3,
-      "html": "<p><strong>第二天 · 鸭川 → 午餐</strong><br>07:30 从河边石阶往南走半小时，12:00 在河岸与朋友碰面。</p>"
+      "headers": [
+        "两人预算（日元）",
+        "怎么算",
+        "小计"
+      ],
+      "rows": [
+        [
+          {
+            "text": "住宿"
+          },
+          {
+            "text": "两晚 × 14,000"
+          },
+          {
+            "text": "28,000"
+          }
+        ],
+        [
+          {
+            "text": "吃饭和咖啡"
+          },
+          {
+            "text": "三天 × 5,000"
+          },
+          {
+            "text": "15,000"
+          }
+        ],
+        [
+          {
+            "text": "市内交通"
+          },
+          {
+            "text": "两人合计"
+          },
+          {
+            "text": "4,000"
+          }
+        ],
+        [
+          {
+            "text": "书和小物"
+          },
+          {
+            "text": "各 2,000"
+          },
+          {
+            "text": "4,000"
+          }
+        ],
+        [
+          {
+            "text": "合计"
+          },
+          {
+            "text": "每人 25,500"
+          },
+          {
+            "text": "51,000"
+          }
+        ]
+      ],
+      "columnWidths": [
+        151,
+        155,
+        122
+      ]
     },
     {
       "id": "c4",
@@ -65,11 +132,11 @@
       "boardId": "kyoto",
       "columnId": null,
       "order": 3,
-      "x": 624,
-      "y": 272,
-      "width": 264,
+      "x": 494,
+      "y": 40,
+      "width": 350,
       "zIndex": 4,
-      "html": "<p><strong>第三天 · 独立书店</strong><br>10:00 开门后只逛一家。按回程车次倒推取行李时间。</p>"
+      "html": "<p><strong>第一天　先摸清回去的路</strong><br>13:30　到京都站，先寄行李。<br>15:00　四条入住，拍下巷口招牌。<br>16:20　从四条大桥沿西岸往三条走，找明天买饭团的地方。<br>18:00　三条大桥西端碰头。</p>"
     },
     {
       "id": "c5",
@@ -77,40 +144,24 @@
       "boardId": "kyoto",
       "columnId": null,
       "order": 4,
-      "x": 912,
-      "y": 272,
-      "width": 264,
+      "x": 494,
+      "y": 224,
+      "width": 350,
       "zIndex": 5,
-      "html": "<p><strong>☂ 下雨的话</strong><br>把第二天晨行换成室内展览，午餐地点不变。前一晚先查是否要预约。</p>"
+      "html": "<p><strong>第二天　把早晨留给鸭川</strong><br>07:40　带饭团坐车去出町柳。<br>08:15　在两河交汇处找长椅，不赶着过跳石。<br>09:30　往下鸭神社走，回出町商店街吃午饭。<br>14:00 以后各自闲逛，晚饭再见。</p>",
+      "tint": "sky"
     },
     {
       "id": "c6",
-      "type": "todo",
+      "type": "note",
       "boardId": "kyoto",
       "columnId": null,
       "order": 5,
-      "x": 48,
-      "y": 496,
-      "width": 552,
+      "x": 494,
+      "y": 386,
+      "width": 350,
       "zIndex": 6,
-      "title": "",
-      "items": [
-        {
-          "id": "t6-0",
-          "text": "确认入住和寄存时间",
-          "done": false
-        },
-        {
-          "id": "t6-1",
-          "text": "查展馆预约",
-          "done": false
-        },
-        {
-          "id": "t6-2",
-          "text": "把餐厅位置发给朋友",
-          "done": false
-        }
-      ]
+      "html": "<p><strong>第三天　只买一本书</strong><br>09:00　退房寄箱子，轻装出发。<br>从出町柳坐叡山电车到一乘寺，先吃午饭再去惠文社。各选一本书，写张便签夹给对方。<br>14:00　从店里出发取行李。16:00 前到京都站，车票另算。</p>"
     },
     {
       "id": "c7",
@@ -118,18 +169,104 @@
       "boardId": "kyoto",
       "columnId": null,
       "order": 6,
-      "x": 624,
-      "y": 496,
-      "width": 552,
+      "x": 868,
+      "y": 40,
+      "width": 324,
       "zIndex": 7,
-      "html": "<p><strong>回来的路上记一笔</strong><br>留白的傍晚比多赶一个景点更值得。下次还住河边。</p>"
+      "html": "<p><strong>落地后先做</strong><br>行李寄不了就用京都站柜子，拍下柜号和最近出口。手机没电时不换集合点，迟到超过 20 分钟直接回住处。</p>"
+    },
+    {
+      "id": "c8",
+      "type": "note",
+      "boardId": "kyoto",
+      "columnId": null,
+      "order": 7,
+      "x": 868,
+      "y": 224,
+      "width": 324,
+      "zIndex": 8,
+      "html": "<p><strong>雨天替换　不动午饭</strong><br>前晚看天气。持续降雨就取消河滩早餐，在出町商店街的有顶路段吃早饭。雨势减小再决定要不要去神社。<br>只剩一把伞时，两个人一起走。</p>",
+      "tint": "sand"
+    },
+    {
+      "id": "c9",
+      "type": "todo",
+      "boardId": "kyoto",
+      "columnId": null,
+      "order": 8,
+      "x": 868,
+      "y": 386,
+      "width": 324,
+      "zIndex": 9,
+      "title": "出门前｜我负责交通",
+      "items": [
+        {
+          "id": "t8-0",
+          "text": "把酒店名和地址存成截图",
+          "done": true
+        },
+        {
+          "id": "t8-1",
+          "text": "确认退房后可寄存",
+          "done": true
+        },
+        {
+          "id": "t8-2",
+          "text": "复核书店营业日和回程车次",
+          "done": false
+        },
+        {
+          "id": "t8-3",
+          "text": "餐费轮流记，末晚对账",
+          "done": false
+        }
+      ]
+    },
+    {
+      "id": "c10",
+      "type": "table",
+      "boardId": "kyoto",
+      "columnId": null,
+      "order": 9,
+      "x": 868,
+      "y": 630,
+      "width": 324,
+      "zIndex": 10,
+      "headers": [
+        "行前核对",
+        "看什么"
+      ],
+      "rows": [
+        [
+          {
+            "text": "鸭川路线",
+            "href": "https://kyoto.travel/en/travel-inspiration/kyoto-summer-tips/"
+          },
+          {
+            "text": "河口、桥与沿岸"
+          }
+        ],
+        [
+          {
+            "text": "惠文社官网",
+            "href": "https://www.keibunsha-store.com/"
+          },
+          {
+            "text": "店休日、地址"
+          }
+        ]
+      ],
+      "columnWidths": [
+        130,
+        192
+      ]
     }
   ],
   "lines": [],
   "assets": {
     "cover": {
       "file": "kyoto.jpg",
-      "alt": "清晨鸭川的石阶与单车，交代路线起点。"
+      "alt": "鸭川实景 · 记住从桥面下到河岸的岔口"
     }
   }
 }
