@@ -4,7 +4,8 @@ import { applyBoardTemplate, BOARD_TEMPLATES } from '../../src/lib/boardTemplate
 import { replaceWorkspace } from '../../src/lib/idb';
 import { createSeed } from '../../src/store/seed';
 import { createWorkspaceStore } from '../../src/store/useWorkspaceStore';
-
+// Node has no DOM. The browser suite checks the resulting markup after real sanitization.
+vi.mock('dompurify', () => ({ default: { sanitize: (html: string) => html } }));
 
 let store: ReturnType<typeof createWorkspaceStore>;
 
@@ -43,12 +44,19 @@ it.each(BOARD_TEMPLATES)('inserts $title on a populated home board in one undo s
   const roots = cards.filter(c => !c.columnId);
   expect(roots).toHaveLength(layout.slots.length);
   expect(roots.map(c => c.tint)).toEqual(layout.slots.map(s => s.tint));
-  expect(cards.filter(c => c.columnId).every(c => !c.tint || c.tint === 'default')).toBe(true);
+  expect(roots.every(c => c.topStripColor)).toBe(true);
   expect(roots.every(c => c.y >= 638)).toBe(true);
   if (layout.columns) {
     expect(roots.map(c => c.type === 'column' && c.title)).toEqual(layout.slots.map(s => s.title));
-    for (const c of roots) expect(cards.filter(n => n.columnId === c.id).map(n => n.type)).toEqual(['note']);
+    for (const c of roots) {
+      expect(c.textStyle?.bold).toBe(true);
+      const children = cards.filter(n => n.columnId === c.id);
+      expect(children).toMatchObject([{ type: 'note', html: '', tint: expect.any(String) }]);
+      expect(children[0].tint).not.toBe(c.tint);
+    }
   } else {
+    expect(roots.map(c => c.type === 'note' && c.html.replace(/<[^>]*>/g, ''))).toEqual(layout.slots.map(s => s.title));
+    expect(roots.every(c => c.type === 'note' && c.html.includes('<strong>'))).toBe(true);
     const lines = Object.values(store.getState().lines);
     expect(lines).toHaveLength(4);
     expect(lines.every(l => l.fromCardId === roots[0].id)).toBe(true);

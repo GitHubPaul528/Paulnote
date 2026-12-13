@@ -5,6 +5,8 @@ All notable changes to Paulnote are curated here by release.<br>
 
 ## [Unreleased]
 
+- 快捷布局为分栏和笔记搭配底色，用色条和标题强调层次。Quick layouts pair column and note backgrounds with accent strips and formatted titles.
+
 ## [v0.6.2] - 2026-12-13
 
 > **版本亮点**　模板库把生活、创作、学习和工作分组排在一起。搜索、预览和返回时，窗口保持原位。

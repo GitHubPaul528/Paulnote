@@ -1,11 +1,23 @@
 import { useWorkspaceStore, type WorkspaceState } from '../store/useWorkspaceStore';
-import type { BoardId, CardTint, CardTransactionOp } from '../types/workspace';
+import type { BoardId, CardTint, CardTransactionOp, TextStyle } from '../types/workspace';
+import { formatNoteText } from './textPalette';
+import type { Accent } from './palette';
+
+const pairs = {
+  sky:   { inset: 'plum',  strip: 'blue',  color: 'blue-3' },
+  sand:  { inset: 'blush', strip: 'amber', color: 'crimson' },
+  sage:  { inset: 'teal',  strip: 'sage',  color: 'muted' },
+  blush: { inset: 'mauve', strip: 'rose',  color: 'crimson-3' },
+  slate: { inset: 'sky',   strip: 'slate', color: 'muted' },
+  plum:  { inset: 'sky',   strip: 'plum',  color: 'blue-4' },
+  teal:  { inset: 'sage',  strip: 'teal',  color: 'blue-1' },
+} as const satisfies Partial<Record<CardTint, { inset: CardTint; strip: Accent; color: TextStyle['color'] }>>;
 
 type Layout = {
   id: string;
   title: string;
   columns: boolean;
-  slots: { title: string; tint: CardTint; x: number; y: number }[];
+  slots: { title: string; tint: keyof typeof pairs; x: number; y: number }[];
   edges: [number, number][];
 };
 
@@ -29,6 +41,14 @@ export const BOARD_TEMPLATES = [
 
 export type BoardTemplateId = (typeof BOARD_TEMPLATES)[number]['id'];
 
+export function layoutStyle(layout: BoardTemplateId, tint: keyof typeof pairs) {
+  const { inset, strip, color } = pairs[tint];
+  const hl = layout === 'map' && tint === 'sand' ? 'black'
+    : layout === 'kanban' && tint === 'sage' ? 'cyan' : undefined;
+  const textStyle: TextStyle = hl ? { bold: true, hl } : { bold: true, color };
+  return { inset, strip, textStyle };
+}
+
 export function applyBoardTemplate(boardId: BoardId, templateId: BoardTemplateId,
   store: { getState: () => WorkspaceState } = useWorkspaceStore,
   canvas?: { heights: Map<string, number>; height: number }) {
@@ -49,11 +69,13 @@ export function applyBoardTemplate(boardId: BoardId, templateId: BoardTemplateId
   const ids = layout.slots.map(slot => {
     const id = crypto.randomUUID();
     const pos = { id, boardId, x: left + slot.x, y: top + slot.y };
+    const { inset, strip, textStyle } = layoutStyle(layout.id, slot.tint);
+    const surface = { tint: slot.tint, topStripColor: strip };
     if (layout.columns) {
-      ops.push({ op: 'create', cardType: 'column', ...pos, initialData: { width: 272, title: slot.title, tint: slot.tint } });
-      ops.push({ op: 'create', cardType: 'note', boardId, columnId: id, initialData: { html: '' } });
+      ops.push({ op: 'create', cardType: 'column', ...pos, initialData: { width: 272, title: slot.title, ...surface, textStyle } });
+      ops.push({ op: 'create', cardType: 'note', boardId, columnId: id, initialData: { html: '', tint: inset } });
     } else {
-      ops.push({ op: 'create', cardType: 'note', ...pos, initialData: { width: 232, html: slot.title, tint: slot.tint } });
+      ops.push({ op: 'create', cardType: 'note', ...pos, initialData: { width: 232, html: formatNoteText(slot.title, textStyle), ...surface } });
     }
     return id;
   });

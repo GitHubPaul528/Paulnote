@@ -528,6 +528,17 @@ it('appends each shortcut below measured content without changing the old cards 
         const view = state().boards[id].viewport;
         if (view.x !== 12 || view.zoom !== 0.8 || bottom * view.zoom + view.y < 0) throw Error('lost context');
         if (document.querySelector('[data-canvas-world] [contenteditable=true]')) throw Error('unexpected editor focus');
+        for (const el of added) {
+          const card = state().cards[el.dataset.cardId];
+          if (card.type === 'column') {
+            const child = Object.values(state().cards).find(c => c.columnId === card.id);
+            if (!card.textStyle?.bold || !child?.tint || child.tint === card.tint) throw Error('missing paired colors');
+          } else {
+            if (!/data-(hl|color)=/.test(card.html)) throw Error('lost stored text style');
+            const title = el.querySelector('span[style] strong');
+            if (!title || !/^(中心主题|分支[一二三四])$/.test(title.textContent)) throw Error('lost formatted title');
+          }
+        }
         counts.push(added.length);
       }
       return counts;

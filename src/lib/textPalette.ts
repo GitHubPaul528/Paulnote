@@ -21,3 +21,13 @@ export const textColors = withSteps(textBase);
 export const highlights = withSteps(highlightBase);
 export type TextColor = keyof typeof textColors;
 export type Highlight = keyof typeof highlights;
+
+export interface Marks { bold?: boolean; color?: TextColor; hl?: Highlight }
+
+export function formatNoteText(text: string, { bold, color, hl }: Marks = {}) {
+  let html = text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+  if (!html) return '';
+  if (bold) html = '<strong>' + html + '</strong>';
+  const attrs = (color && color !== 'default' ? ' data-color="' + color + '"' : '') + (hl ? ' data-hl="' + hl + '"' : '');
+  return attrs ? '<span' + attrs + '>' + html + '</span>' : html;
+}

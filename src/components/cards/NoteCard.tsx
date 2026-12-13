@@ -1,3 +1,4 @@
+import { formatNoteText, type Marks } from '../../lib/textPalette';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { sanitizeNote } from '../../lib/backup';
 import { convertEmptyNoteOnUrlPaste } from '../../lib/convertCard';
@@ -10,15 +11,7 @@ const closing: Record<string, string> = {
   '(': ')', '[': ']', '{': '}', '（': '）', '【': '】', '《': '》', '「': '」', '“': '”', '‘': '’',
 };
 
-interface Marks { bold?: boolean; color?: TextColor; hl?: Highlight }
-
-export function formatNoteText(text: string, { bold, color, hl }: Marks = {}) {
-  let html = text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
-  if (!html) return '';
-  if (bold) html = '<strong>' + html + '</strong>';
-  const attrs = (color && color !== 'default' ? ' data-color="' + color + '"' : '') + (hl ? ' data-hl="' + hl + '"' : '');
-  return attrs ? '<span' + attrs + '>' + html + '</span>' : html;
-}
+export { formatNoteText };
 
 // Native editing commands use CSS colors. Translate them at the editor boundary
 // so the persisted document contains only the portable token names.
