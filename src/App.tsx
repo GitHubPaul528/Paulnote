@@ -1,3 +1,4 @@
+import { useToolbarTooltip } from './hooks/useToolbarTooltip';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { hydrateLocalFolderSync, startLocalFolderAutoSync, useLocalFolderSync } from './lib/localFolderSync';
 import { useShouldShowLandingPage } from './lib/pwa';
@@ -27,6 +28,7 @@ function FolderSyncNotice({ onOpen }: { onOpen: () => void }) {
 }
 
 function WorkspaceApp() {
+  useToolbarTooltip();
   const canvasRef = useRef<HTMLDivElement>(null);
   const hydrate = useWorkspaceStore(s => s.hydrateFromIDB);
   const hydrated = useWorkspaceStore(s => s.hydrated);

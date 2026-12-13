@@ -1285,6 +1285,29 @@ describe('Paulnote in Chrome', () => {
     expect(await find(main + ':focus')).toBe(true);
   });
 
+  it('shows the card label hint promptly and cancels short hovers', async () => {
+    const toolbar = card(ids.note) + ' [data-card-toolbar] ';
+    const labels = toolbar + '[aria-label="卡片标签"]';
+    const hover = position => page.command('Input.dispatchMouseEvent', { type: 'mouseMoved', ...position });
+    await page.evaluate(id => window.fixture.useWorkspaceStore.getState().selectCards([id]), ids.note);
+    await expect.poll(() => page.evaluate(sel => document.querySelector(sel).getBoundingClientRect().top, labels)).toBeGreaterThan(0);
+    const center = await point(labels, 0.5, 12);
+    const away = { x: 1, y: 1 };
+    await hover(center);
+    await hover(away);
+    await new Promise(resolve => setTimeout(resolve, 260));
+    expect(await find('[role=tooltip]')).toBe(false);
+    await hover(center);
+    expect(await find('[role=tooltip]')).toBe(false);
+    await expect.poll(() => page.evaluate(() => document.querySelector('[role=tooltip]')?.textContent),
+      { interval: 20, timeout: 450 }).toBe('卡片标签');
+    expect(await find(labels + '[title]')).toBe(false);
+    await hover(await point(toolbar + '[aria-label="复制样式"]', 0.5, 12));
+    await expect.poll(() => page.evaluate(() => document.querySelector('[role=tooltip]')?.textContent)).toContain('Ctrl+Shift+C');
+    await hover(away);
+    expect(await find('[role=tooltip]')).toBe(false);
+  });
+
   it('uses nearby shades in labels and swatch cards', async () => {
     await click(card(ids.note) + ' button[aria-label="卡片标签"]');
     await page.command('Input.insertText', { text: '珊瑚色' });

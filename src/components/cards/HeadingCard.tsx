@@ -140,7 +140,7 @@ export function HeadingCard({ card, ...frame }: CardProps<Heading>) {
     <span role="group" aria-label="标题字号" className="inline-flex items-center">
       {headingLevelActions.map(action => <button key={action.level} type="button"
         className={headingActionClass}
-        aria-label={action.title} aria-pressed={card.level === action.level} title={action.title}
+        aria-label={action.title} aria-pressed={card.level === action.level} data-tooltip={action.title}
         onMouseDown={event => event.preventDefault()}
         onClick={() => apply({ level: action.level })}>{action.label}</button>)}
     </span>
@@ -148,7 +148,7 @@ export function HeadingCard({ card, ...frame }: CardProps<Heading>) {
     <span role="group" aria-label="标题对齐" className="inline-flex items-center">
       {headingAlignActions.map(action => <button key={action.align} type="button"
         className={headingActionClass}
-        aria-label={action.title} aria-pressed={card.align === action.align} title={action.title}
+        aria-label={action.title} aria-pressed={card.align === action.align} data-tooltip={action.title}
         onMouseDown={event => event.preventDefault()}
         onClick={() => apply({ align: action.align })}>{action.label}</button>)}
     </span>

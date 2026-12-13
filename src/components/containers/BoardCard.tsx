@@ -79,12 +79,12 @@ export function BoardCard({ card, onDragStart }: { card: BoardCardEntity; onDrag
         (inUnsorted ? '' : 'absolute right-0 bottom-full z-20 bg-(--bg-card) p-0.5 shadow-(--shadow-popover) ') +
         (selected || labelsOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none group-hover/board:opacity-100 group-hover/board:pointer-events-auto focus-within:opacity-100 focus-within:pointer-events-auto')}>
       <CardStylePopover card={card} variant="icon" onOpenChange={setLabelsOpen} />
-      <button type="button" aria-label="连接箭头" title="连接箭头"
+      <button type="button" aria-label="连接箭头" data-tooltip="连接箭头"
         onClick={e => { e.stopPropagation(); useWorkspaceStore.getState().startConnecting(card.id); }}
         className="grid size-6 cursor-pointer place-items-center rounded-[var(--radius-control)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)]">
         <CornerRightUp size={13} aria-hidden="true" />
       </button>
-      <button type="button" aria-label="重命名看板" title="重命名看板" onClick={() => setEditing(true)}
+      <button type="button" aria-label="重命名看板" data-tooltip="重命名看板" onClick={() => setEditing(true)}
         className="grid size-6 cursor-pointer place-items-center rounded-[var(--radius-control)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)]">
         <Pencil size={13} aria-hidden="true" />
       </button>

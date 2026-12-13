@@ -277,27 +277,27 @@ export function AlignmentBar({ freeCards, measure }: {
     {alignTools.map(([mode, label, Icon]) => {
       const isDistribute = mode === 'horizontal' || mode === 'vertical';
       const disabled = isDistribute ? !canDistribute : !canLayout;
-      return <button key={mode} type="button" title={disabled && !movableFree.length && freeSelected.length >= 2 ? label + '（位置已锁定）' : label}
+      return <button key={mode} type="button" data-tooltip={disabled && !movableFree.length && freeSelected.length >= 2 ? label + '（位置已锁定）' : label}
         aria-label={label} disabled={disabled} className={barButton}
         onClick={() => applyLayout(mode)}><Icon size={15} aria-hidden="true" /></button>;
     })}
     <span aria-hidden="true" className="mx-0.5 h-4 w-px shrink-0 bg-(--border-chrome)" />
     {arrangeTools.map(([mode, label, Icon]) => <button key={mode} type="button"
-      title={!canLayout && !movableFree.length && freeSelected.length >= 2 ? label + '（位置已锁定）' : label}
+      data-tooltip={!canLayout && !movableFree.length && freeSelected.length >= 2 ? label + '（位置已锁定）' : label}
       aria-label={label} disabled={!canLayout} className={barButton}
       onClick={() => applyLayout(mode)}><Icon size={15} aria-hidden="true" /></button>)}
     <span aria-hidden="true" className="mx-0.5 h-4 w-px shrink-0 bg-(--border-chrome)" />
-    <button ref={trigger} type="button" title="批量样式" aria-label="批量样式"
+    <button ref={trigger} type="button" data-tooltip="批量样式" aria-label="批量样式"
       aria-haspopup="dialog" aria-expanded={styleOpen} aria-controls={styleOpen ? panelId : undefined}
       className={barButton + ' aria-expanded:bg-(--accent-primary-soft) aria-expanded:text-(--accent-primary)'}
       onClick={() => setStyleOpen(open => !open)}>
       <Palette size={15} aria-hidden="true" />
     </button>
-    <button type="button" title="复制样式 (⌘⇧C / Ctrl+Shift+C)" aria-label="复制样式" className={barButton}
+    <button type="button" data-tooltip="复制样式 (⌘⇧C / Ctrl+Shift+C)" aria-label="复制样式" className={barButton}
       onClick={() => { copyStyleFromSelection(selectedIds); }}>
       <Paintbrush size={15} aria-hidden="true" />
     </button>
-    <button type="button" title="粘贴样式 (⌘⇧V / Ctrl+Shift+V)" aria-label="粘贴样式"
+    <button type="button" data-tooltip="粘贴样式 (⌘⇧V / Ctrl+Shift+V)" aria-label="粘贴样式"
       disabled={!hasCopiedStyle} className={barButton}
       onClick={() => { pasteStyleToSelection(selectedIds); }}>
       <PaintBucket size={15} aria-hidden="true" />

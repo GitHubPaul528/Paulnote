@@ -54,10 +54,10 @@ export function SketchCard({ card, ...frame }: CardProps<Sketch>) {
   }
 
   return <CardFrame card={card} {...frame} actions={<>
-    <button type="button" className={toolButton + ' h-6 gap-1 px-1.5 text-meta'} aria-label="绘制" aria-pressed={open} title="绘制" onClick={openModal}>
+    <button type="button" className={toolButton + ' h-6 gap-1 px-1.5 text-meta'} aria-label="绘制" aria-pressed={open} data-tooltip="绘制" onClick={openModal}>
       <Pencil size={13} aria-hidden="true" />{!compact && '绘制'}
     </button>
-    {!showCaption && <button type="button" className={toolButton + ' h-6 gap-1 px-1.5 text-meta'} aria-label="说明" title="说明" onClick={() => setCaptionOpen(true)}>
+    {!showCaption && <button type="button" className={toolButton + ' h-6 gap-1 px-1.5 text-meta'} aria-label="说明" data-tooltip="说明" onClick={() => setCaptionOpen(true)}>
       <Captions size={13} aria-hidden="true" />{!compact && '说明'}
     </button>}
   </>}>

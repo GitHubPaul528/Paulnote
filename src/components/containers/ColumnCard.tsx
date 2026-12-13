@@ -54,12 +54,13 @@ export function ColumnCard({ column, renderChildCard, onDragStart, activeInsertI
       <div ref={tools.ref} data-card-toolbar className={'tool-popover absolute right-0 bottom-full z-20 flex items-center gap-0.5 p-0.5 ' +
         (selected || styleOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none group-hover/column:opacity-100 group-hover/column:pointer-events-auto focus-within:opacity-100 focus-within:pointer-events-auto')}>
         <CardStylePopover card={column} variant="icon" onOpenChange={setStyleOpen} />
-        <button type="button" aria-label="连接箭头" title="连接箭头"
+        <button type="button" aria-label="连接箭头" data-tooltip="连接箭头"
           onClick={e => { e.stopPropagation(); useWorkspaceStore.getState().startConnecting(column.id); }}
           className="grid size-6 cursor-pointer place-items-center rounded-[var(--radius-control)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)]">
           <CornerRightUp size={13} aria-hidden="true" />
         </button>
         <button type="button" aria-expanded={!column.collapsed} aria-label={column.collapsed ? '展开分栏' : '折叠分栏'}
+          data-tooltip={column.collapsed ? '展开分栏' : '折叠分栏'}
           onClick={() => toggleColumnCollapse(column.id)}
           className="grid size-6 cursor-pointer place-items-center rounded-[var(--radius-control)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)]">
           {column.collapsed ? <ChevronRight size={15} /> : <ChevronDown size={15} />}

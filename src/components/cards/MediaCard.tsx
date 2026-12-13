@@ -373,14 +373,14 @@ export function MediaCard({ card, ...frame }: CardProps<MediaData>) {
   // Preserve their data while fitting the frame to the actual player and caption.
   const fitted = { ...card, width: Math.max(240, card.width), minHeight: undefined };
   return <CardFrame card={fitted} minResizeWidth={240} {...frame} actions={!showForm && <>
-    <button type="button" className={toolButton} data-card-primary aria-label="更换链接" title="更换链接" onClick={() => { setError(null); setDuplicate(null); setEditing(true); }}>
+    <button type="button" className={toolButton} data-card-primary aria-label="更换链接" data-tooltip="更换链接" onClick={() => { setError(null); setDuplicate(null); setEditing(true); }}>
       <Pencil size={13} />
     </button>
-    <button type="button" className={toolButton} aria-label="上传本地音频/视频" title="上传本地音频/视频" disabled={busy}
+    <button type="button" className={toolButton} aria-label="上传本地音频/视频" data-tooltip="上传本地音频/视频" disabled={busy}
       onClick={() => fileRef.current?.click()}>
       <Upload size={13} />
     </button>
-    {!showCaption && <button type="button" className={toolButton} aria-label="添加说明" title="添加说明" onClick={() => setCaptionOn(true)}>
+    {!showCaption && <button type="button" className={toolButton} aria-label="添加说明" data-tooltip="添加说明" onClick={() => setCaptionOn(true)}>
       <Captions size={13} />
     </button>}
   </>}>

@@ -92,7 +92,7 @@ export function CardStylePopover({ card, variant = 'toolbar', onOpenChange }: {
     const title = labels ? '卡片标签' : name;
     return <button type="button" className={(variant === 'icon' ? iconButton : barButton) +
       ' aria-expanded:bg-(--accent-primary-soft) aria-expanded:text-(--accent-primary)'}
-      aria-label={title} title={title} aria-haspopup="dialog" aria-expanded={mode === kind}
+      aria-label={title} data-tooltip={title} aria-haspopup="dialog" aria-expanded={mode === kind}
       aria-controls={mode === kind ? panelId : undefined} onClick={event => {
         event.stopPropagation();
         trigger.current = event.currentTarget;

@@ -101,15 +101,15 @@ export function CardFrame({ card, children, actions, onDragStart, dragging = fal
   const toolbar = <div ref={tools.ref} data-card-toolbar className={(((selected && !multiSelected) || styleOpen) ? 'opacity-100 pointer-events-auto ' : revealTools + ' ') + 'tool-popover absolute right-0 bottom-full z-10 flex w-max items-center gap-0.5 whitespace-nowrap p-0.5 [&>*]:shrink-0'}>
     {actions}
     <CardStylePopover card={card} onOpenChange={setStyleOpen} />
-    <button type="button" className={toolButton} aria-label="复制样式" title="复制样式 (⌘⇧C / Ctrl+Shift+C)"
+    <button type="button" className={toolButton} aria-label="复制样式" data-tooltip="复制样式 (⌘⇧C / Ctrl+Shift+C)"
       onClick={() => { copyStyleFromSelection([card.id]); }}><Paintbrush size={14} /></button>
-    {hasCopiedStyle && <button type="button" className={toolButton} aria-label="粘贴样式" title="粘贴样式 (⌘⇧V / Ctrl+Shift+V)"
+    {hasCopiedStyle && <button type="button" className={toolButton} aria-label="粘贴样式" data-tooltip="粘贴样式 (⌘⇧V / Ctrl+Shift+V)"
       onClick={() => { pasteStyleToSelection([card.id]); }}><PaintBucket size={14} /></button>}
-    <button type="button" className={toolButton} aria-label="复制副本" title="复制副本 (⌘D / Ctrl+D)"
+    <button type="button" className={toolButton} aria-label="复制副本" data-tooltip="复制副本 (⌘D / Ctrl+D)"
       onClick={() => useWorkspaceStore.getState().duplicateCards([card.id])}><Copy size={14} /></button>
-    <button type="button" className={toolButton} aria-label="连接箭头" title="连接箭头"
+    <button type="button" className={toolButton} aria-label="连接箭头" data-tooltip="连接箭头"
       onClick={() => useWorkspaceStore.getState().startConnecting(card.id)}><CornerRightUp size={14} /></button>
-    <button type="button" className={toolButton + ' hover:text-(--accent-danger) hover:bg-(--accent-danger)/10'} aria-label="删除" title="移入回收站"
+    <button type="button" className={toolButton + ' hover:text-(--accent-danger) hover:bg-(--accent-danger)/10'} aria-label="删除" data-tooltip="移入回收站"
       onClick={() => useWorkspaceStore.getState().moveCardsToTrash([card.id])}><Trash2 size={14} /></button>
   </div>;
 

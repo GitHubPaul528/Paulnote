@@ -138,8 +138,8 @@ export function LinkCard({ card, ...frame }: CardProps<Link>) {
   const savedCaption = card.description?.trim() ?? '';
   const showCaption = caption || savedCaption.length > 0;
   return <CardFrame card={card} {...frame} actions={!showEditor && <>
-    <button type="button" className={toolButton} data-card-primary aria-label="编辑链接" title="编辑链接" onClick={() => setEditing(true)}><Pencil size={13} /></button>
-    {!showCaption && <button type="button" className={toolButton} aria-label="添加说明" title="添加说明" onClick={() => setCaption(true)}><Captions size={13} /></button>}
+    <button type="button" className={toolButton} data-card-primary aria-label="编辑链接" data-tooltip="编辑链接" onClick={() => setEditing(true)}><Pencil size={13} /></button>
+    {!showCaption && <button type="button" className={toolButton} aria-label="添加说明" data-tooltip="添加说明" onClick={() => setCaption(true)}><Captions size={13} /></button>}
   </>}>
     {showEditor ? <LinkEditor focus={editing} key={card.id} card={card} close={() => setEditing(false)} /> :
       <div className="grid grid-cols-1 cursor-grab select-none gap-0.5 p-3" onDoubleClick={event => {

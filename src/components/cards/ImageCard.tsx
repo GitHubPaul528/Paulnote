@@ -92,7 +92,7 @@ export function ImageCard({ card, ...frame }: CardProps<ImageData>) {
   }, [adding]);
 
   return <CardFrame card={card} {...frame} actions={card.assetId && (!hasTitle || !hasCaption) &&
-    <button type="button" className={toolButton} aria-label="添加标题或说明" title="添加标题或说明"
+    <button type="button" className={toolButton} aria-label="添加标题或说明" data-tooltip="添加标题或说明"
       onClick={() => setAdding(true)}><Captions size={14} /></button>}>
     {card.assetId ? <AssetImage key={card.assetId} assetId={card.assetId} card={card} footer={footer} /> : <EmptyImage id={card.id} />}
     {footer && <div className="grid min-w-0 grid-cols-1 gap-0.5 border-t border-(--border-card) px-3 py-2"

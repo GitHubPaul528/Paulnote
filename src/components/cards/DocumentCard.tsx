@@ -56,7 +56,7 @@ export function DocumentCard({ card, ...frame }: CardProps<DocumentData>) {
   return <CardFrame card={current} {...frame} actions={
     <button type="button" className={toolButton}
       aria-label={current.viewMode === 'icon' ? '卡片视图' : '图标视图'}
-      title={current.viewMode === 'icon' ? '卡片视图' : '图标视图'}
+      data-tooltip={current.viewMode === 'icon' ? '卡片视图' : '图标视图'}
       onClick={() => useWorkspaceStore.getState().updateCard(current.id, { viewMode: nextDocumentViewMode(current.viewMode) })}>
       {current.viewMode === 'icon' ? <PanelTop size={14} /> : <File size={14} />}
     </button>
