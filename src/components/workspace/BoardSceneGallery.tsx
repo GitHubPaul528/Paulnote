@@ -7,7 +7,7 @@ import { useWorkspaceStore } from '../../store/useWorkspaceStore';
 import { BoardScenePreview } from './BoardScenePreview';
 
 const button = 'cursor-pointer shrink-0 rounded-lg px-2 py-1.5 hover:bg-(--bg-hover) focus-visible:outline-(--accent-primary) disabled:opacity-50';
-const categories = ['全部', ...new Set(catalog.scenes.map(scene => scene.category))];
+const categories = [...new Set(catalog.scenes.map(scene => scene.category))];
 const modes = [['copy', '保留示例内容'], ['structure', '仅保留布局']] as const;
 
 export function BoardSceneGallery({ boardId }: { boardId: string }) {
@@ -16,7 +16,6 @@ export function BoardSceneGallery({ boardId }: { boardId: string }) {
   const previous = useRef<{ scroll: number; button: HTMLButtonElement } | null>(null);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
-  const [category, setCategory] = useState('全部');
   const [scene, setScene] = useState<Scene>();
   const [mode, setMode] = useState<'copy' | 'structure'>('copy');
   const [plan, setPlan] = useState<ScenePlan>();
@@ -42,7 +41,6 @@ export function BoardSceneGallery({ boardId }: { boardId: string }) {
     return () => { live = false; };
   }, [scene, mode, boardId]);
   const matches = catalog.scenes.filter(s =>
-    (category === '全部' || category === s.category) &&
     [s.name, s.category, s.board.title, s.description].join(' ').toLowerCase().includes(query.trim().toLowerCase()),
   );
   function resetPreview() {
@@ -69,6 +67,7 @@ export function BoardSceneGallery({ boardId }: { boardId: string }) {
     <button type="button" aria-haspopup="dialog" className={button + ' flex items-center gap-1 text-ui'} onClick={() => setOpen(true)}>
       <LayoutGrid size={15} />模板库
     </button>
+    {/* Fit four rows of 1.9:1 covers to the viewport, independent of search results and preview mode. */}
     {open && createPortal(
       <dialog ref={modal} aria-label={scene ? '模板预览' : '看板模板库'} aria-busy={busy}
         onCancel={e => { if (busy || scene) e.preventDefault(); if (!busy && scene) resetPreview(); }}
@@ -77,7 +76,6 @@ export function BoardSceneGallery({ boardId }: { boardId: string }) {
           resetPreview();
           setOpen(false);
           setQuery('');
-          setCategory('全部');
         }}
         onKeyDown={e => {
           e.stopPropagation();
@@ -87,11 +85,11 @@ export function BoardSceneGallery({ boardId }: { boardId: string }) {
           }
         }}
         onPointerDown={e => e.stopPropagation()} onDoubleClick={e => e.stopPropagation()} onPaste={e => e.stopPropagation()}
-        className="dialog-surface fixed inset-0 m-auto h-[min(84dvh,760px)] w-[min(1040px,94vw)] max-w-none">
-        <div className="flex shrink-0 items-center gap-2 px-4 pt-4 pb-3 sm:px-6 sm:pt-5 sm:pb-4">
+        className="dialog-surface fixed inset-0 m-auto h-[min(94dvh,846px)] w-[min(94vw,1040px)] max-w-[clamp(600px,178dvh-570px,1040px)] min-[760px]:max-h-[calc(50vw+292px)]">
+        <div className="flex shrink-0 items-center gap-2 border-b border-(--border-chrome) px-4 py-3 sm:px-6">
           {scene && <button autoFocus className="dialog-close" aria-label="返回模板库" disabled={busy} onClick={resetPreview}><ArrowLeft size={18}/></button>}
-          <h2 className="mr-auto truncate text-panel font-semibold outline-none" tabIndex={-1}>{scene?.name ?? '看板模板库'}</h2>
-          {scene ? <span className="mr-auto hidden truncate text-(--text-secondary) sm:block">{scene.board.title}</span> :
+          <h2 className="mr-auto shrink-0 truncate text-panel font-bold sm:text-xl outline-none" tabIndex={-1}>{scene?.name ?? '看板模板库'}</h2>
+          {scene ? <span className="mr-auto truncate text-meta text-(--text-secondary) sm:text-ui">{scene.board.title}</span> :
             <label className="dialog-input flex w-[48%] items-center gap-2 text-(--text-secondary) sm:w-64">
               <Search size={15} className="shrink-0"/>
               <input type="search" aria-label="搜索模板" placeholder="搜索模板" value={query}
@@ -100,29 +98,28 @@ export function BoardSceneGallery({ boardId }: { boardId: string }) {
             </label>}
           <button className="dialog-close" aria-label="关闭" disabled={busy} onClick={() => modal.current?.close()}><X size={18}/></button>
         </div>
-        <div hidden={!!scene} className="shrink-0 border-b border-(--border-chrome) px-4 sm:px-6">
-          <div className="flex gap-5">
-            {categories.map(c => <button key={c} aria-pressed={c === category}
-              className="cursor-pointer border-b-2 border-transparent px-0.5 pt-1 pb-3 text-(--text-secondary) hover:text-(--text-primary) aria-pressed:border-(--accent-primary) aria-pressed:font-semibold aria-pressed:text-(--accent-primary)"
-              onClick={() => { setCategory(c); list.current?.scrollTo(0, 0); }}>{c}</button>)}
-          </div>
-        </div>
-        <div hidden={!!scene} ref={list} className="[scrollbar-width:thin] min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6">
-          <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 lg:grid-cols-4">
-            {matches.map(s => <article key={s.id} data-scene={s.id} className="min-w-0">
-              <button aria-label={'预览' + s.name} className="group block w-full cursor-pointer rounded-lg text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--accent-primary)"
-                onClick={e => {
-                  previous.current = { scroll: list.current?.scrollTop ?? 0, button: e.currentTarget };
-                  setScene(s);
-                }}>
-                <span className="block aspect-[1.9] overflow-hidden rounded-lg bg-(--bg-column-slot)">
-                  {s.cover && <img className="size-full object-cover motion-safe:transition-transform motion-safe:duration-200 group-hover:scale-105" src={coverURL(s)} alt=""/>}
-                </span>
-                <span className="mt-2.5 block truncate font-semibold group-hover:text-(--accent-primary)">{s.name}</span>
-                <span className="mt-0.5 block truncate text-meta text-(--text-secondary)">{s.board.title}</span>
-              </button>
-            </article>)}
-          </div>
+        <div hidden={!!scene} ref={list} className="[scrollbar-width:thin] min-h-0 overflow-y-auto overscroll-contain px-4 py-3 sm:px-6">
+          {categories.map(category => {
+            const items = matches.filter(s => s.category === category);
+            if (!items.length) return null;
+            return <section key={category} aria-label={category} className="mb-3 last:mb-0">
+              <h3 className="mb-1.5 text-heading font-semibold">{category}</h3>
+              <div className="grid grid-cols-2 gap-4 min-[760px]:grid-cols-4">
+                {items.map(s => <article key={s.id} data-scene={s.id} className="min-w-0">
+                  <button aria-label={'预览' + s.name} className="group block w-full cursor-pointer rounded-lg text-center focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--accent-primary)"
+                    onClick={e => {
+                      previous.current = { scroll: list.current?.scrollTop ?? 0, button: e.currentTarget };
+                      setScene(s);
+                    }}>
+                    <span className="block aspect-[1.9] overflow-hidden rounded-lg bg-(--bg-column-slot) shadow-(--shadow-card) group-hover:ring-2 group-hover:ring-(--accent-primary)">
+                      {s.cover && <img className="size-full object-cover motion-safe:transition-transform motion-safe:duration-200 group-hover:scale-105" src={coverURL(s)} alt=""/>}
+                    </span>
+                    <span className="mt-1.5 block truncate font-medium group-hover:text-(--accent-primary)">{s.name}</span>
+                  </button>
+                </article>)}
+              </div>
+            </section>;
+          })}
           {!matches.length && <p role="status" className="py-14 text-center text-(--text-secondary)">没有匹配的模板</p>}
           {catalog.errors.map(message => <p key={message} role="alert" className="p-3 text-meta">{message}</p>)}
         </div>

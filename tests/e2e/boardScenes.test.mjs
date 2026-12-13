@@ -76,14 +76,28 @@ it('opens and edits every built-in scene on the offline workspace canvas', async
           await tick();
           if (dialog.scrollWidth > dialog.clientWidth || dialog.getBoundingClientRect().right > 375) return false;
         }
-        dialog.querySelectorAll('button[aria-pressed]')[1].click();
-        await tick();
-        if (dialog.querySelectorAll('article').length >= 16) return false;
-        dialog.querySelectorAll('button[aria-pressed]')[0].click();
+        const groups = [...dialog.querySelectorAll('section')];
+        if (groups.map(g => g.getAttribute('aria-label')).join() !== '生活,创作,学习,工作') return false;
+        if (groups.some(g => g.querySelectorAll('article').length !== 4)) return false;
+        const frame = () => JSON.stringify(dialog.getBoundingClientRect());
+        const original = frame();
         const input = dialog.querySelector('input');
-        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, '京都');
-        input.dispatchEvent(new Event('input', { bubbles: true }));
+        const search = async value => {
+          Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, value);
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+          await tick();
+          if (frame() !== original) throw Error('dialog shifted during search');
+        };
+        await search('没有这套模板');
+        if (!dialog.querySelector('[role=status]') || dialog.querySelector('section')) return false;
+        await search('京都');
+        if (dialog.querySelectorAll('section').length !== 1) return false;
+        dialog.querySelector('[data-scene=kyoto] button').click();
         await tick();
+        if (frame() !== original) return false;
+        dialog.querySelector('[aria-label="返回模板库"]').click();
+        await tick();
+        if (frame() !== original || dialog.querySelector('input').value !== '京都') return false;
         return dialog.querySelectorAll('article').length === 1 && !!dialog.querySelector('[data-scene="kyoto"]');
       }),
     ).toBe(true);
@@ -100,6 +114,19 @@ it('opens and edits every built-in scene on the offline workspace canvas', async
       height: 980,
       deviceScaleFactor: 1,
       mobile: false,
+    });
+    await run(() => openLibrary());
+    for (const [width, height] of [[1024, 700], [1366, 768], [1440, 980]]) {
+      await page.command('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+      expect(await run(async () => {
+        await tick();
+        const list = document.querySelector('dialog[open] section').parentElement;
+        return list.scrollHeight <= list.clientHeight && list.scrollWidth <= list.clientWidth;
+      })).toBe(true);
+    }
+    await run(async () => {
+      document.querySelector('dialog[open]').close();
+      await tick();
     });
     const ids = await run(async () => {
       state().navigateToBoard('home');

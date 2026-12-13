@@ -1,27 +1,29 @@
 import { useWorkspaceStore, type WorkspaceState } from '../store/useWorkspaceStore';
-import type { BoardId, CardTransactionOp } from '../types/workspace';
+import type { BoardId, CardTint, CardTransactionOp } from '../types/workspace';
 
 type Layout = {
   id: string;
   title: string;
   columns: boolean;
-  slots: { title: string; x: number; y: number }[];
+  slots: { title: string; tint: CardTint; x: number; y: number }[];
   edges: [number, number][];
 };
 
 export const BOARD_TEMPLATES = [
   { id: 'comparison', title: '双栏对照', columns: true,
-    slots: ['方案 A', '方案 B'].map((title, i) => ({ title, x: i * 352, y: 0 })), edges: [] },
+    slots: ([['方案 A', 'sky'], ['方案 B', 'sand']] as const)
+      .map(([title, tint], i) => ({ title, tint, x: i * 352, y: 0 })), edges: [] },
   { id: 'kanban', title: '任务看板', columns: true,
-    slots: ['待办', '进行中', '已完成'].map((title, i) => ({ title, x: i * 304, y: 0 })), edges: [] },
+    slots: ([['待办', 'sand'], ['进行中', 'sky'], ['已完成', 'sage']] as const)
+      .map(([title, tint], i) => ({ title, tint, x: i * 304, y: 0 })), edges: [] },
   { id: 'matrix', title: '优先级四象限', columns: true,
-    slots: ['重要且紧急', '重要不紧急', '紧急不重要', '不重要不紧急'].map((title, i) =>
-      ({ title, x: i % 2 * 312, y: Math.floor(i / 2) * 240 })), edges: [] },
+    slots: ([['重要且紧急', 'blush'], ['重要不紧急', 'sky'], ['紧急不重要', 'sand'], ['不重要不紧急', 'slate']] as const)
+      .map(([title, tint], i) => ({ title, tint, x: i % 2 * 312, y: Math.floor(i / 2) * 240 })), edges: [] },
   { id: 'map', title: '中心发散', columns: false,
     slots: [
-      { title: '中心主题', x: 320, y: 112 },
-      { title: '分支一', x: 0, y: 0 }, { title: '分支二', x: 640, y: 0 },
-      { title: '分支三', x: 0, y: 224 }, { title: '分支四', x: 640, y: 224 },
+      { title: '中心主题', tint: 'sand', x: 320, y: 112 },
+      { title: '分支一', tint: 'sky', x: 0, y: 0 }, { title: '分支二', tint: 'teal', x: 640, y: 0 },
+      { title: '分支三', tint: 'plum', x: 0, y: 224 }, { title: '分支四', tint: 'blush', x: 640, y: 224 },
     ], edges: [[0, 1], [0, 2], [0, 3], [0, 4]] },
 ] as const satisfies readonly Layout[];
 
@@ -48,10 +50,10 @@ export function applyBoardTemplate(boardId: BoardId, templateId: BoardTemplateId
     const id = crypto.randomUUID();
     const pos = { id, boardId, x: left + slot.x, y: top + slot.y };
     if (layout.columns) {
-      ops.push({ op: 'create', cardType: 'column', ...pos, initialData: { width: 272, title: slot.title } });
+      ops.push({ op: 'create', cardType: 'column', ...pos, initialData: { width: 272, title: slot.title, tint: slot.tint } });
       ops.push({ op: 'create', cardType: 'note', boardId, columnId: id, initialData: { html: '' } });
     } else {
-      ops.push({ op: 'create', cardType: 'note', ...pos, initialData: { width: 232, html: slot.title } });
+      ops.push({ op: 'create', cardType: 'note', ...pos, initialData: { width: 232, html: slot.title, tint: slot.tint } });
     }
     return id;
   });

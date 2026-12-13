@@ -16,9 +16,9 @@
 
 ## Start a board or extend one
 
-Paulnote runs in your browser without an account or backend. Open **Templates** in the bottom toolbar to preview 16 offline examples, from a Kyoto itinerary to a film storyboard. The collage covers show what each template is for. Create a board with the original example images and notes, or keep just the layout.
+Paulnote runs in your browser without an account or backend. Open **Templates** in the bottom toolbar to preview 16 offline examples, from a Kyoto itinerary to a film storyboard. Browse collage covers grouped under Life, Creative, Learning and Work. Select a template to preview its example. Create a board with the original example images and notes, or keep just the layout.
 
-To add to the current canvas, hover over any of the four quick layout icons. Click to insert below existing cards. Drag an arrow endpoint onto a card to attach it to the nearest edge.
+Hover over any of the four quick layout icons to preview the arrangement and colors. Click to insert below existing cards. Drag an arrow endpoint onto a card to attach it to the nearest edge.
 
 ## Organize your work
 

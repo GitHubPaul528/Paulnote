@@ -42,6 +42,8 @@ it.each(BOARD_TEMPLATES)('inserts $title on a populated home board in one undo s
   const cards = cardsOn('home').filter(c => !before.cards[c.id]);
   const roots = cards.filter(c => !c.columnId);
   expect(roots).toHaveLength(layout.slots.length);
+  expect(roots.map(c => c.tint)).toEqual(layout.slots.map(s => s.tint));
+  expect(cards.filter(c => c.columnId).every(c => !c.tint || c.tint === 'default')).toBe(true);
   expect(roots.every(c => c.y >= 638)).toBe(true);
   if (layout.columns) {
     expect(roots.map(c => c.type === 'column' && c.title)).toEqual(layout.slots.map(s => s.title));
@@ -56,6 +58,8 @@ it.each(BOARD_TEMPLATES)('inserts $title on a populated home board in one undo s
   expect(store.getState().cards).toEqual(before.cards);
   expect(store.getState().lines).toEqual(before.lines);
   expect(store.getState().boards.home.viewport).toEqual(before.boards.home.viewport);
+  state.redo();
+  expect(cardsOn('home').filter(c => !before.cards[c.id])).toEqual(cards);
 });
 
 it('keeps repeated layouts on their own sub-board without overlap', () => {

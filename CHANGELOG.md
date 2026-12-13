@@ -5,6 +5,17 @@ All notable changes to Paulnote are curated here by release.<br>
 
 ## [Unreleased]
 
+## [v0.6.2] - 2026-12-13
+
+> **版本亮点**　模板库把生活、创作、学习和工作分组排在一起。搜索、预览和返回时，窗口保持原位。
+>
+> **Release Highlights**　Browse Life, Creative, Learning and Work together in one gallery. The dialog stays in place as you search, preview and return.
+
+### 🛠 优化 / Improved
+
+- 四种快捷布局用底色区分方案、任务状态、优先级和分支。悬停预览与新建卡片配色一致，已有卡片不变。Quick layouts now use theme colors for comparisons, task states, priorities and branches. Hover previews match new cards. Existing cards stay unchanged.
+- 封面下方居中显示模板名，打开预览可查看案例名。桌面每组四列，窄屏每组两列。Template names sit below the covers, with example titles in the preview. Each group uses four columns on desktop and two on narrow screens.
+
 ## [v0.6.1] - 2026-12-13
 
 > **版本亮点**　16 套模板换上按用途设计的手账拼贴封面。旅行攻略用地图和行李箱来辨认，打开示例仍能看到京都鸭川的实景。

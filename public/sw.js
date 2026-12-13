@@ -1,7 +1,9 @@
-const CACHE = 'paulnote-static-v18';
+const CACHE = 'paulnote-static-v19';
 // Refresh these highlights alongside the cache revision on every release.
 const RELEASE_NOTES = [
-  '模板库的 16 张封面改用手账拼贴，按用途辨认模板。示例看板里的照片和内容保持原样。',
+  '四种快捷布局新增主题配色，悬停即可预览。已有卡片保持原样。',
+  '模板库按生活、创作、学习和工作分组展示。搜索和预览时弹窗大小保持不变。',
+  '16 张手账拼贴封面按模板用途设计，示例里的原图和内容保持不变。',
   '官网现在展示「末班车之后」分镜看板。打开底部模板库，搜索「拍摄分镜」即可创建自己的副本。',
   '更新了桌面安装、离线使用和备份说明。清除网站数据前，请先在「备份」中保存一份本机备份。',
 ];

@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { Columns2, Grid2X2, Kanban, Waypoints } from 'lucide-react';
 import { applyBoardTemplate, BOARD_TEMPLATES } from '../../lib/boardTemplates';
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
+import { cardSurface } from '../cards/cardColors';
 import type { BoardId } from '../../types/workspace';
 
 const icons = { comparison: Columns2, kanban: Kanban, matrix: Grid2X2, map: Waypoints };
@@ -16,11 +17,11 @@ function Miniature({ layout }: { layout: Template }) {
   return <svg aria-hidden="true" className="dot-grid h-24 w-full rounded-lg" viewBox={[-50, -40, width + 100, height + 80].join(' ')}>
     {layout.edges.map(([a,b]) => <line key={b} x1={layout.slots[a].x + w/2} y1={layout.slots[a].y + h/2}
       x2={layout.slots[b].x + w/2} y2={layout.slots[b].y + h/2} stroke="var(--accent-primary)" strokeWidth="5" />)}
-    {layout.slots.map(({title,x,y}) => <g key={title} transform={'translate(' + x + ' ' + y + ')'}>
-      <rect width={w} height={h} rx="16" fill="var(--bg-card)" stroke="var(--border-card)" strokeWidth="4"/>
+    {layout.slots.map(({ title, tint, x, y }) => <g key={title} transform={'translate(' + x + ' ' + y + ')'}>
+      <rect width={w} height={h} rx="16" fill={cardSurface(tint)} stroke="var(--border-card)" strokeWidth="4"/>
       <text x={w / 2} y={layout.columns ? 66 : 62} textAnchor="middle" fontWeight="500"
         fontSize={layout.id === 'matrix' ? 40 : 49} fill="var(--text-primary)">{title}</text>
-      {layout.columns && <rect x="22" y="92" width={w - 44} height="64" rx="10" fill="var(--bg-column-slot)"/>}
+      {layout.columns && <rect x="22" y="92" width={w - 44} height="64" rx="10" fill="var(--bg-card)"/>}
     </g>)}
   </svg>;
 }
