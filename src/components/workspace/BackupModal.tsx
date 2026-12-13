@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Archive, Download, FileDown, FolderDown, FolderOpen, FolderSync, RefreshCw, Unlink, Upload } from 'lucide-react';
+import { Archive, Download, FolderDown, FolderOpen, FolderSync, RefreshCw, Unlink, Upload } from 'lucide-react';
 import { formatBytes } from '../../lib/imageCompress';
 import {
   SYNC_FILE_NAME, cancelLocalFolderChoice, connectLocalFolder,
@@ -67,7 +67,6 @@ export function BackupModal({ onClose }: { onClose: () => void }) {
   const [offline, setOffline] = useState(() => typeof navigator !== 'undefined' && navigator.onLine === false);
   const saveStatus = useWorkspaceStore(state => state.saveStatus);
   const sync = useLocalFolderSync();
-  const canSaveFile = isSaveFilePickerSupported();
 
   const refreshHealth = useCallback(async () => {
     try {
@@ -175,20 +174,10 @@ export function BackupModal({ onClose }: { onClose: () => void }) {
         className="min-h-0 overflow-y-auto overscroll-contain px-1 pb-1 wrap-anywhere">
         <h3 className="text-ui font-semibold">手动备份整个工作区</h3>
         <p className="mt-1 text-meta text-(--text-secondary)">包含所有看板、卡片、附件和回收站，保存为 .paulnote.json 文件。</p>
-        <div className="mt-3 space-y-3">
-          {canSaveFile && <div className="flex items-center gap-3">
-            <button className={primary + ' w-32 shrink-0 px-2'} disabled={busy} onClick={() => void run(saveToLocalFile)}>
-              <FileDown size={15} />另存为…
-            </button>
-            <p className="text-caption text-(--text-secondary)">自选文件名和位置，保存后可确认写入。</p>
-          </div>}
-          <div className="flex items-center gap-3">
-            <button className={(canSaveFile ? control : primary) + ' w-32 shrink-0 px-2'} disabled={busy} onClick={() => void run(download)}>
-              <Download size={15} />下载备份
-            </button>
-            <p className="text-caption text-(--text-secondary)">通过浏览器下载，请在下载记录中确认。</p>
-          </div>
-        </div>
+        <button className={primary + ' mt-3'} disabled={busy}
+          onClick={() => void run(isSaveFilePickerSupported() ? saveToLocalFile : download)}>
+          <Download size={15} aria-hidden="true" />备份到本机
+        </button>
         {error && <p role="alert" className="mt-3 wrap-anywhere text-ui text-(--accent-danger)">{error}</p>}
         {(busy || status) && <p role="status" className="mt-3 wrap-anywhere text-ui text-(--text-secondary)">{busy ? '处理中…' : status}</p>}
         <section className="my-4 border-y border-(--border-chrome) py-4" aria-labelledby="local-folder-sync-title">
@@ -339,8 +328,7 @@ export function BackupModal({ onClose }: { onClose: () => void }) {
         </div>
       </div>
       <div hidden={tab !== 'milanote'} id="panel-milanote" role="tabpanel" aria-labelledby="tab-milanote"
-        className="min-h-0 overflow-y-auto overscroll-contain px-1 pb-1">
-        <h3 className="mb-3 text-ui font-semibold">导入 Markdown / HTML</h3>
+        className="min-h-0 flex-1">
         <ImportMilanoteModal onClose={onClose} />
       </div>
     </div>

@@ -15,6 +15,7 @@ let server, chrome, page, url, downloadDir;
 // Chrome's origin-private file system provides cloneable handles, real files,
 // transactional writable streams and persistent bytes across page reloads.
 function installPicker(fileName) {
+  window.showSaveFilePicker = undefined;
   async function directory(name) {
     const root = await navigator.storage.getDirectory();
     return root.getDirectoryHandle(name, { create: true });
@@ -158,7 +159,7 @@ async function loadLocalProject() {
 async function download() {
   const previous = new Set(await readdir(downloadDir));
   const location = () => page.evaluate(() => {
-    const target = [...document.querySelectorAll('#panel-backup button')].find(el => el.textContent.includes('下载备份'));
+    const target = [...document.querySelectorAll('#panel-backup button')].find(el => el.textContent.includes('备份到本机'));
     if (!target || target.matches(':disabled')) return null;
     target.scrollIntoView({ block: 'nearest' });
     const box = target.getBoundingClientRect();

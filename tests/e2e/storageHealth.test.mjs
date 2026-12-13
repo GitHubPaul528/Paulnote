@@ -170,8 +170,9 @@ async function uploadBackup(backup) {
 }
 
 async function triggerBrowserDownload() {
+  await page.evaluate(() => { window.showSaveFilePicker = undefined; });
   const previous = new Set(await readdir(downloadDir));
-  await button('下载备份', panel);
+  await button('备份到本机', panel);
   const newFile = () => readdir(downloadDir).then(files => files.find(name => /^[0-9a-f-]{36}$/i.test(name) && !previous.has(name)));
   await expect.poll(newFile, { timeout: 12000 }).toBeTruthy();
   return JSON.parse(await readFile(join(downloadDir, await newFile()), 'utf8'));
@@ -225,15 +226,17 @@ it('confirms direct file export, preserves last confirmed time on cancel/deny/wr
   await openBackup();
   await expect.poll(() => testIdText('external-backup-status')).toContain('从未完成外部备份');
 
+  expect(await page.evaluate(() => [...document.querySelectorAll('#panel-backup > button')].map(b => b.textContent))).toEqual(['备份到本机']);
+  const before = await readdir(downloadDir);
   // Cancelled export before any backup keeps "从未完成外部备份".
   await page.evaluate(() => { window.healthFixture.saveMode = 'cancel'; });
-  await button('另存为…', panel);
+  await button('备份到本机', panel);
   await expect.poll(() => page.evaluate(() => document.querySelector('#panel-backup [role=status]')?.textContent ?? '')).toContain('已取消导出');
   expect(await testIdText('external-backup-status')).toContain('从未完成外部备份');
 
   // Confirmed file export updates last confirmed external backup.
   await page.evaluate(() => { window.healthFixture.saveMode = 'ok'; });
-  await button('另存为…', panel);
+  await button('备份到本机', panel);
   await expect.poll(() => testIdText('external-backup-status')).toContain('synthetic-export.paulnote.json');
   const confirmedStatus = await testIdText('external-backup-status');
   expect(JSON.parse(await page.evaluate(() => window.healthFixture.savedText)).app).toBe('paulnote');
@@ -241,7 +244,7 @@ it('confirms direct file export, preserves last confirmed time on cancel/deny/wr
   // Cancel, permission denied, and disk write failure must not alter the confirmed timestamp or target.
   for (const mode of ['cancel', 'deny', 'fail-write']) {
     await page.evaluate(next => { window.healthFixture.saveMode = next; }, mode);
-    await button('另存为…', panel);
+    await button('备份到本机', panel);
     if (mode === 'cancel') {
       await expect.poll(() => page.evaluate(() => document.querySelector('#panel-backup [role=status]')?.textContent ?? '')).toContain('已取消导出');
     } else {
@@ -250,6 +253,8 @@ it('confirms direct file export, preserves last confirmed time on cancel/deny/wr
     expect(await testIdText('external-backup-status')).toBe(confirmedStatus);
   }
   expect(await page.evaluate(() => window.healthFixture.abortedWrites)).toBe(1);
+  expect(await readdir(downloadDir)).toEqual(before);
+  expect(await testIdText('unconfirmed-download-status')).toBe('');
 
   // Editing a card and undoing on canvas must not clear confirmed external backup status.
   await closeBackup();

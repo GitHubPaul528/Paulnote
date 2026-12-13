@@ -1968,6 +1968,33 @@ describe('Paulnote in Chrome', () => {
     expect(saved.trash[0]).toMatchObject({ originBoardId: 'unsorted', rootCardIds: [linkId], cards: { [linkId]: added.cards[linkId] } });
   });
 
+  it('keeps the import action fixed across destinations, preview changes and scrolling', async () => {
+    for (const [width, height] of [[1280, 800], [360, 480]]) {
+      await page.command('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+      await click('header [aria-label="备份"]');
+      await click('#tab-milanote');
+      const position = () => page.evaluate(() => {
+        const button = document.querySelector('#panel-milanote [type=submit]');
+        const { x, y, width, height } = button.getBoundingClientRect();
+        return { x, y, width, height, label: button.textContent,
+          visible: button.contains(document.elementFromPoint(x + width / 2, y + height / 2)) };
+      });
+      const initial = await position();
+      expect(initial).toMatchObject({ visible: true, label: '导入' });
+      await button('新建看板');
+      expect(await position()).toEqual(initial);
+      await type('#panel-milanote textarea', '# 春游\n\n出发前');
+      await type('#panel-milanote input:not([type])', '自定义看板');
+      await button('当前画布');
+      expect(await find('#panel-milanote input[readonly]')).toBe(true);
+      expect(await position()).toEqual(initial);
+      await button('新建看板');
+      expect(await page.evaluate(() => document.querySelector('#panel-milanote input:not([type])').value)).toBe('自定义看板');
+      expect(await position()).toEqual(initial);
+      await click('dialog [aria-label="关闭"]');
+    }
+  });
+
   it('imports Markdown into the visible viewport as one undoable edit or a separate board', async () => {
     await page.evaluate(() => window.fixture.useWorkspaceStore.getState().setViewport('home', { x: -3100, y: 1800, zoom: 0.75 }));
     const before = await persisted();
@@ -1975,7 +2002,7 @@ describe('Paulnote in Chrome', () => {
     await click('#tab-milanote');
     const source = '# 春游\n\n出发前\n\n## 清单\n- [x] 买票\n- [ ] 订房';
     await type('#panel-milanote textarea', source);
-    await button('导入当前画布');
+    await button('导入');
     await expect.poll(() => find(dialog)).toBe(false);
     const result = await persisted();
     expect(result.boards).toEqual(before.boards);
@@ -1999,7 +2026,7 @@ describe('Paulnote in Chrome', () => {
     await pickFile(file, '#panel-milanote input[type=file]');
     await button('新建看板');
     await expect.poll(() => page.evaluate(() => document.querySelector('#panel-milanote input:not([type])')?.value)).toBe('春游');
-    await button('导入为新看板');
+    await button('导入');
     await expect.poll(() => find(dialog)).toBe(false);
     expect(Object.keys((await persisted()).boards)).toHaveLength(Object.keys(before.boards).length + 1);
   });
@@ -2105,7 +2132,8 @@ describe('Paulnote in Chrome', () => {
     await mkdir(dir, { recursive: true });
     await chrome.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: dir, browserContextId: page.browserContextId });
     await click('[aria-label="备份"]');
-    await button('下载备份');
+    await page.evaluate(() => { window.showSaveFilePicker = undefined; });
+    await button('备份到本机');
     const backupName = () => readdir(dir).then(files => files.find(f => /^paulnote-backup-\d{4}-\d{2}-\d{2}\.paulnote\.json$/.test(f)));
     await expect.poll(backupName).toBeTruthy();
     const path = join(dir, await backupName());
