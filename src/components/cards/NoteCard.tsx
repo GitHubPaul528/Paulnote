@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { sanitizeNote } from '../../lib/backup';
+import { convertEmptyNoteOnUrlPaste } from '../../lib/convertCard';
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
 import type { NoteCard as Note } from '../../types/workspace';
 import { CardFrame, type CardProps } from './CardFrame';
@@ -163,7 +164,9 @@ export function NoteCard({ card, ...frame }: CardProps<Note>) {
   }, []);
 
   function save() {
-    const html = serializeEditor(editor.current!, palette.current!);
+    if (!editor.current || !palette.current) return;
+    if (useWorkspaceStore.getState().cards[card.id]?.type !== 'note') return;
+    const html = serializeEditor(editor.current, palette.current);
     if (html !== lastHTML.current) {
       lastHTML.current = html;
       useWorkspaceStore.getState().updateCard(card.id, { html });
@@ -301,9 +304,20 @@ export function NoteCard({ card, ...frame }: CardProps<Note>) {
         }}
         onPaste={event => {
           event.preventDefault();
+          event.stopPropagation();
+          const plain = event.clipboardData.getData('text/plain');
           const html = event.clipboardData.getData('text/html');
+          const hasFiles = (event.clipboardData.files?.length ?? 0) > 0;
+          if (!hasFiles && plain) {
+            const converted = convertEmptyNoteOnUrlPaste(card.id, plain, html, event.currentTarget.textContent ?? '');
+            if (converted?.ok) {
+              setFocused(false);
+              setEditing(false);
+              return;
+            }
+          }
           if (html) document.execCommand('insertHTML', false, editableHTML(html.replace(/<(\/?)b>/gi, '<$1strong>'), event.currentTarget));
-          else document.execCommand('insertText', false, event.clipboardData.getData('text/plain'));
+          else document.execCommand('insertText', false, plain);
           save();
         }}
         onDrop={event => event.preventDefault()} />

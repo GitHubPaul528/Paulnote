@@ -1,5 +1,6 @@
 import { CardCaption, SourceFields } from './CardFields';
-import { fillMediaTitle } from '../../store/mediaTitles';
+import { cancelMediaTitleLookup, fillMediaTitle } from '../../store/mediaTitles';
+import { findDuplicateLinkCards, linkIdentityKey, locateExistingCard, type DuplicateLinkMatch } from '../../lib/linkIdentity';
 import { resolveMediaLink, suggestedMediaTitle } from '../../lib/mediaEmbed';
 import { fieldStyle } from './FieldFormat';
 import { Captions, Globe, Pencil } from 'lucide-react';
@@ -28,27 +29,71 @@ function LinkEditor({ card, close, focus }: { card: Link; focus: boolean; close:
   const [url, setURL] = useState(card.url);
   const [title, setTitle] = useState(card.title);
   const [titleStyle, setTitleStyle] = useState(card.titleStyle);
-  function save() {
+  const [duplicate, setDuplicate] = useState<{ url: string; matches: DuplicateLinkMatch[] } | null>(null);
+
+  function commitSave() {
     if (!url.trim()) return;
     const parsed = normalizeURL(url);
-    if (parsed.url !== card.url || title !== card.title || titleStyle !== card.titleStyle) {
+    const urlChanged = parsed.url !== card.url;
+    if (urlChanged || title !== card.title || titleStyle !== card.titleStyle) {
       const media = resolveMediaLink(parsed.url);
-      const reset = title === card.title && parsed.url !== card.url && (card.autoTitle || title === card.hostname);
+      const sameIdentity = urlChanged && card.url !== ''
+        && linkIdentityKey(parsed.url) !== null
+        && linkIdentityKey(parsed.url) === linkIdentityKey(card.url);
+      const reset = title === card.title && urlChanged && !sameIdentity && (card.autoTitle || title === card.hostname);
       const manual = reset ? '' : title.trim();
       const nextTitle = manual || (media?.provider === 'direct' ? suggestedMediaTitle(media) : '');
       const autoTitle = !manual || (title === card.title && card.autoTitle === true);
-      useWorkspaceStore.getState().updateCard(card.id, { ...parsed, title: nextTitle, autoTitle, titleStyle,
-        faviconUrl: parsed.hostname === card.hostname ? card.faviconUrl : null }, Boolean(nextTitle || !media));
+      cancelMediaTitleLookup(card.id);
+      useWorkspaceStore.getState().updateCard(card.id, {
+        ...parsed,
+        title: nextTitle,
+        autoTitle,
+        titleStyle,
+        faviconUrl: parsed.hostname === card.hostname ? card.faviconUrl : null,
+      }, true);
       if (media && !nextTitle) void fillMediaTitle(card.id, media);
     }
+    setDuplicate(null);
     close();
   }
+
+  function save(force = false) {
+    if (!url.trim()) return;
+    const parsed = normalizeURL(url);
+    if (!force && parsed.url !== card.url) {
+      const matches = findDuplicateLinkCards(useWorkspaceStore.getState(), parsed.url, { excludeCardId: card.id });
+      if (matches.length > 0) {
+        setDuplicate({ url: parsed.url, matches });
+        return;
+      }
+    }
+    commitSave();
+  }
+
   function cancel() {
     setURL(card.url);
     setTitle(card.title);
     setTitleStyle(card.titleStyle);
+    setDuplicate(null);
     close();
   }
+
+  function locateDuplicate() {
+    if (!duplicate) return;
+    const live = findDuplicateLinkCards(useWorkspaceStore.getState(), duplicate.url, { excludeCardId: card.id });
+    const preferred = duplicate.matches[0];
+    const target = (preferred && live.find(item => item.card.id === preferred.card.id)) ?? live[0];
+    if (!target) {
+      setDuplicate({ url: duplicate.url, matches: [] });
+      return;
+    }
+    cancel();
+    locateExistingCard(target.card.id);
+  }
+
+  const primaryMatch = duplicate?.matches[0];
+
   return <div className="@container grid grid-cols-1"><form className="grid min-w-0 grid-cols-1 gap-2 p-2 @min-[180px]:p-3" onKeyDown={event => {
     if (event.key !== 'Escape' || event.nativeEvent.isComposing || event.keyCode === 229) return;
     event.stopPropagation();
@@ -59,9 +104,24 @@ function LinkEditor({ card, close, focus }: { card: Link; focus: boolean; close:
       if (target instanceof HTMLElement) requestAnimationFrame(() => target.blur());
     }
   }} onSubmit={event => { event.preventDefault(); save(); }}
-    onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) save(); }}>
-    <SourceFields focus={focus} url={url} setURL={setURL} title={title} setTitle={setTitle}
-      style={titleStyle} save={setTitleStyle} />
+    onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget) && !duplicate) save(); }}>
+    <SourceFields focus={focus} url={url} setURL={value => { setURL(value); if (duplicate) setDuplicate(null); }}
+      title={title} setTitle={setTitle} style={titleStyle} save={setTitleStyle} />
+    {duplicate && <div role="status" data-duplicate-link-prompt="true"
+      className="grid gap-1.5 rounded-(--radius-control) border border-(--border-card) bg-(--bg-column-slot) p-2 text-meta">
+      <p className="font-medium text-(--text-primary)">{primaryMatch ? '工作区已收藏相同链接' : '原收藏卡片已删除'}</p>
+      <p className="truncate text-(--text-secondary)">
+        {primaryMatch
+          ? primaryMatch.title + ' · ' + primaryMatch.location + (duplicate.matches.length > 1 ? '（共 ' + duplicate.matches.length + ' 处）' : '')
+          : '可直接继续保存，或取消修改'}
+      </p>
+      <div className="flex flex-wrap justify-end gap-1.5">
+        {primaryMatch && <button type="button" className="editor-tool editor-save" onClick={locateDuplicate}>定位旧卡</button>}
+        <button type="button" className={primaryMatch ? toolButton + ' px-2 text-meta' : 'editor-tool editor-save'}
+          onClick={() => save(true)}>继续保存</button>
+        <button type="button" className={toolButton + ' px-2 text-meta'} onClick={() => setDuplicate(null)}>取消</button>
+      </div>
+    </div>}
     <div className="flex flex-wrap justify-end gap-2">
       {card.url && <button type="button" className={toolButton + ' px-2 text-ui'} onClick={cancel}>取消</button>}
       <button className="editor-tool editor-save" disabled={!url.trim()}>保存</button>

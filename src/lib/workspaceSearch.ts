@@ -7,6 +7,19 @@ export interface WorkspaceSearchResult {
   title: string;
   context: string;
   snippet: string;
+  /** Offsets into `snippet` for the matched text. */
+  marks: Array<[number, number]>;
+  /** Offsets into `title` for the matched text. */
+  titleMarks: Array<[number, number]>;
+  /** Todo due dates, kept off the created-day filter and the context path. */
+  due?: string;
+}
+
+export interface SearchFacet {
+  typeLabel: string;
+  tags: string[];
+  createdAt: number;
+  dueDates: string[];
 }
 
 interface SearchField {
@@ -14,7 +27,7 @@ interface SearchField {
   folded: string;
 }
 
-interface IndexEntry {
+export interface WorkspaceSearchEntry {
   boardId: string;
   cardId?: string;
   scopeId: string;
@@ -22,6 +35,7 @@ interface IndexEntry {
   fallbackTitle: string;
   context: string;
   fields: SearchField[];
+  facet: SearchFacet;
 }
 
 function field(value: string): SearchField {
@@ -50,6 +64,15 @@ export function cardFields(card: Exclude<Card, BoardCard>): [string, ...(string 
     case 'media': return [card.title, card.url, card.caption];
     case 'sketch': return [card.caption ?? ''];
   }
+}
+
+function tagTexts(labels: Card['labels']) {
+  return (labels ?? []).map(label => label.text).filter(text => text.trim());
+}
+
+function dueDates(card: Card) {
+  if (card.type !== 'todo') return [];
+  return [...new Set(card.items.flatMap(item => item.dueDate && /^\d{4}-\d{2}-\d{2}$/.test(item.dueDate) ? [item.dueDate] : []))].sort();
 }
 
 function columnTitle(card: Card | undefined, cards: Record<string, Card>) {
@@ -97,13 +120,13 @@ function boardPaths(boards: Record<string, Board>, cards: Record<string, Card>, 
   return paths;
 }
 
-export function buildWorkspaceSearchIndex(boards: Record<string, Board>, cards: Record<string, Card>): IndexEntry[] {
+export function buildWorkspaceSearchIndex(boards: Record<string, Board>, cards: Record<string, Card>): WorkspaceSearchEntry[] {
   const entrances = new Map<string, BoardCard>();
   for (const card of Object.values(cards)) {
     if (card.type === 'board') entrances.set(card.targetBoardId, card);
   }
   const paths = boardPaths(boards, cards, entrances);
-  const entries: IndexEntry[] = Object.values(boards).map(board => {
+  const entries: WorkspaceSearchEntry[] = Object.values(boards).map(board => {
     const entrance = entrances.get(board.id);
     return {
       boardId: board.id,
@@ -112,6 +135,12 @@ export function buildWorkspaceSearchIndex(boards: Record<string, Board>, cards: 
       fallbackTitle: cardTypeLabel.board,
       context: paths.get(board.id) ?? '',
       fields: (entrance?.labels ?? []).map(label => field(label.text)),
+      facet: {
+        typeLabel: cardTypeLabel.board,
+        tags: tagTexts(entrance?.labels),
+        createdAt: board.createdAt,
+        dueDates: [],
+      },
     };
   });
   for (const card of Object.values(cards)) {
@@ -126,49 +155,100 @@ export function buildWorkspaceSearchIndex(boards: Record<string, Board>, cards: 
       fallbackTitle: type,
       context: [paths.get(card.boardId), columnTitle(card, cards), type].filter(Boolean).join(' / '),
       fields: [...body, ...(card.labels ?? []).map(label => label.text)].flatMap(text => text ? [field(text)] : []),
+      facet: { typeLabel: type, tags: tagTexts(card.labels), createdAt: card.createdAt, dueDates: dueDates(card) },
     });
   }
   return entries.sort((a, b) => compareId(a.cardId ?? a.boardId, b.cardId ?? b.boardId));
 }
 
-// Keep the hit near the beginning, even when the matched field is several pages long.
-function excerpt(source: SearchField, at: number) {
-  const start = Math.max(0, at - 14);
-  const end = start + 76;
-  return (start ? '…' : '') + source.text.slice(start, end) + (end < source.text.length ? '…' : '');
+function mergeRanges(ranges: Array<[number, number]>) {
+  const merged: Array<[number, number]> = [];
+  for (const range of ranges.filter(([start, end]) => end > start).sort((a, b) => a[0] - b[0] || a[1] - b[1])) {
+    const last = merged.at(-1);
+    if (!last || range[0] > last[1]) merged.push([range[0], range[1]]);
+    else last[1] = Math.max(last[1], range[1]);
+  }
+  return merged;
 }
 
-function matchSnippet(entry: IndexEntry, phrase: string, words: string[]) {
+function markFolded(source: SearchField, terms: string[]) {
+  if (source.folded.length !== source.text.length) return [];
+  const ranges: Array<[number, number]> = [];
+  for (const term of terms) {
+    if (!term) continue;
+    let from = 0;
+    while (from < source.folded.length) {
+      const at = source.folded.indexOf(term, from);
+      if (at < 0) break;
+      ranges.push([at, at + term.length]);
+      from = at + term.length;
+    }
+  }
+  return mergeRanges(ranges);
+}
+
+// Keep the hit near the beginning, even when the matched field is several pages long.
+function excerpt(source: SearchField, at: number, term: string) {
+  const start = Math.max(0, at - 14);
+  const end = start + 76;
+  const prefix = start ? '…' : '';
+  const body = source.text.slice(start, end);
+  const text = prefix + body + (end < source.text.length ? '…' : '');
+  const markAt = prefix.length + (at - start);
+  const markEnd = Math.min(prefix.length + body.length, markAt + term.length);
+  const marks: Array<[number, number]> = source.folded.length === source.text.length && markEnd > markAt ? [[markAt, markEnd]] : [];
+  return { text, marks };
+}
+
+function matchSnippet(entry: WorkspaceSearchEntry, phrase: string, words: string[]) {
   // If the title accounts for only part of the query, show where the rest matched.
   const missing = words.filter(word => !entry.title.folded.includes(word));
   const terms = [phrase, ...(missing.length ? missing : words)];
   for (const term of terms) {
     for (const source of entry.fields) {
       const at = source.folded.indexOf(term);
-      if (at >= 0) return excerpt(source, at);
+      if (at >= 0) return excerpt(source, at, term);
     }
   }
   const term = terms.find(term => entry.title.folded.includes(term));
-  return term && entry.title.text.length > 36 ? excerpt(entry.title, entry.title.folded.indexOf(term)) : '';
+  return term && entry.title.text.length > 36 ? excerpt(entry.title, entry.title.folded.indexOf(term), term) : { text: '', marks: [] };
 }
 
-export function searchWorkspace(index: IndexEntry[], query: string, currentBoardId?: string): WorkspaceSearchResult[] {
+function inScope(entry: WorkspaceSearchEntry, currentBoardId?: string) {
+  return currentBoardId === undefined || entry.scopeId === currentBoardId;
+}
+
+function present(entry: WorkspaceSearchEntry, snippet: string, marks: Array<[number, number]>, titleMarks: Array<[number, number]>): WorkspaceSearchResult {
+  const due = entry.facet.dueDates.length ? '到期 ' + entry.facet.dueDates.join('、') : undefined;
+  return {
+    boardId: entry.boardId,
+    cardId: entry.cardId,
+    title: entry.title.text || entry.fallbackTitle,
+    context: entry.context,
+    snippet,
+    marks,
+    titleMarks,
+    ...(due ? { due } : {}),
+  };
+}
+
+export function browseWorkspace(index: WorkspaceSearchEntry[], currentBoardId?: string): WorkspaceSearchResult[] {
+  return index.filter(entry => inScope(entry, currentBoardId)).map(entry => present(entry, '', [], []));
+}
+
+export function searchWorkspace(index: WorkspaceSearchEntry[], query: string, currentBoardId?: string): WorkspaceSearchResult[] {
   const phrase = field(query).folded;
   if (!phrase) return [];
   const words = phrase.split(' ');
   const ranked: WorkspaceSearchResult[][] = [[], [], []];
   for (const entry of index) {
-    if (currentBoardId !== undefined && entry.scopeId !== currentBoardId) continue;
+    if (!inScope(entry, currentBoardId)) continue;
     const title = entry.title.folded;
     if (!words.every(word => title.includes(word) || entry.fields.some(value => value.folded.includes(word)))) continue;
     const rank = title === phrase ? 0 : words.every(word => title.includes(word)) ? 1 : 2;
-    ranked[rank].push({
-      boardId: entry.boardId,
-      cardId: entry.cardId,
-      title: entry.title.text || entry.fallbackTitle,
-      context: entry.context,
-      snippet: matchSnippet(entry, phrase, words),
-    });
+    const snippet = matchSnippet(entry, phrase, words);
+    const shown = entry.title.text ? entry.title : field(entry.fallbackTitle);
+    ranked[rank].push(present(entry, snippet.text, snippet.marks, markFolded(shown, [phrase, ...words])));
   }
   return ranked.flat();
 }

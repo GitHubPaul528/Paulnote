@@ -68,6 +68,8 @@ export interface BaseCard {
   topStripColor?: string;   // Optional 3px top accent strip color (Phase 5)
   transparent?: boolean;    // Optional borderless transparent Note mode (Phase 5)
   labels?: CardLabel[];     // Optional compact colored tags (Phase 5)
+  lockedPosition?: boolean; // Optional position lock; omitted or false means unlocked
+  lockedSize?: boolean;     // Optional size lock; omitted or false means unlocked
   createdAt: number;
   updatedAt: number;
 }
@@ -262,3 +264,78 @@ export interface PaulnoteBackupFile {
     dataUrl: string; // Base64 DataURL for 100% self-contained portability
   }>;
 }
+
+export const LOCAL_VIEW_PREFS_META_KEY = 'localViewPreferences';
+
+export interface LocalViewPreferences {
+  focusMode?: boolean;
+  lowZoomDetail?: 'auto' | 'always';
+  boardReturnViewports?: Record<BoardId, Viewport>;
+  collapsedTodoCardIds?: CardId[];
+}
+
+export type CardTransactionOp =
+  | {
+      op: 'create';
+      cardType: CardType;
+      boardId?: BoardId;
+      columnId?: CardId | null;
+      x?: number;
+      y?: number;
+      initialData?: Partial<Card>;
+      id?: CardId;
+    }
+  | {
+      op: 'update';
+      cardId: CardId;
+      patch: Partial<Card>;
+    }
+  | {
+      op: 'replace';
+      cardId: CardId;
+      nextCard: Card;
+    }
+  | {
+      op: 'delete';
+      cardIds: CardId[];
+      mode?: 'trash' | 'hard';
+    }
+  | {
+      op: 'createLine';
+      fromCardId: CardId;
+      toCardId: CardId;
+      style?: LineStyle;
+      patch?: Partial<Pick<ConnectorLine, 'startMarker' | 'endMarker' | 'color' | 'dashed' | 'strokeWidth' | 'label' | 'curveOffset'>>;
+    }
+  | {
+      op: 'updateLine';
+      lineId: LineId;
+      patch: Partial<Pick<ConnectorLine, 'fromCardId' | 'toCardId' | 'style' | 'startMarker' | 'endMarker' | 'color' | 'dashed' | 'strokeWidth' | 'label' | 'curveOffset'>>;
+    }
+  | {
+      op: 'deleteLine';
+      lineId: LineId;
+    };
+
+export interface CardTransactionOptions {
+  recordHistory?: boolean;
+  historyKey?: string;
+  selectCardIds?: CardId[] | 'created';
+}
+
+export type CardTransactionErrorCode =
+  | 'WORKSPACE_UNAVAILABLE'
+  | 'EMPTY_TRANSACTION'
+  | 'INVALID_CARD'
+  | 'INVALID_PARENT'
+  | 'CARD_NOT_FOUND'
+  | 'CARD_LOCKED'
+  | 'TYPE_MISMATCH'
+  | 'INVALID_LINE'
+  | 'LINE_NOT_FOUND'
+  | 'ASSET_CONFLICT'
+  | 'INVARIANT_VIOLATION';
+
+export type CardTransactionResult =
+  | { ok: true; createdCardIds: CardId[]; createdLineIds: LineId[]; affectedCardIds: CardId[] }
+  | { ok: false; error: CardTransactionErrorCode; failedIndex: number; message: string };

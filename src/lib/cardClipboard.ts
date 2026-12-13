@@ -57,6 +57,58 @@ export function osClipboardHasPayload(fileTypes: readonly string[], text: string
   catch { return false; }
 }
 
+const INTERNAL_CLIPBOARD_MARK = 'paulnote-cards';
+
+/** HTML comment written only when this app copies cards, so a later system copy can win. */
+export function internalClipboardHtml(label: string) {
+  const safe = label.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+  return '<!--' + INTERNAL_CLIPBOARD_MARK + '-->' + safe;
+}
+
+export function clipboardCarriesInternalCards(html: string) {
+  return html.includes('<!--' + INTERNAL_CLIPBOARD_MARK + '-->');
+}
+
+export function internalClipboardLabel(cards: readonly Card[]) {
+  return cards.map(card => card.type).join('\n');
+}
+
+/**
+ * In-memory cards paste only when the system clipboard has no newer payload.
+ * A stamp from the last in-app copy still counts as that internal copy.
+ * Any other non-empty text, including plain prose, is a new system clipboard.
+ */
+export function shouldPasteInternalCards(hasInternal: boolean, fileTypes: readonly string[], text: string, html: string) {
+  if (!hasInternal || fileTypes.some(type => type.startsWith('image/'))) return false;
+  if (clipboardCarriesInternalCards(html)) return true;
+  if (text.trim()) return false;
+  return !osClipboardHasPayload(fileTypes, text);
+}
+
+let stampArmed = false;
+let stampTimer: ReturnType<typeof setTimeout> | undefined;
+
+// Chrome runs the Copy command after keydown microtasks. A microtask would
+// drop the stamp before that event; a macrotask still follows the command.
+export function armCardClipboardStamp() {
+  stampArmed = true;
+  if (stampTimer !== undefined) clearTimeout(stampTimer);
+  stampTimer = setTimeout(() => {
+    stampArmed = false;
+    stampTimer = undefined;
+  }, 0);
+}
+
+export function cardClipboardStampArmed() {
+  return stampArmed;
+}
+
+export function disarmCardClipboardStamp() {
+  stampArmed = false;
+  if (stampTimer !== undefined) clearTimeout(stampTimer);
+  stampTimer = undefined;
+}
+
 export function visiblePasteOffset(rects: readonly CardRect[], view: Rect, anchor?: Point): Point {
   const bounds = computeContentBounds(rects);
   if (!bounds) return { x: 0, y: 0 };

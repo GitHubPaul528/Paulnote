@@ -1,17 +1,26 @@
 import {
-  ArrowDownToLine, ArrowUpToLine, CheckSquare, ClipboardPaste, Columns3, Copy, CopyPlus, CornerRightUp,
+  AlertTriangle, ArrowDownToLine, ArrowRightLeft, ArrowUpToLine, CheckSquare, ChevronLeft, ChevronRight,
+  ClipboardPaste, ClipboardType, Columns3, Copy, CopyPlus, CornerRightUp,
   FileText, Film, Folder, Heading, Inbox, Layers, Link2, Maximize, Palette, PenTool, StickyNote, Table2,
   Trash2, type LucideIcon,
 } from 'lucide-react';
-import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
+import { hasCopiedCards, subscribeCardClipboard } from '../../lib/cardClipboard';
 import {
-  copyCardsToClipboard, hasCopiedCards, pasteCardsToBoard, subscribeCardClipboard,
-} from '../../lib/cardClipboard';
+  bringToFrontCommand, copySelectionCommand, createCardCommand, deleteSelectionCommand, duplicateCardsCommand,
+  moveToUnsortedCommand, pasteInternalCardsCommand, pastePlainTextCommand, sendToBackCommand, startConnectingCommand,
+} from '../../lib/cardCommands';
 import { canCopyCard } from '../../lib/cardCopies';
-import { snapToGrid, type Point } from '../../lib/geometry';
+import {
+  commitCardConversion,
+  getConversionPlans,
+  planCardConversion,
+  type ConvertibleTargetType,
+} from '../../lib/convertCard';
+import type { Point } from '../../lib/geometry';
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
-import type { Card, CardId, CardType } from '../../types/workspace';
+import type { CardId, CardType } from '../../types/workspace';
 import { appleShortcuts, shortcutModifier } from '../chrome/uiCopy';
 
 export interface ContextMenuRequest {
@@ -27,16 +36,27 @@ const creators = [
   ['heading', '大标题', Heading], ['color', '色卡', Palette], ['sketch', '手绘', PenTool],
 ] as const satisfies ReadonlyArray<readonly [CardType, string, LucideIcon]>;
 
+const targetIcons: Record<ConvertibleTargetType, LucideIcon> = {
+  note: StickyNote,
+  document: FileText,
+  todo: CheckSquare,
+  heading: Heading,
+  table: Table2,
+  link: Link2,
+  media: Film,
+};
+
 function Divider() {
   return <div role="separator" className="mx-2 my-1 h-px bg-(--border-chrome)" />;
 }
 
-function Item({ icon: Icon, label, shortcut, layout = 'row', danger, disabled, onSelect }: {
-  icon: LucideIcon; label: string; shortcut?: string; layout?: 'row' | 'tile' | 'pair';
-  danger?: boolean; disabled?: boolean; onSelect: () => void;
+function Item({ icon: Icon, label, shortcut, hint, trailingIcon: TrailingIcon, layout = 'row', danger, disabled, title, dataAction, onSelect }: {
+  icon: LucideIcon; label: string; shortcut?: string; hint?: string; trailingIcon?: LucideIcon;
+  layout?: 'row' | 'tile' | 'pair'; danger?: boolean; disabled?: boolean; title?: string; dataAction?: string;
+  onSelect: () => void;
 }) {
   const tile = layout === 'tile';
-  return <button type="button" role="menuitem" tabIndex={-1} disabled={disabled} onClick={onSelect}
+  return <button type="button" role="menuitem" tabIndex={-1} disabled={disabled} title={title} data-menu-action={dataAction} onClick={onSelect}
     aria-label={layout === 'row' ? label : '新建' + label}
     className={'group/item flex w-full cursor-pointer items-center rounded-(--radius-control) outline-none disabled:cursor-default disabled:opacity-45 ' +
       'motion-safe:transition-[background-color,color] motion-safe:duration-150 motion-safe:ease-[cubic-bezier(0.22,1,0.36,1)] ' +
@@ -47,8 +67,10 @@ function Item({ icon: Icon, label, shortcut, layout = 'row', danger, disabled, o
         'h-10 gap-2.5 px-3 text-ui ' + (layout === 'pair' ? 'justify-center' : 'text-left'))}>
     <Icon aria-hidden="true" size={tile ? 19 : 16} strokeWidth={1.7}
       className={danger ? 'shrink-0' : 'shrink-0 text-(--text-secondary) group-enabled/item:group-hover/item:text-(--accent-primary)'} />
-    <span>{label}</span>
+    <span className="truncate">{label}</span>
+    {hint && <span className="ml-auto shrink-0 text-meta text-(--text-muted)">{hint}</span>}
     {shortcut && <kbd className="ml-auto shrink-0 font-sans text-meta tracking-wide text-(--text-muted)">{shortcut}</kbd>}
+    {TrailingIcon && <TrailingIcon aria-hidden="true" size={14} className="ml-auto shrink-0 text-(--text-muted)" />}
   </button>;
 }
 
@@ -87,6 +109,13 @@ export function ContextMenu({ request, onClose, onFitToContent, coveredCount, on
   const selectedIds = useWorkspaceStore(state => state.selectedCardIds);
   const canPaste = useSyncExternalStore(subscribeCardClipboard, hasCopiedCards, () => false);
   const card = request.cardId ? cards[request.cardId] : undefined;
+  const [view, setView] = useState<'main' | 'convert' | 'preview'>('main');
+  const [pendingTarget, setPendingTarget] = useState<ConvertibleTargetType | null>(null);
+
+  useEffect(() => {
+    setView('main');
+    setPendingTarget(null);
+  }, [request]);
 
   useLayoutEffect(() => {
     const menu = ref.current;
@@ -102,11 +131,19 @@ export function ContextMenu({ request, onClose, onFitToContent, coveredCount, on
       menu.style.top = position(request.y, menu.offsetHeight, window.innerHeight);
     };
     place();
-    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    menu.querySelector<HTMLButtonElement>('[role="menuitem"]:not(:disabled)')?.focus({ preventScroll: true });
+    const firstFocusable = view === 'preview'
+      ? menu.querySelector<HTMLButtonElement>('button:not(:disabled)')
+      : menu.querySelector<HTMLButtonElement>('[role="menuitem"]:not(:disabled)');
+    firstFocusable?.focus({ preventScroll: true });
     window.addEventListener('resize', place);
     return () => {
       window.removeEventListener('resize', place);
+    };
+  }, [request, view, pendingTarget]);
+
+  useLayoutEffect(() => {
+    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    return () => {
       previous?.focus({ preventScroll: true });
     };
   }, [request]);
@@ -129,7 +166,23 @@ export function ContextMenu({ request, onClose, onFitToContent, coveredCount, on
         return;
       }
       if (event.key === 'Tab') {
+        if (view === 'preview') return;
         onClose();
+        return;
+      }
+      if (view === 'preview') return;
+      if (view === 'main' && event.key === 'ArrowRight'
+        && document.activeElement instanceof HTMLElement
+        && document.activeElement.dataset.menuAction === 'open-convert') {
+        event.preventDefault();
+        event.stopPropagation();
+        setView('convert');
+        return;
+      }
+      if (view === 'convert' && event.key === 'ArrowLeft') {
+        event.preventDefault();
+        event.stopPropagation();
+        setView('main');
         return;
       }
       if (!menu || !['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
@@ -146,7 +199,7 @@ export function ContextMenu({ request, onClose, onFitToContent, coveredCount, on
       document.removeEventListener('keydown', onKey, true);
       window.removeEventListener('scroll', dismiss, true);
     };
-  }, [onClose]);
+  }, [onClose, view]);
 
   if (request.cardId && !card) return null;
 
@@ -161,32 +214,86 @@ export function ContextMenu({ request, onClose, onFitToContent, coveredCount, on
   }
 
   function create(type: CardType) {
-    const state = useWorkspaceStore.getState();
-    const pos = snapToGrid(request.world);
-    const id = state.createCard(type, { boardId: state.activeBoardId, x: pos.x, y: pos.y,
-      ...(type === 'column' ? { initialData: { title: '分栏' } } : {}) });
-    state.selectCards([id]);
+    createCardCommand(type, request.world);
   }
 
-  const copyable = targetIds().some(id => canCopyCard(cards[id]));
-  const items = card ? <>
-    <Item icon={CopyPlus} label="创建副本" shortcut={shortcutModifier + 'D'} disabled={!copyable}
-      onSelect={() => choose(() => useWorkspaceStore.getState().duplicateCards(targetIds()))} />
-    <Item icon={Copy} label="复制卡片" shortcut={shortcutModifier + 'C'} disabled={!copyable} onSelect={() => choose(() => {
-      const state = useWorkspaceStore.getState();
-      copyCardsToClipboard(targetIds().map(id => state.cards[id]).filter((item): item is Card => Boolean(item)));
-    })} />
+  const ids = targetIds();
+  const copyable = ids.some(id => canCopyCard(cards[id]));
+  const conversionPlans = card && ids.length === 1 ? getConversionPlans(card) : [];
+  const previewPlan = card && view === 'preview' && pendingTarget ? planCardConversion(card, pendingTarget) : null;
+
+  function handleSelectConversion(targetType: ConvertibleTargetType) {
+    if (!card) return;
+    const plan = planCardConversion(card, targetType);
+    if (plan.status === 'blocked') return;
+    if (plan.losses.length > 0) {
+      setPendingTarget(targetType);
+      setView('preview');
+      return;
+    }
+    commitCardConversion(card.id, targetType);
+    onClose();
+  }
+
+  const items = card && view === 'preview' && previewPlan ? <div data-convert-preview className="grid gap-2.5 p-2">
+    <div className="flex items-center gap-2 text-ui font-medium text-(--text-primary)">
+      <AlertTriangle aria-hidden="true" size={16} className="shrink-0 text-(--accent-primary)" />
+      <span>转换为{previewPlan.label}</span>
+    </div>
+    {previewPlan.status === 'ready' ? <>
+      <ul className="grid gap-1.5 pl-4 text-meta leading-relaxed text-(--text-secondary) list-disc">
+        {previewPlan.losses.map(loss => <li key={loss.code}>{loss.message}</li>)}
+      </ul>
+      <div className="rounded-(--radius-control) bg-(--bg-column-slot) px-2.5 py-2 text-meta text-(--text-secondary) whitespace-pre-wrap break-words line-clamp-4">
+        {previewPlan.previewText}
+      </div>
+    </> : <p className="text-meta text-(--accent-danger)">{previewPlan.reason}</p>}
+    <div className="flex items-center justify-end gap-2 pt-0.5">
+      <button type="button" onClick={onClose}
+        className="h-8 cursor-pointer rounded-(--radius-control) px-3 text-ui text-(--text-secondary) hover:bg-(--bg-hover) focus-visible:outline-2 focus-visible:outline-(--accent-primary)">
+        取消
+      </button>
+      <button type="button" disabled={previewPlan.status !== 'ready'}
+        onClick={() => {
+          if (previewPlan.status !== 'ready') return;
+          commitCardConversion(card.id, previewPlan.targetType);
+          onClose();
+        }}
+        className="editor-tool editor-save h-8 px-3 text-ui disabled:cursor-default disabled:opacity-45">
+        确认转换
+      </button>
+    </div>
+  </div> : card && view === 'convert' ? <>
+    <Item icon={ChevronLeft} label="返回" onSelect={() => setView('main')} />
     <Divider />
-    <Item icon={CornerRightUp} label="连接箭头" onSelect={() => choose(() => useWorkspaceStore.getState().startConnecting(card.id))} />
+    {conversionPlans.map(plan => <Item
+      key={plan.targetType}
+      icon={targetIcons[plan.targetType]}
+      label={plan.label}
+      hint={plan.status === 'blocked' ? plan.shortReason : plan.losses.length > 0 ? '需确认' : undefined}
+      title={plan.status === 'blocked' ? plan.reason : undefined}
+      disabled={plan.status === 'blocked'}
+      onSelect={() => handleSelectConversion(plan.targetType)}
+    />)}
+  </> : card ? <>
+    <Item icon={CopyPlus} label="创建副本" shortcut={shortcutModifier + 'D'} disabled={!copyable}
+      onSelect={() => choose(() => { duplicateCardsCommand(ids); })} />
+    <Item icon={Copy} label="复制卡片" shortcut={shortcutModifier + 'C'} disabled={!copyable}
+      onSelect={() => choose(() => { copySelectionCommand(ids); })} />
+    {conversionPlans.length > 0 && <>
+      <Divider />
+      <Item icon={ArrowRightLeft} label="转换为" trailingIcon={ChevronRight} dataAction="open-convert"
+        onSelect={() => setView('convert')} />
+    </>}
+    <Divider />
+    <Item icon={CornerRightUp} label="连接箭头" onSelect={() => choose(() => startConnectingCommand(card.id))} />
     {coveredCount > 0 && <Item icon={Layers} label={'下方 ' + coveredCount + ' 张'} onSelect={() => choose(onShowCovered)} />}
-    <Item icon={ArrowUpToLine} label="置顶" onSelect={() => choose(() => useWorkspaceStore.getState().bringToFront(card.id))} />
-    <Item icon={ArrowDownToLine} label="置底" onSelect={() => choose(() => useWorkspaceStore.getState().sendToBack(card.id))} />
-    <Item icon={Inbox} label="移至未整理" onSelect={() => choose(() => {
-      useWorkspaceStore.getState().updateCard(card.id, { boardId: 'unsorted', columnId: null });
-    })} />
+    <Item icon={ArrowUpToLine} label="置顶" onSelect={() => choose(() => bringToFrontCommand(card.id))} />
+    <Item icon={ArrowDownToLine} label="置底" onSelect={() => choose(() => sendToBackCommand(card.id))} />
+    <Item icon={Inbox} label="移至未整理" onSelect={() => choose(() => { moveToUnsortedCommand([card.id]); })} />
     <Divider />
     <Item icon={Trash2} label="删除" shortcut={appleShortcuts ? '⌫' : 'Del'} danger
-      onSelect={() => choose(() => useWorkspaceStore.getState().moveCardsToTrash(targetIds()))} />
+      onSelect={() => choose(() => deleteSelectionCommand(ids))} />
   </> : <>
     <div role="group" aria-label="新建卡片" className="grid grid-cols-3 gap-0.5">
       {creators.map(([type, label, icon]) => <Item key={type} icon={icon} layout="tile" label={label}
@@ -199,14 +306,23 @@ export function ContextMenu({ request, onClose, onFitToContent, coveredCount, on
     </div>
     <Divider />
     <Item icon={ClipboardPaste} label="粘贴卡片" shortcut={shortcutModifier + 'V'} disabled={!canPaste} onSelect={() => choose(() => {
-      pasteCardsToBoard(useWorkspaceStore.getState().activeBoardId, request.world);
+      pasteInternalCardsCommand({ anchorWorldPoint: request.world });
+    })} />
+    <Item icon={ClipboardType} label="粘贴为纯文本" shortcut={appleShortcuts ? '⌘⇧V' : 'Ctrl+Shift+V'} onSelect={() => choose(() => {
+      void pastePlainTextCommand({
+        boardId: useWorkspaceStore.getState().activeBoardId,
+        anchorWorldPoint: request.world,
+        ignoreMenu: true,
+      });
     })} />
     <Item icon={Maximize} label="适配画布" shortcut={appleShortcuts ? '⇧1' : 'Shift+1'} onSelect={() => choose(onFitToContent)} />
   </>;
 
-  return createPortal(<div ref={ref} role="menu" aria-label={card ? '卡片菜单' : '画布菜单'} data-context-menu
+  return createPortal(<div ref={ref} role={view === 'preview' ? 'dialog' : 'menu'}
+    aria-label={view === 'preview' ? '转换损失预览' : view === 'convert' ? '转换为' : card ? '卡片菜单' : '画布菜单'}
+    data-context-menu
     className={'tool-popover group/menu fixed z-50 transition-none max-h-[calc(100dvh-1rem)] max-w-[calc(100vw-1rem)] overflow-y-auto overscroll-contain p-1.5 select-none ' +
-      (card ? 'w-55' : 'w-62')}
+      (view === 'preview' ? 'w-72' : card ? 'w-55' : 'w-62')}
     style={{ left: request.x, top: request.y }}
     onContextMenu={event => event.preventDefault()}
     onPointerMove={event => { delete event.currentTarget.dataset.keyboard; }}

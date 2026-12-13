@@ -138,6 +138,23 @@ export async function putAsset(asset: StoredAsset) {
   invalidateURL(asset.id);
 }
 
+export async function addAssetIfAbsent(asset: StoredAsset): Promise<boolean> {
+  const inserted = await transaction(['assets'], 'readwrite', tx => {
+    const store = tx.objectStore('assets');
+    const existing = store.get(asset.id);
+    let added = false;
+    existing.onsuccess = () => {
+      if (existing.result === undefined) {
+        store.add(asset);
+        added = true;
+      }
+    };
+    return () => added;
+  });
+  if (inserted) invalidateURL(asset.id);
+  return inserted;
+}
+
 export function getAsset(id: string) {
   return transaction(['assets'], 'readonly', tx => {
     const request = tx.objectStore('assets').get(id);

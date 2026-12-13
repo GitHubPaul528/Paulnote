@@ -1,0 +1,104 @@
+# Changelog / 更新日志
+
+All notable changes to Paulnote are curated here by release.<br>
+本文件按版本提炼记录 Paulnote 的重要更新。
+
+## [Unreleased]
+
+## [v0.5.0] - 2026-12-13
+
+> **版本亮点**　把资料粘贴到画布，原位转成清单，再从「今日待办」跟进各个看板的任务。备份面板现在会标明最近一次确认写入外部文件的时间。
+>
+> **Release Highlights**　Paste references onto the canvas, turn notes into checklists and follow tasks across boards in Today. Backup now shows when an external write last succeeded.
+
+### ✨ 新增 / Added
+
+- **智能粘贴与转换 / Paste and convert**　粘贴网址、颜色、表格或清单直接建卡。原位转换前可预览可能丢失的内容。Paste URLs, colors, tables or checklists as cards and review potential losses before converting in place.
+- **跨看板任务 / Tasks across boards**　组合筛选标签、类型和日期，查看逾期、今天及未来七天的任务。Combine tag, type and date filters and review overdue tasks and those due today or in the next seven days.
+- **备份状态 / Backup status**　查看去重后的附件占用，区分浏览器保存、已发起下载和已确认的外部备份。Check storage for unique attachments and distinguish browser saves, started downloads and confirmed external backups.
+
+### 🛠 优化 / Improved
+
+- **画布整理 / Canvas layout**　多选后批量排布、复制样式，一步撤销。Arrange cards in rows, columns or a grid and apply compatible styles. Undo each batch in one step.
+- **阅读与更新 / Reading and updates**　从目录跳转章节，重开长文时继续阅读。刷新前可预览更新内容。Navigate by heading, resume reading on this device and preview updates before refreshing.
+
+### 🐛 修复 / Fixed
+
+- **链接与附件 / Links and attachments**　重复收藏时可定位原卡，迟到的标题查询结果不会覆盖手填标题，附件标识冲突时保留原文件。Locate existing bookmarks, keep manual titles when lookups finish late and protect existing files from attachment ID conflicts.
+
+---
+
+## [v0.4.0] - 2026-12-13
+
+> **版本亮点**：本版本重点打磨了媒体体验、全卡片统一文字排版与配色体系。粘贴支持的音视频链接时可自动识别作品标题并适配竖屏播放器比例；卡片与分栏的纸感、色条及 8 阶同色系色盘全面统一；同时独立出可复用的工作区标签，让内容分类与视觉配色各司其职。<br>
+> **Release Highlights**: This release elevates the media workflow, unified text formatting, and color system across the workspace — adding automatic media title resolution with vertical player fitting, unifying rich-text selection formatting across card types, introducing 8-shade related color palettes alongside paired card/column finishes, and separating reusable workspace tags from visual color presets.
+
+### ✨ 新增 / Added
+- **媒体标题自动识别与链接扩展 / Auto Media Title Resolution & Expanded Embeds**：保存支持的音视频链接时自动提取作品标题（优先保留手动命名、离线自动降级），扩展主流平台链接识别并优化抖音等竖屏播放器适配比例。
+- **8 阶同色系延展色盘 / 8-Shade Related Color Palettes**：悬停或长按任意预设色即可展开 8 个协调色阶，并保留用户自定义的常用颜色。
+- **独立可复用工作区标签 / Reusable Workspace Tags**：将内容标签与卡片视觉配色解耦，支持跨卡片复用与统一管理。
+- **空图片卡草稿流 / Image Draft Cards**：支持拖出空图片卡先写标题再双击上传，无标题/说明时仅呈现纯净图片。
+- **导入当前看板与回收站预览 / In-Place Markdown Import & Trash Preview**：支持将 Markdown 直接导入当前看板，回收站支持预览卡片内容并独立滚动列表。
+
+### 🛠 优化 / Improved
+- **全卡片统一文字格式与高亮换行 / Unified Selection Formatting & Wrapping Highlights**：在笔记、标题、待办、表格单元格和图片说明中共享一致的文字选区格式栏，简化待办格式操作，让青色与深中性高亮与卡片底色清晰分离并随文字自然换行。
+- **卡片与分栏材质配色统一 / Paired Card & Column Styles**：统一纸面底色、顶部色条与配对自定义颜色；分栏内看板行样式更简洁，双击标题即可就地重命名。
+- **编辑流畅度与画布导航 / Fluid Editing & Canvas Navigation**：支持可逆画布导航，未命名长文档打开即可直接输入；标题字号与对齐按钮改用柔和选中态，精简色板文案与 ZIP 导出说明。
+
+### 🐛 修复 / Fixed
+- **交互细节稳定性 / Interaction Polish**：修复日期选择器点击外部未关闭、加粗状态反馈不准确及草图工具栏冗杂等问题。
+
+---
+
+## [v0.3.0] - 2026-12-12
+
+> **版本亮点**：本版本围绕「多主题视觉协调、跨看板分栏复用、表格流畅操作与安全本地备份」进行了深度升级。浅色、暖纸与暗色三套主题的色板和字阶全面统一；支持整列跨看板复制粘贴与原地复制、单看板便携 Markdown 包导出，并加固了本地目录自动同步的安全性与完整性校验。<br>
+> **Release Highlights**: This release focuses on coordinated studio themes, whole-column reuse across boards, smoother table interactions, and hardened local folder sync — unifying typography and theme palettes across Light, Warm Paper, and Dark modes, enabling whole-column copy/paste/duplicate and portable single-board Markdown bundle exports, and strengthening folder backup validation.
+
+### ✨ 新增 / Added
+- **便携单看板 Markdown 包导出 / Portable Single-Board Markdown Bundles**：支持将单个看板连同内容导出为结构清晰的便携 Markdown 包。
+- **整列跨看板复制与原地复制 / Whole-Column Copy, Paste & Duplicate**：支持将整个分栏连同内部卡片跨看板复制粘贴到当前可视画布区域，或直接原地生成副本。
+- **标签与备注上下文搜索 / Contextual Label & Remark Search**：全局搜索支持检索工作区标签与链接备注，并展示上下文匹配结果。
+- **未整理卡片直落看板与分栏 / Direct Placement from Unsorted**：可将「未整理」栏中的卡片直接拖放到画布或分栏指定位置。
+
+### 🛠 优化 / Improved
+- **三套工作区主题与字阶统一 / Coordinated Themes & Shared Typography**：统一浅色、暖纸与暗色主题下的纸面、强调色、墨色与色板映射，规范菜单与卡片字阶，打磨弹窗、选择器与编辑工具栏，并将画布工具分组呈现。
+- **表格拖拽与自适应缩放 / Table Dragging & Responsive Resize**：支持从表头或单元格直接拖动表格卡片、双击进入编辑，调整卡片尺寸时列宽与行高自动贴合。
+- **重叠防遮挡与卡片显露 / Overlap Offset & Covered Card Reveal**：同看板完全重叠的卡片自动偏移一格网格步长，并支持快速显露被遮挡卡片。
+
+### 🐛 修复 / Fixed
+- **本地目录备份与恢复稳定性 / Safe Folder Backup & Asset Validation**：修复切换备份目录取消后待保存编辑中断的问题，完善目录选择安全检查与附件完整性校验。
+- **拖拽与回收站持久化 / Dragging & Trash Persistence**：修复待办卡片在文字上拖拽异常（延迟至落点再执行网格吸附）、拖入回收站选中态刷新丢失，以及 Markdown 导出时文档代码块边界闭合问题。
+
+---
+
+## [v0.2.0] - 2026-12-11
+
+> **版本亮点**：本版本重塑了右侧「未整理」常驻栏与画布空间操作体验，对齐 Milanote 的无框看板磁贴与柔和分栏槽位，并补齐了 18px 网格磁吸、边缘自动平移与全局快捷键边界体验。<br>
+> **Release Highlights**: This release redesigns the Unsorted drawer for all card types, refines canvas board tiles and column slots to a cleaner studio aesthetic, and polishes 18px grid snapping, edge auto-panning, and keyboard shortcut behavior.
+
+### ✨ 新增 / Added
+- **全新「未整理」抽屉 / Redesigned Unsorted Drawer**：全面支持所有卡片类型通过拖拽自由进出右侧「未整理」常驻栏。
+- **边缘自动平移与层级管理 / Drag Edge Auto-Pan & Z-Index Control**：拖拽卡片至画布边缘时自动平移视野，支持按创建/拖拽顺序管理卡片层级并新增「置于底层」。
+
+### 🛠 优化 / Improved
+- **看板与分栏视觉精修 / Frameless Board Tiles & Floating Toolbars**：画布看板采用无框磁贴样式、分栏内采用柔和槽位样式，悬停工具栏外浮避免遮挡标题；新建表格默认初始化为 3×3（`324px` 宽度）。
+- **网格精准对齐 / 18px Grid Snapping**：新建与导入的卡片统一自动对齐 `18px` 点阵网格。
+
+### 🐛 修复 / Fixed
+- **快捷键与看板拖拽修复 / Shortcuts & Board Tile Dragging**：修复焦点在卡片内时 `⌘/Ctrl+D` 失效、`⌘/Ctrl+A` 全选及点击空白/`Esc` 清除选区行为，修复从看板图标块拖动误触图标选择器的问题。
+
+---
+
+## [v0.1.0] - 2026-12-11
+
+> **版本亮点**：Paulnote 首个开源版本发布！提供纯本地、零后端的无限点阵视觉白板工作台，内置 12 种卡片、浏览器 IndexedDB 持久化、`.paulnote.json` 完整备份及可一键安装的 Mac / Windows 离线桌面应用（PWA）。<br>
+> **Release Highlights**: Initial open-source release of Paulnote — a 100% local-first, zero-backend infinite dot-grid visual workspace with 12 card types, IndexedDB persistence, portable `.paulnote.json` backup, and one-click offline desktop PWA installation for macOS and Windows.
+
+### ✨ 新增 / Added
+- **无限点阵视觉白板与 12 种卡片 / Infinite Dot-Grid Canvas & 12 Card Types**：涵盖笔记、链接、待办、表格、图片、嵌套看板、分栏、长文档、大标题、色卡、音视频与手绘草图，支持三手柄连线箭头与自由涂鸦。
+- **纯本地持久化与可移植备份 / Local-First Storage & Portable Backup**：全部数据存储于本机 `IndexedDB`，支持 `.paulnote.json` 完整导入导出与本地目录同步。
+- **PWA 独立桌面应用体验 / Standalone Desktop PWA**：浏览器标签页展示产品安装引导页，安装为独立桌面应用后自动直达工作台并支持离线运行。
+
+### 🐛 修复 / Fixed
+- **PWA 与待办布局修正 / PWA Mode Switching & Todo Wrapping**：修复切换到独立窗口模式时的响应式跳转以及固定宽度待办卡片内长文本换行问题。

@@ -1,7 +1,8 @@
 import { useCardToolbar } from '../../hooks/useCardToolbar';
 import { paperInk } from './cardColors';
-import { Copy, CornerRightUp, Trash2 } from 'lucide-react';
-import { useEffect, useRef, useState, type PointerEventHandler, type ReactNode } from 'react';
+import { Copy, CornerRightUp, Paintbrush, PaintBucket, Trash2 } from 'lucide-react';
+import { useEffect, useRef, useState, useSyncExternalStore, type PointerEventHandler, type ReactNode } from 'react';
+import { copyStyleFromSelection, hasCopiedCardStyle, pasteStyleToSelection, subscribeCardStyleClipboard } from '../../lib/styleClipboard';
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
 import type { Card } from '../../types/workspace';
 import { accentValue, CardLabelRow, CardStylePopover, cardSurface } from './CardStylePopover';
@@ -25,12 +26,17 @@ interface FrameProps extends CardProps<Card> {
 export function CardFrame({ card, children, actions, onDragStart, dragging = false, minResizeWidth = 96 }: FrameProps) {
   const selected = useWorkspaceStore(state => state.selectedCardIds.includes(card.id));
   const multiSelected = useWorkspaceStore(state => state.selectedCardIds.length > 1);
+  const hasCopiedStyle = useSyncExternalStore(subscribeCardStyleClipboard, hasCopiedCardStyle, () => false);
   const [styleOpen, setStyleOpen] = useState(false);
   const frame = useRef<HTMLDivElement>(null);
   const resize = useRef<{ pointer: number; x: number; y: number; width: number; height: number; scale: number; ratio: number; corner: boolean } | null>(null);
   const free = card.columnId === null && card.boardId !== 'unsorted';
   const transparent = (card.type === 'note' || card.type === 'sketch') && card.transparent === true;
   const strip = accentValue(card.topStripColor);
+
+  useEffect(() => {
+    if (multiSelected && styleOpen) setStyleOpen(false);
+  }, [multiSelected, styleOpen]);
   const chrome = transparent
     ? 'border border-transparent bg-transparent shadow-none data-[dragging=true]:shadow-[var(--shadow-card-drag)] motion-safe:transition-[box-shadow,border-color,outline-color] ' +
       (selected ? 'outline-2 outline-[var(--accent-primary)]' : 'hover:outline hover:outline-[var(--border-card-hover)]')
@@ -46,6 +52,7 @@ export function CardFrame({ card, children, actions, onDragStart, dragging = fal
   }, []);
 
   function commitSize(width: number, minHeight?: number) {
+    if (card.lockedSize) return;
     const patch: Partial<Card> = { width: Math.max(minResizeWidth, Math.round(width)) };
     if (card.type === 'media') patch.minHeight = undefined;
     else if (minHeight !== undefined) patch.minHeight = Math.max(54, Math.round(minHeight));
@@ -54,7 +61,7 @@ export function CardFrame({ card, children, actions, onDragStart, dragging = fal
   }
 
   const startResize: PointerEventHandler<HTMLButtonElement> = event => {
-    if (event.button !== 0 || !frame.current || resize.current) return;
+    if (card.lockedSize || event.button !== 0 || !frame.current || resize.current) return;
     event.preventDefault();
     event.stopPropagation();
     const rect = frame.current.getBoundingClientRect();
@@ -94,6 +101,10 @@ export function CardFrame({ card, children, actions, onDragStart, dragging = fal
   const toolbar = <div ref={tools.ref} data-card-toolbar className={(((selected && !multiSelected) || styleOpen) ? 'opacity-100 pointer-events-auto ' : revealTools + ' ') + 'tool-popover absolute right-0 bottom-full z-10 flex w-max items-center gap-0.5 whitespace-nowrap p-0.5 [&>*]:shrink-0'}>
     {actions}
     <CardStylePopover card={card} onOpenChange={setStyleOpen} />
+    <button type="button" className={toolButton} aria-label="复制样式" title="复制样式 (⌘⇧C / Ctrl+Shift+C)"
+      onClick={() => { copyStyleFromSelection([card.id]); }}><Paintbrush size={14} /></button>
+    {hasCopiedStyle && <button type="button" className={toolButton} aria-label="粘贴样式" title="粘贴样式 (⌘⇧V / Ctrl+Shift+V)"
+      onClick={() => { pasteStyleToSelection([card.id]); }}><PaintBucket size={14} /></button>}
     <button type="button" className={toolButton} aria-label="复制副本" title="复制副本 (⌘D / Ctrl+D)"
       onClick={() => useWorkspaceStore.getState().duplicateCards([card.id])}><Copy size={14} /></button>
     <button type="button" className={toolButton} aria-label="连接箭头" title="连接箭头"
@@ -134,7 +145,7 @@ export function CardFrame({ card, children, actions, onDragStart, dragging = fal
       onPointerCancel={handleResize} onLostPointerCapture={handleResize}
       onDoubleClick={event => {
         event.stopPropagation();
-        if (card.minHeight !== undefined) {
+        if (!card.lockedSize && card.minHeight !== undefined) {
           useWorkspaceStore.getState().updateCard(card.id, { minHeight: undefined });
           useWorkspaceStore.getState().bumpLayoutVersion();
         }

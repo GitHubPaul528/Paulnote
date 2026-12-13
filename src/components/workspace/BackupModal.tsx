@@ -1,12 +1,16 @@
-import { useEffect, useRef, useState } from 'react';
-import { Archive, Download, FolderDown, FolderOpen, FolderSync, RefreshCw, Unlink, Upload } from 'lucide-react';
-import { getWorkspaceMeta, setWorkspaceMeta } from '../../lib/idb';
-import { formatBytes, getLocalStorageStats, type LocalStorageStats } from '../../lib/imageCompress';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Archive, Download, FileDown, FolderDown, FolderOpen, FolderSync, RefreshCw, Unlink, Upload } from 'lucide-react';
+import { formatBytes } from '../../lib/imageCompress';
 import {
-  LAST_MANUAL_BACKUP_KEY, SYNC_FILE_NAME, cancelLocalFolderChoice, connectLocalFolder,
-  disconnectLocalFolder, requestLocalFolderPermission, resolveLocalFolderChoice, restoreFromLocalFolder,
-  syncNow, useLocalFolderSync, type LocalFolderSyncState,
+  SYNC_FILE_NAME, cancelLocalFolderChoice, connectLocalFolder,
+  disconnectLocalFolder, refreshLocalFolderPermissionStatus, requestLocalFolderPermission,
+  resolveLocalFolderChoice, restoreFromLocalFolder, syncNow, useLocalFolderSync,
+  type LocalFolderSyncState,
 } from '../../lib/localFolderSync';
+import {
+  initiateBrowserBackupDownload, isSaveFilePickerSupported, readStorageHealth,
+  saveBackupToLocalFile, type ExternalTargetHealth, type StorageHealthReport,
+} from '../../lib/storageHealth';
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
 import { ImportMilanoteModal } from './ImportMilanoteModal';
 import { control, primary, WorkspaceDialog } from './WorkspaceCanvas';
@@ -17,12 +21,35 @@ const validationMessages: Record<string, string> = {
   MISSING_ROOT_BOARD: '备份缺少首页看板。',
 };
 
-const MANUAL_BACKUP_STALE_MS = 7 * 24 * 60 * 60 * 1000;
-
-function formatSynced(at: number) {
+function formatTimestamp(at: number) {
   return new Intl.DateTimeFormat('zh-CN', {
     year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
   }).format(at);
+}
+
+function browserSaveLabel(status: StorageHealthReport['browserSave']['status']) {
+  switch (status) {
+    case 'saving': return '正在保存到浏览器…';
+    case 'error': return '浏览器保存失败';
+    case 'saved':
+    case 'idle':
+    default: return '已保存到浏览器';
+  }
+}
+
+function targetStatusText(target: ExternalTargetHealth): string {
+  const folder = target.folderName ? `「${target.folderName}」` : '';
+  switch (target.kind) {
+    case 'connected': return `已关联本地文件夹${folder}`;
+    case 'syncing': return `正在同步到本地文件夹${folder}…`;
+    case 'needs-permission': return `文件夹权限已撤销或需重新授权${folder}`;
+    case 'write-error': return `文件夹写入失败${folder}`;
+    case 'pending-choice': return `待确认文件夹中的已有备份${folder}`;
+    case 'selecting': return `正在检查所选文件夹${folder}`;
+    case 'unsupported': return '当前浏览器不支持文件夹自动同步';
+    case 'disconnected':
+    default: return '未关联本地文件夹';
+  }
 }
 
 export function BackupModal({ onClose }: { onClose: () => void }) {
@@ -33,24 +60,45 @@ export function BackupModal({ onClose }: { onClose: () => void }) {
   const running = useRef(false);
   const [error, setError] = useState('');
   const [status, setStatus] = useState('');
-  const [stats, setStats] = useState<LocalStorageStats | null>(null);
-  const [lastManualBackupAt, setLastManualBackupAt] = useState<number | null>(null);
+  const [health, setHealth] = useState<StorageHealthReport | null>(null);
+  const [offline, setOffline] = useState(() => typeof navigator !== 'undefined' && navigator.onLine === false);
+  const saveStatus = useWorkspaceStore(state => state.saveStatus);
   const sync = useLocalFolderSync();
+  const canSaveFile = isSaveFilePickerSupported();
+
+  const refreshHealth = useCallback(async () => {
+    try {
+      const next = await readStorageHealth({ offline });
+      setHealth(next);
+    } catch {
+      setHealth(null);
+    }
+  }, [offline]);
+
+  useEffect(() => {
+    void refreshLocalFolderPermissionStatus();
+  }, []);
+
   useEffect(() => {
     let active = true;
-    void getLocalStorageStats().then(next => { if (active) setStats(next); }, () => { if (active) setStats(null); });
+    void readStorageHealth({ offline }).then(
+      next => { if (active) setHealth(next); },
+      () => { if (active) setHealth(null); },
+    );
     return () => { active = false; };
-  }, []);
+  }, [sync, saveStatus, offline]);
+
   useEffect(() => {
-    let active = true;
-    void getWorkspaceMeta<number>(LAST_MANUAL_BACKUP_KEY).then(value => {
-      if (active) setLastManualBackupAt(typeof value === 'number' ? value : null);
-    }, () => { if (active) setLastManualBackupAt(null); });
-    return () => { active = false; };
+    const onOnline = () => setOffline(false);
+    const onOffline = () => setOffline(true);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
   }, []);
-  const manualBackupStale = sync.status === 'disconnected' && !sync.candidateName
-    && lastManualBackupAt !== null
-    && Date.now() - lastManualBackupAt > MANUAL_BACKUP_STALE_MS;
+
   async function run(operation: () => Promise<void>) {
     if (running.current) return;
     running.current = true;
@@ -59,30 +107,44 @@ export function BackupModal({ onClose }: { onClose: () => void }) {
     catch (cause) { setError(cause instanceof Error ? cause.message : '备份操作失败。'); }
     finally { running.current = false; setBusy(false); }
   }
+
   async function download() {
-    const json = await useWorkspaceStore.getState().exportBackupJSON();
-    const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
-    const link = document.createElement('a');
-    const now = new Date();
-    const date = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-');
-    link.download = 'paulnote-backup-' + date + '.paulnote.json';
-    link.href = url;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    const savedAt = Date.now();
-    await setWorkspaceMeta(LAST_MANUAL_BACKUP_KEY, savedAt);
-    setLastManualBackupAt(savedAt);
-    setStatus('备份已导出。');
+    const result = await initiateBrowserBackupDownload();
+    if (!result.ok) {
+      setError(result.message);
+      return;
+    }
+    await refreshHealth();
+    setStatus('已发起浏览器下载（浏览器无法确认是否落盘，请自行核对下载文件）。');
   }
+
+  async function saveToLocalFile() {
+    const result = await saveBackupToLocalFile();
+    await refreshHealth();
+    if (result.ok) {
+      setStatus(`已确认写入本机文件：${result.fileName}。`);
+    } else if (result.reason === 'cancelled') {
+      setStatus(result.message);
+    } else {
+      setError(result.message);
+    }
+  }
+
   async function restore() {
     if (!file) return;
     const result = await useWorkspaceStore.getState().importBackupJSON(await file.text());
     setFile(null);
     if (result.ok) {
       setStatus('工作区已恢复。');
-      void getLocalStorageStats().then(setStats, () => setStats(null));
+      await refreshHealth();
     } else setError(validationMessages[result.error] ?? result.error);
   }
+
+  const quota = health?.quota;
+  const external = health?.externalBackup;
+  const target = health?.target;
+  const targetNeedsAttention = target?.kind === 'needs-permission' || target?.kind === 'write-error';
+
   return <WorkspaceDialog title="备份" icon={Archive} busy={busy} onClose={onClose}>
     <div role="tablist" aria-label="备份与导入" className="option-strip mb-5">
       {(['backup', 'milanote'] as const).map(id => <button key={id} id={'tab-' + id} role="tab"
@@ -99,19 +161,133 @@ export function BackupModal({ onClose }: { onClose: () => void }) {
       </button>)}
     </div>
     <div hidden={tab !== 'backup'} id="panel-backup" role="tabpanel" aria-labelledby="tab-backup">
-      <dl aria-busy={!stats} className="mb-5 grid grid-cols-3 divide-x divide-(--border-chrome) text-center tabular-nums">
+      <dl aria-busy={!health} className="mb-4 grid grid-cols-3 divide-x divide-(--border-chrome) text-center tabular-nums">
         {[
-          ['看板', stats?.boardCount ?? '—'], ['卡片', stats?.cardCount ?? '—'],
-          [stats ? '图片 · ' + formatBytes(stats.totalAssetBytes) : '图片', stats?.imageCount ?? '—'],
+          ['看板', health?.boardCount ?? '—'],
+          ['卡片', health?.cardCount ?? '—'],
+          [
+            health ? '附件 · ' + formatBytes(health.attachments.deduplicatedBytes) : '附件',
+            health?.attachments.uniqueAssetCount ?? '—',
+          ],
         ].map(([label, value]) => <div key={label} className="flex flex-col-reverse items-center gap-0.5 px-1">
           <dt className="text-meta text-(--text-muted)">{label}</dt>
           <dd className="text-panel font-semibold">{value}</dd>
         </div>)}
       </dl>
-      {manualBackupStale && <p className="mb-3 text-meta text-(--text-muted)">距上次手动导出备份已超过 7 天，建议尽快再导出一份。</p>}
-      <div className="flex flex-col gap-2 sm:flex-row">
-        <button className={primary + ' flex-1'} disabled={busy} onClick={() => void run(download)}><Download size={15} />导出备份文件 (.paulnote.json)</button>
-        <button className={control} disabled={busy} onClick={() => input.current?.click()}><Upload size={15} />导入备份文件</button>
+
+      <section
+        aria-labelledby="storage-usage-title"
+        data-testid="storage-usage-section"
+        className="mb-4 rounded-lg border border-(--border-chrome) bg-(--bg-column-slot) p-3.5"
+      >
+        <div className="flex items-baseline justify-between gap-2">
+          <h3 id="storage-usage-title" className="text-ui font-semibold">空间占用估算</h3>
+          <span className="text-meta text-(--text-secondary) tabular-nums" data-testid="workspace-estimated-bytes">
+            {health ? `工作区约 ${formatBytes(health.workspaceEstimatedBytes)}` : '读取中…'}
+          </span>
+        </div>
+        <dl className="mt-2.5 space-y-1.5 text-meta tabular-nums">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <dt className="text-(--text-muted)">去重附件占用</dt>
+            <dd className="text-(--text-primary)" data-testid="attachment-usage-value">
+              {health
+                ? `${formatBytes(health.attachments.deduplicatedBytes)}（${health.attachments.uniqueAssetCount} 个附件${health.attachments.sharedReferenceCount > 0 ? `，已去重，共被 ${health.attachments.totalReferenceCount} 处引用` : ''}）`
+                : '—'}
+            </dd>
+          </div>
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <dt className="text-(--text-muted)">工作区数据</dt>
+            <dd className="text-(--text-secondary)">{health ? formatBytes(health.snapshotBytes) : '—'}</dd>
+          </div>
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <dt className="text-(--text-muted)">浏览器容量估算</dt>
+            <dd className="text-(--text-primary)" data-testid="browser-quota-value">
+              {!quota ? '—'
+                : quota.status === 'available'
+                  ? `${formatBytes(quota.usageBytes!)} / ${formatBytes(quota.quotaBytes!)}（${quota.percentUsed}%）`
+                  : quota.status === 'partial'
+                    ? `${quota.usageBytes !== null ? formatBytes(quota.usageBytes) : '未知'} / ${quota.quotaBytes !== null ? formatBytes(quota.quotaBytes) : '未知'}`
+                    : '未知（当前浏览器未提供容量接口）'}
+            </dd>
+          </div>
+        </dl>
+        {quota?.status === 'available' && quota.percentUsed !== null && (
+          <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-(--border-chrome)" aria-hidden="true">
+            <div
+              className={quota.percentUsed >= 85 ? 'h-full bg-(--accent-danger)' : 'h-full bg-(--accent-primary)'}
+              style={{ width: `${Math.max(2, Math.min(100, quota.percentUsed))}%` }}
+            />
+          </div>
+        )}
+      </section>
+
+      <section
+        aria-labelledby="backup-health-title"
+        data-testid="backup-health-section"
+        className="mb-4 rounded-lg border border-(--border-chrome) bg-(--bg-column-slot) p-3.5"
+      >
+        <h3 id="backup-health-title" className="text-ui font-semibold">保存与备份健康状态</h3>
+        <dl className="mt-2.5 space-y-2 text-meta tabular-nums">
+          <div className="flex flex-wrap items-baseline justify-between gap-2" data-testid="browser-save-status">
+            <dt className="text-(--text-muted)">浏览器本地保存</dt>
+            <dd className={health?.browserSave.status === 'error' ? 'text-(--accent-danger)' : 'text-(--text-primary)'}>
+              {health
+                ? `${browserSaveLabel(health.browserSave.status)}${health.browserSave.savedAt ? ' · ' + formatTimestamp(health.browserSave.savedAt) : ''}`
+                : '—'}
+            </dd>
+          </div>
+          <p className="text-meta text-(--text-muted)">
+            仅存于当前浏览器 IndexedDB，清理浏览器数据或更换设备会丢失，不等同于外部备份。
+          </p>
+          <div className="flex flex-wrap items-baseline justify-between gap-2 border-t border-(--border-chrome) pt-2" data-testid="external-backup-status">
+            <dt className="text-(--text-muted)">最近成功外部备份</dt>
+            <dd className={external?.status === 'never' ? 'font-medium text-(--accent-danger)' : 'font-medium text-(--text-primary)'}>
+              {!external ? '—'
+                : external.lastConfirmedAt !== null
+                  ? `${formatTimestamp(external.lastConfirmedAt)}（${external.lastConfirmedSource === 'folder' ? '本地文件夹' : '本机文件'}${external.lastConfirmedTarget ? '：' + external.lastConfirmedTarget : ''}）`
+                  : '从未完成外部备份'}
+            </dd>
+          </div>
+          <div className="flex flex-wrap items-baseline justify-between gap-2" data-testid="external-target-status">
+            <dt className="text-(--text-muted)">外部目标状态</dt>
+            <dd className={targetNeedsAttention ? 'text-(--accent-danger)' : 'text-(--text-secondary)'}>
+              {target ? targetStatusText(target) : '—'}
+            </dd>
+          </div>
+          {health?.unconfirmedDownload.lastInitiatedAt !== null && health?.unconfirmedDownload.lastInitiatedAt !== undefined && (
+            <div className="flex flex-wrap items-baseline justify-between gap-2 border-t border-(--border-chrome) pt-2" data-testid="unconfirmed-download-status">
+              <dt className="text-(--text-muted)">最近发起浏览器下载</dt>
+              <dd className="text-(--text-secondary)">
+                {formatTimestamp(health.unconfirmedDownload.lastInitiatedAt)}（未确认落盘）
+              </dd>
+            </div>
+          )}
+        </dl>
+        {external?.status === 'stale' && (
+          <p className="mt-2 text-meta text-(--accent-danger)">距上次成功外部备份已超过 7 天，建议尽快备份到本机文件或文件夹。</p>
+        )}
+        {external?.hasUnsyncedLocalChanges && (
+          <p className="mt-1.5 text-meta text-(--text-secondary)">浏览器内有较新修改，尚未写入外部备份。</p>
+        )}
+        {offline && (
+          <p className="mt-2 text-meta text-(--text-secondary)" data-testid="offline-backup-note">
+            当前处于离线状态：本地空间占用查看与手动导出备份均可正常使用。
+          </p>
+        )}
+      </section>
+
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+        <button className={primary + ' flex-1'} disabled={busy} onClick={() => void run(download)}>
+          <Download size={15} />导出备份文件 (.paulnote.json)
+        </button>
+        {canSaveFile && (
+          <button className={control} disabled={busy} onClick={() => void run(saveToLocalFile)}>
+            <FileDown size={15} />保存到本机文件
+          </button>
+        )}
+        <button className={control} disabled={busy} onClick={() => input.current?.click()}>
+          <Upload size={15} />导入备份文件
+        </button>
         <input hidden ref={input} type="file" accept=".json,.paulnote.json,application/json" onChange={e => {
           setFile(e.target.files?.[0] ?? null); setError(''); setStatus(''); e.target.value = '';
         }} />
@@ -127,7 +303,7 @@ export function BackupModal({ onClose }: { onClose: () => void }) {
         <h3 id="local-folder-sync-title" className="text-ui font-semibold">本地文件夹自动同步</h3>
         <FolderControls sync={sync} disabled={busy || sync.syncing || !!file} run={run} onComplete={action => {
           setStatus(action === 'restore' ? '工作区已恢复。' : '文件夹中的备份已替换。');
-          if (action === 'restore') void getLocalStorageStats().then(setStats, () => setStats(null));
+          void refreshHealth();
         }} />
         {sync.error && <p role="alert" className="mt-3 text-ui text-(--accent-danger)">{sync.error}</p>}
       </section>
@@ -161,7 +337,7 @@ function FolderControls({ sync, disabled, run, onComplete }: {
     return <fieldset disabled={disabled} className="mt-3 space-y-2">
       <legend className="break-all text-ui font-medium">{pending.folderName} / {SYNC_FILE_NAME}</legend>
       <p className="text-meta text-(--text-secondary) tabular-nums">
-        文件修改时间 {formatSynced(pending.modifiedAt)} · {pending.boardCount} 个看板 · {pending.cardCount} 张卡片
+        文件修改时间 {formatTimestamp(pending.modifiedAt)} · {pending.boardCount} 个看板 · {pending.cardCount} 张卡片
       </p>
       {action ? <>
         <p className="text-ui break-words">{action === 'restore'
@@ -187,7 +363,7 @@ function FolderControls({ sync, disabled, run, onComplete }: {
   return <fieldset disabled={disabled} className="mt-3">
     {folder && <p className="mb-1 break-words text-ui">{candidate ? '所选文件夹' : '已关联'}：{folder}</p>}
     {connected && !candidate && <p className="mb-2 text-meta text-(--text-muted) tabular-nums">
-      {sync.syncing ? '正在同步…' : sync.lastSyncedAt ? '最近同步 ' + formatSynced(sync.lastSyncedAt) : '尚未同步'}
+      {sync.syncing ? '正在同步…' : sync.lastSyncedAt ? '最近同步 ' + formatTimestamp(sync.lastSyncedAt) : '尚未同步'}
     </p>}
     <div className="flex flex-wrap gap-2">
       {sync.status === 'needs-permission' ?

@@ -46,6 +46,8 @@ export interface LocalFolderSyncState {
   status: 'connected' | 'needs-permission' | 'disconnected';
   folderName: string | null;
   lastSyncedAt: number | null;
+  confirmedFolderName: string | null;
+  confirmedSyncedAt: number | null;
   syncing: boolean;
   error: string | null;
 }
@@ -78,7 +80,8 @@ let syncedRevision = 0;
 let tail: Promise<void> = Promise.resolve();
 const serverSnapshot: LocalFolderSyncState = {
   supported: false, status: 'disconnected', folderName: null, candidateName: null,
-  lastSyncedAt: null, syncing: false, error: null, pending: null,
+  lastSyncedAt: null, confirmedFolderName: null, confirmedSyncedAt: null,
+  syncing: false, error: null, pending: null,
 };
 let snapshot = { ...serverSnapshot, supported: isLocalFolderSyncSupported() };
 
@@ -238,7 +241,14 @@ async function acceptFile(directory: SyncDirectoryHandle, fingerprint: string, l
   previousBinding = null;
   candidate = null;
   clearChoice();
-  patch({ status: 'connected', folderName: directory.name, candidateName: null, lastSyncedAt });
+  patch({
+    status: 'connected',
+    folderName: directory.name,
+    candidateName: null,
+    lastSyncedAt,
+    confirmedFolderName: lastSyncedAt !== null ? directory.name : null,
+    confirmedSyncedAt: lastSyncedAt,
+  });
 }
 
 async function matches(dir: SyncDirectoryHandle, expected: FileIdentity | null) {
@@ -310,7 +320,12 @@ export function hydrateLocalFolderSync() {
       } else {
         throw new Error('无法读取本地同步设置，请重新选择文件夹。');
       }
-      patch({ folderName: active.directory.name, lastSyncedAt: active.lastSyncedAt });
+      patch({
+        folderName: active.directory.name,
+        lastSyncedAt: active.lastSyncedAt,
+        confirmedFolderName: active.lastSyncedAt !== null ? active.directory.name : null,
+        confirmedSyncedAt: active.lastSyncedAt,
+      });
       await inspect('hydrate');
     });
   });
@@ -412,8 +427,14 @@ export function cancelLocalFolderChoice() {
     previousBinding = null;
     candidate = null;
     clearChoice();
-    patch({ candidateName: null, folderName: active?.directory.name ?? null,
-      lastSyncedAt: active?.lastSyncedAt ?? null, status: 'disconnected' });
+    patch({
+      candidateName: null,
+      folderName: active?.directory.name ?? null,
+      lastSyncedAt: active?.lastSyncedAt ?? null,
+      confirmedFolderName: active?.lastSyncedAt ? active.directory.name : null,
+      confirmedSyncedAt: active?.lastSyncedAt ?? null,
+      status: 'disconnected',
+    });
     if (!active || !await checkPermission(active.directory) || !wasChoosingFolder) return;
     const dir = active.directory;
     const file = await readCurrent(dir);
@@ -438,7 +459,14 @@ export function disconnectLocalFolder() {
     previousBinding = null;
     active = candidate = null;
     clearChoice();
-    patch({ status: 'disconnected', folderName: null, candidateName: null, lastSyncedAt: null });
+    patch({
+      status: 'disconnected',
+      folderName: null,
+      candidateName: null,
+      lastSyncedAt: null,
+      confirmedFolderName: null,
+      confirmedSyncedAt: null,
+    });
   }));
 }
 
@@ -470,4 +498,30 @@ export function startLocalFolderAutoSync() {
 
 export function useLocalFolderSync() {
   return useSyncExternalStore(subscribe, getLocalFolderSyncSnapshot, () => serverSnapshot);
+}
+
+/** Read-only permission check for UI health inspection; never requests permission or writes to disk. */
+export function refreshLocalFolderPermissionStatus() {
+  return enqueue(async () => {
+    const dir = currentDirectory();
+    if (!dir || snapshot.pending || snapshot.syncing) return snapshot.status;
+    try {
+      const permission = normalizePermission(await dir.queryPermission({ mode: 'readwrite' }));
+      if (permission !== 'granted') {
+        if (snapshot.status !== 'needs-permission') {
+          patch({ status: 'needs-permission', error: '需要文件夹读写授权。' });
+        }
+        return 'needs-permission' as const;
+      }
+      return snapshot.status;
+    } catch (error) {
+      if (isDenied(error)) {
+        if (snapshot.status !== 'needs-permission') {
+          patch({ status: 'needs-permission', error: '需要文件夹读写授权。' });
+        }
+        return 'needs-permission' as const;
+      }
+      return snapshot.status;
+    }
+  });
 }

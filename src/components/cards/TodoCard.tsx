@@ -1,8 +1,20 @@
 import { CardText, FieldFormat, fieldStyle } from './FieldFormat';
 import { positionCardPopover } from './positionCardPopover';
-import { Calendar, Plus } from 'lucide-react';
+import { Calendar, ChevronDown, ChevronRight, Plus } from 'lucide-react';
 import { memo, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import { classifyDueDate, formatDueDateLabel, todayDateString, type DueDateStatus } from '../../lib/dueDate';
+import {
+  classifyDueDate,
+  formatDueDateLabel,
+  shiftDueDate,
+  subscribeLocalDayChange,
+  todayDateString,
+  type DueDateStatus,
+} from '../../lib/dueDate';
+import {
+  loadTodoCompletedCollapsed,
+  saveTodoCompletedCollapsed,
+  summarizeTodoProgress,
+} from '../../lib/todayTasks';
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
 import type { TodoCard as Todo, TodoItem } from '../../types/workspace';
 import { DragFirstField, dragField } from './DragFirstField';
@@ -32,14 +44,10 @@ const dueTone: Record<DueDateStatus, string> = {
 };
 const quickAction = toolButton + ' h-8 flex-1 px-2 text-ui';
 
-function tomorrowDateString() {
-  const now = new Date();
-  return todayDateString(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1));
-}
-
-function DueDateControl({ item, index, open, setEditingId, onCommit }: {
+function DueDateControl({ item, index, today, open, setEditingId, onCommit }: {
   item: TodoItem;
   index: number;
+  today: string;
   open: boolean;
   setEditingId: (id: string | null) => void;
   onCommit: (dueDate: string | undefined) => void;
@@ -49,9 +57,9 @@ function DueDateControl({ item, index, open, setEditingId, onCommit }: {
   const panel = useRef<HTMLDivElement>(null);
   const dateInput = useRef<HTMLInputElement>(null);
   const panelId = useId();
-  const today = todayDateString();
   const label = item.dueDate ? formatDueDateLabel(item.dueDate, today) : '';
   const tone = item.dueDate ? dueTone[classifyDueDate(item.dueDate, item.done, today)] : '';
+  const tomorrow = shiftDueDate(today, 1) ?? today;
 
   useLayoutEffect(() => {
     const node = panel.current;
@@ -106,7 +114,7 @@ function DueDateControl({ item, index, open, setEditingId, onCommit }: {
         onChange={event => commit(event.target.value)} />
       <div className="flex gap-1">
         <button type="button" className={quickAction} onClick={() => commit(today)}>今天</button>
-        <button type="button" className={quickAction} onClick={() => commit(tomorrowDateString())}>明天</button>
+        <button type="button" className={quickAction} onClick={() => commit(tomorrow)}>明天</button>
         <button type="button" className={quickAction} onClick={() => commit('')}>清除</button>
       </div>
     </div>}
@@ -124,15 +132,35 @@ const TodoContent = memo(function TodoContent({ card }: { card: Todo }) {
   const inputs = useRef(new Map<string, HTMLTextAreaElement>());
   const addButton = useRef<HTMLButtonElement>(null);
   const pendingFocus = useRef<string | null | undefined>(undefined);
+  const collapseTouched = useRef(false);
   const update = useWorkspaceStore(state => state.updateCard);
   const [editingDueId, setEditingDueId] = useState<string | null>(null);
+  const [today, setToday] = useState(() => todayDateString());
+  const [completedCollapsed, setCompletedCollapsed] = useState(false);
+
+  const progress = summarizeTodoProgress(card.items);
+  const visibleEntries = card.items
+    .map((item, index) => ({ item, index }))
+    .filter(({ item }) => !completedCollapsed || !item.done);
+
+  useEffect(() => subscribeLocalDayChange(setToday), []);
+
+  useEffect(() => {
+    let cancelled = false;
+    collapseTouched.current = false;
+    setCompletedCollapsed(false);
+    void loadTodoCompletedCollapsed(card.id).then(saved => {
+      if (!cancelled && !collapseTouched.current) setCompletedCollapsed(saved);
+    });
+    return () => { cancelled = true; };
+  }, [card.id]);
 
   useLayoutEffect(() => {
     const fields = [...inputs.current.values()];
     for (const el of fields) el.style.height = '0px';
     const heights = fields.map(el => el.scrollHeight);
     fields.forEach((el, index) => { el.style.height = heights[index] + 'px'; });
-  }, [card.items, card.width]);
+  }, [card.items, card.width, completedCollapsed]);
 
   useLayoutEffect(() => {
     const id = pendingFocus.current;
@@ -142,7 +170,7 @@ const TodoContent = memo(function TodoContent({ card }: { card: Todo }) {
       else addButton.current?.focus();
       pendingFocus.current = undefined;
     }
-  }, [card.items]);
+  }, [card.items, completedCollapsed]);
 
   function insert(after: number) {
     const id = crypto.randomUUID();
@@ -154,20 +182,47 @@ const TodoContent = memo(function TodoContent({ card }: { card: Todo }) {
     update(card.id, { items: editItem(card.items, id, { dueDate }) });
   }
 
+  function toggleCompletedCollapsed() {
+    collapseTouched.current = true;
+    setCompletedCollapsed(previous => {
+      const next = !previous;
+      void saveTodoCompletedCollapsed(card.id, next);
+      return next;
+    });
+  }
+
   return <div className="cursor-grab p-3 active:cursor-grabbing">
     <DragFirstField className="mb-1">
       <CardText card={card} scope="标题" strong>
         <input data-card-primary style={fieldStyle(card.textStyle)} onKeyDown={event => {
           if (event.key !== 'Enter' || event.nativeEvent.isComposing || event.keyCode === 229) return;
           event.preventDefault();
-          const first = card.items[0];
+          const first = visibleEntries[0]?.item;
           if (first) inputs.current.get(first.id)?.focus({ preventScroll: true });
-          else insert(-1);
+          else insert(card.items.length - 1);
         }} className={dragField + ' card-title'} aria-label="清单标题" placeholder="清单标题"
           value={card.title} onChange={e => update(card.id, { title: e.target.value })} />
       </CardText>
     </DragFirstField>
-    <ul className="space-y-0.5">{card.items.map((item, index) => <li key={item.id} className="group/item flex items-start gap-2 py-0.5">
+    {progress.visible && <div className="mb-1.5 flex items-center gap-2" data-todo-progress>
+      <div
+        role="progressbar"
+        aria-label="待办完成进度"
+        aria-valuemin={0}
+        aria-valuemax={progress.total}
+        aria-valuenow={progress.completed}
+        className="h-1 flex-1 overflow-hidden rounded-full bg-(--bg-column-slot)"
+      >
+        <div
+          className="h-full rounded-full bg-(--accent-primary) transition-[width] duration-150 ease-out motion-reduce:transition-none"
+          style={{ width: `${Math.round(progress.ratio * 100)}%` }}
+        />
+      </div>
+      <span className="shrink-0 text-meta text-(--text-secondary) tabular-nums">
+        {progress.completed}/{progress.total}
+      </span>
+    </div>}
+    <ul className="space-y-0.5">{visibleEntries.map(({ item, index }, visibleIndex) => <li key={item.id} className="group/item flex items-start gap-2 py-0.5">
       <input type="checkbox" aria-label={'完成第 ' + (index + 1) + ' 项'} checked={item.done}
         className="mt-1 size-3.5 shrink-0 cursor-pointer accent-[var(--accent-primary)]"
         onChange={e => update(card.id, { items: editItem(card.items, item.id, { done: e.target.checked }) })} />
@@ -216,25 +271,39 @@ const TodoContent = memo(function TodoContent({ card }: { card: Todo }) {
               }
               else if (event.key === 'Backspace' && !item.text) {
                 event.preventDefault();
-                pendingFocus.current = card.items[index - 1]?.id ?? card.items[index + 1]?.id ?? null;
+                pendingFocus.current = visibleEntries[visibleIndex - 1]?.item.id ?? visibleEntries[visibleIndex + 1]?.item.id ?? null;
                 update(card.id, { items: removeItem(card.items, item.id) });
               } else if (event.altKey && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
                 event.preventDefault();
-                const to = index + (event.key === 'ArrowUp' ? -1 : 1);
-                if (!card.items[to]) return;
+                const targetEntry = visibleEntries[visibleIndex + (event.key === 'ArrowUp' ? -1 : 1)];
+                if (!targetEntry) return;
                 const items = [...card.items];
-                [items[index], items[to]] = [items[to], items[index]];
+                [items[index], items[targetEntry.index]] = [items[targetEntry.index], items[index]];
                 pendingFocus.current = item.id;
                 update(card.id, { items });
               }
             }} />
         </FieldFormat>
       </DragFirstField>
-      <DueDateControl item={item} index={index} open={editingDueId === item.id} setEditingId={setEditingDueId}
+      <DueDateControl item={item} index={index} today={today} open={editingDueId === item.id} setEditingId={setEditingDueId}
         onCommit={dueDate => setDueDate(item.id, dueDate)} />
     </li>)}</ul>
-    <button ref={addButton} type="button" className={toolButton + ' mt-1 gap-1 text-caption'} onClick={() => insert(card.items.length - 1)}>
-      <Plus size={13} /> 添加项目
-    </button>
+    <div className="mt-1 flex flex-wrap items-center justify-between gap-1">
+      <button ref={addButton} type="button" className={toolButton + ' gap-1 text-caption'} onClick={() => insert(card.items.length - 1)}>
+        <Plus size={13} /> 添加项目
+      </button>
+      {progress.completed > 0 && (
+        <button
+          type="button"
+          data-todo-collapse
+          aria-expanded={!completedCollapsed}
+          className={toolButton + ' gap-0.5 text-meta text-(--text-secondary) tabular-nums'}
+          onClick={toggleCompletedCollapsed}
+        >
+          {completedCollapsed ? <ChevronRight size={12} aria-hidden="true" /> : <ChevronDown size={12} aria-hidden="true" />}
+          {completedCollapsed ? `已完成 ${progress.completed}` : '收起已完成'}
+        </button>
+      )}
+    </div>
   </div>;
 });

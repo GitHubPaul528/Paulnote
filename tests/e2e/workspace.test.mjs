@@ -1538,7 +1538,7 @@ describe('Paulnote in Chrome', () => {
         outline: getComputedStyle(document.activeElement).outlineStyle,
       };
     }, menu);
-    expect(layout).toMatchObject({ items: 13, outline: 'none' });
+    expect(layout).toMatchObject({ items: 14, outline: 'none' });
     expect(layout.right).toBeLessThan(position.x);
     expect(layout.bottom).toBeLessThan(position.y);
     await key('ArrowRight');
@@ -1552,6 +1552,8 @@ describe('Paulnote in Chrome', () => {
     expect(await focus()).toBe('新建分栏');
     await key('ArrowRight');
     expect(await focus()).toBe('新建子看板');
+    await key('ArrowDown');
+    expect(await focus()).toBe('粘贴为纯文本');
     await key('ArrowDown');
     expect(await focus()).toBe('适配画布');
     await key('Home');

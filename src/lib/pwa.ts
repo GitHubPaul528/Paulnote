@@ -59,17 +59,26 @@ export function shouldOfferPwaUpdate(workerState: string, hasController: boolean
 }
 
 interface UpdateWorker {
-  postMessage(message: unknown): void;
+  postMessage(message: unknown, transfer?: Transferable[]): void;
+  addEventListener?: ServiceWorker['addEventListener'];
+  state?: string;
 }
 
-let updateAvailable = false;
+interface UpdateState {
+  open: boolean;
+  notes: string[];
+  applying: boolean;
+  error: string;
+}
+
+const emptyUpdate: UpdateState = { open: false, notes: [], applying: false, error: '' };
+let update = emptyUpdate;
 let waitingWorker: UpdateWorker | null = null;
-let reloadArmed = false;
-let reloading = false;
+let cancelReload: (() => void) | undefined;
 const updateListeners = new Set<() => void>();
 
-function publishUpdate(next: boolean) {
-  updateAvailable = next;
+function publishUpdate(next: UpdateState) {
+  update = next;
   for (const notify of updateListeners) notify();
 }
 
@@ -78,46 +87,79 @@ function subscribeUpdate(notify: () => void) {
   return () => { updateListeners.delete(notify); };
 }
 
-function readUpdateAvailable() {
-  return updateAvailable;
-}
+function readUpdate() { return update; }
 
 export function publishWaitingUpdate(worker: UpdateWorker | null, workerState: string, hasController: boolean): boolean {
   if (!worker || !shouldOfferPwaUpdate(workerState, hasController)) return false;
+  if (worker === waitingWorker) return true;
+  cancelReload?.();
   waitingWorker = worker;
-  publishUpdate(true);
+  publishUpdate({ ...emptyUpdate, open: true });
+  worker.addEventListener?.('statechange', () => {
+    if (waitingWorker !== worker || update.applying) return;
+    if (worker.state === 'redundant' || worker.state === 'activated') resetPwaUpdateState();
+  });
+  // The old page must display the incoming worker's notes, even offline.
+  if (typeof window !== 'undefined' && typeof MessageChannel !== 'undefined') {
+    const { port1, port2 } = new MessageChannel();
+    const timeout = setTimeout(() => port1.close(), 4000);
+    port1.onmessage = ({ data }) => {
+      clearTimeout(timeout);
+      port1.close();
+      if (worker !== waitingWorker || !Array.isArray(data?.notes)) return;
+      const notes = data.notes.filter((v: unknown) => typeof v === 'string' && v.trim()).slice(0, 6);
+      publishUpdate({ ...update, notes });
+    };
+    try { worker.postMessage({ type: 'GET_RELEASE_NOTES' }, [port2]); }
+    catch { clearTimeout(timeout); port1.close(); }
+  }
   return true;
 }
 
 export function dismissUpdate() {
-  publishUpdate(false);
+  if (!update.applying) publishUpdate({ ...update, open: false });
+}
+
+export function showUpdate() {
+  if (waitingWorker) publishUpdate({ ...update, open: true });
 }
 
 export function applyUpdate() {
   const worker = waitingWorker;
-  if (!worker || typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
-  if (!reloadArmed) {
-    reloadArmed = true;
-    navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (reloading) return;
-      reloading = true;
-      window.location.reload();
-    });
+  if (!worker || update.applying || typeof navigator === 'undefined' || !navigator.serviceWorker) return;
+  const service = navigator.serviceWorker;
+  publishUpdate({ ...update, applying: true, error: '' });
+  function reload() {
+    if (cancelReload !== cleanup) return;
+    cleanup();
+    window.location.reload();
   }
-  worker.postMessage({ type: 'SKIP_WAITING' });
+  function cleanup() {
+    clearTimeout(timeout);
+    service.removeEventListener?.('controllerchange', reload);
+    cancelReload = undefined;
+  }
+  function fail() {
+    cleanup();
+    publishUpdate({ ...update, applying: false, error: '更新未完成，请稍后重试。' });
+  }
+  const timeout = setTimeout(fail, 15000);
+  cancelReload = cleanup;
+  service.addEventListener('controllerchange', reload);
+  try { worker.postMessage({ type: 'SKIP_WAITING' }); }
+  catch { fail(); }
 }
 
 export function resetPwaUpdateState() {
+  cancelReload?.();
   waitingWorker = null;
-  reloadArmed = false;
-  reloading = false;
-  publishUpdate(false);
+  publishUpdate(emptyUpdate);
 }
 
 function watchRegistration(reg: ServiceWorkerRegistration) {
   const controller = navigator.serviceWorker.controller != null;
   publishWaitingUpdate(reg.waiting, reg.waiting?.state ?? '', controller);
-  reg.addEventListener('updatefound', () => {
+  const watchInstalling = () => {
     const installing = reg.installing;
     if (!installing) return;
     const check = () => {
@@ -129,7 +171,9 @@ function watchRegistration(reg: ServiceWorkerRegistration) {
     };
     installing.addEventListener('statechange', check);
     check();
-  });
+  };
+  reg.addEventListener('updatefound', watchInstalling);
+  watchInstalling();
 }
 
 if (import.meta.env.PROD && typeof window !== 'undefined') {
@@ -191,7 +235,9 @@ export function useShouldShowLandingPage() {
 
 export function usePwaUpdate() {
   return {
-    updateAvailable: useSyncExternalStore(subscribeUpdate, readUpdateAvailable, readUpdateAvailable),
+    ...useSyncExternalStore(subscribeUpdate, readUpdate, readUpdate),
+    updateAvailable: waitingWorker !== null,
+    showUpdate,
     applyUpdate,
     dismissUpdate,
   };

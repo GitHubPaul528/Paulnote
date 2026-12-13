@@ -140,6 +140,7 @@ export function WorkspaceCanvas({ canvasRef, onOpenSearch, onOpenBackup, onOpenU
   const exitDraw = useCallback(() => setDrawBoardId(null), []);
   const toggleDraw = useCallback(() => setDrawBoardId(current => current === active ? null : active), [active]);
   const cards = useWorkspaceStore(s => s.cards);
+  const multiSelected = useWorkspaceStore(s => s.selectedCardIds.length > 1);
   const freeCards = useMemo(() => Object.values(cards).filter(card => card.boardId === active && card.columnId === null), [cards, active]);
   const measure = useCallback((candidates: Card[]) => {
     const root = canvasRef.current;
@@ -152,7 +153,15 @@ export function WorkspaceCanvas({ canvasRef, onOpenSearch, onOpenBackup, onOpenU
       const card = wanted.get(el.dataset.cardId!);
       if (!card) continue;
       const box = el.getBoundingClientRect();
-      rects.push({ id: card.id, x: card.x, y: card.y, width: box.width / zoom, height: box.height / zoom });
+      rects.push({
+        id: card.id,
+        x: card.x,
+        y: card.y,
+        width: box.width / zoom,
+        height: box.height / zoom,
+        lockedPosition: card.lockedPosition,
+        lockedSize: card.lockedSize,
+      });
     }
     return rects;
   }, [canvasRef]);
@@ -200,7 +209,9 @@ export function WorkspaceCanvas({ canvasRef, onOpenSearch, onOpenBackup, onOpenU
   }
   return <main className="flex h-dvh min-w-0 flex-col overflow-hidden text-ui">
     <TopBar canvasRef={canvasRef} onOpenSearch={onOpenSearch} onOpenBackup={onOpenBackup} />
-    <div className={'flex min-h-0 flex-1 ' + (dragState.overTrash ? '[&_[data-trash-zone]]:bg-(--bg-hover) [&_[data-trash-zone]]:text-(--accent-danger)' : '')}
+    <div className={'flex min-h-0 flex-1 ' +
+      (multiSelected ? '[&_[data-card-type="column"]:not(:hover)>div>[data-card-toolbar]]:opacity-0 [&_[data-card-type="column"]:not(:hover)>div>[data-card-toolbar]]:pointer-events-none [&_[data-card-type="board"]:not(:hover)>[data-card-toolbar]]:opacity-0 [&_[data-card-type="board"]:not(:hover)>[data-card-toolbar]]:pointer-events-none ' : '') +
+      (dragState.overTrash ? '[&_[data-trash-zone]]:bg-(--bg-hover) [&_[data-trash-zone]]:text-(--accent-danger)' : '')}
       onContextMenu={openContextMenu}>
       <LeftToolRail canvasRef={canvasRef} onOpenTrash={onOpenTrash} drawMode={drawMode} onToggleDraw={toggleDraw} />
       <FitToContentContext.Provider value={fitToContent}>

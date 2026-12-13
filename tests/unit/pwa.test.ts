@@ -9,6 +9,7 @@ import pwaSource from '../../src/lib/pwa.ts?raw';
 import {
   applyUpdate,
   dismissUpdate,
+  showUpdate,
   publishWaitingUpdate,
   resetPwaUpdateState,
   resolveSwUrl,
@@ -43,7 +44,7 @@ it('ships a scope-relative manifest for root and subpath installs', () => {
 });
 
 it('caches from the service worker scope and skips waiting only on request', () => {
-  expect(sw).toContain("const CACHE = 'paulnote-static-v14'");
+  expect(sw).toContain("const CACHE = 'paulnote-static-v16'");
   expect(sw).not.toMatch(/paulnote-static-v1\b/);
   expect(sw).toContain('self.registration.scope');
   expect(sw).toContain('paulnote-static-');
@@ -64,15 +65,19 @@ it('offers an update only after a controlled page has a waiting worker', () => {
   expect(publishWaitingUpdate(worker, 'installed', true)).toBe(true);
   const html = renderToStaticMarkup(createElement(PwaUpdateBanner));
   expect(html).toContain('发现新版本');
-  expect(html).toContain('立即刷新');
-  expect(html).toContain('稍后');
+  expect(html).toContain('立即更新');
   expect(html).toContain('role="status"');
-  expect(html).toContain('fixed');
-  expect(html).toContain('bottom-4');
-  expect(html).toContain('right-4');
-  expect(html).toContain('z-50');
+  expect(html).toContain('<dialog');
+  expect(html).toContain('暂不更新');
+  expect(html).toContain('本次更新');
   dismissUpdate();
+  publishWaitingUpdate(worker, 'installed', true);
   expect(renderToStaticMarkup(createElement(PwaUpdateBanner))).toBe('');
+  showUpdate();
+  expect(renderToStaticMarkup(createElement(PwaUpdateBanner))).toContain('立即更新');
+  dismissUpdate();
+  publishWaitingUpdate({ postMessage: vi.fn() }, 'installed', true);
+  expect(renderToStaticMarkup(createElement(PwaUpdateBanner))).toContain('发现新版本');
 });
 
 it('posts SKIP_WAITING and reloads once when the controller changes', () => {
@@ -89,7 +94,7 @@ it('posts SKIP_WAITING and reloads once when the controller changes', () => {
   vi.stubGlobal('window', { location: { reload } });
   applyUpdate();
   applyUpdate();
-  expect(postMessage).toHaveBeenCalledTimes(2);
+  expect(postMessage).toHaveBeenCalledTimes(1);
   expect(postMessage).toHaveBeenCalledWith({ type: 'SKIP_WAITING' });
   expect(listeners).toHaveLength(1);
   listeners[0]?.();

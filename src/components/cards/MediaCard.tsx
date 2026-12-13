@@ -4,7 +4,8 @@ import { ArrowUpRight, AudioLines, Captions, Film, MousePointer2, Pencil, Upload
 import { useEffect, useLayoutEffect, useRef, useState, type ChangeEvent } from 'react';
 import { deleteAsset, getAssetObjectURL, putAsset } from '../../lib/idb';
 import { classifyLocalMedia, mediaLabel, resolveMediaLink, suggestedMediaTitle, type MediaEmbed } from '../../lib/mediaEmbed';
-import { fillMediaTitle } from '../../store/mediaTitles';
+import { cancelMediaTitleLookup, fillMediaTitle } from '../../store/mediaTitles';
+import { findDuplicateLinkCards, linkIdentityKey, locateExistingCard, type DuplicateLinkMatch } from '../../lib/linkIdentity';
 import { sharedTitle } from '../../lib/mediaTitle';
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
 import type { MediaCard as MediaData } from '../../types/workspace';
@@ -101,14 +102,28 @@ function RemoteMedia({ embed, title }: { embed: MediaEmbed; title: string }) {
 
 type MediaTitle = Pick<MediaData, 'title' | 'titleStyle'>;
 
-function SourceForm({ initialUrl, initialTitle, titleRef, busy, error, canCancel, onEmbed, onPick, onCancel, onDirty }: {
+interface PendingMediaDuplicate {
+  raw: string;
+  title: MediaTitle;
+  url: string;
+  matches: DuplicateLinkMatch[];
+}
+
+function SourceForm({
+  initialUrl, initialTitle, titleRef, busy, error, duplicate, canCancel,
+  onEmbed, onLocateDuplicate, onConfirmDuplicate, onDismissDuplicate, onPick, onCancel, onDirty,
+}: {
   initialUrl: string;
   initialTitle: MediaTitle;
   titleRef: { current: MediaTitle };
   busy: boolean;
   error: string | null;
+  duplicate: PendingMediaDuplicate | null;
   canCancel: boolean;
   onEmbed: (url: string, title: MediaTitle) => void;
+  onLocateDuplicate: () => void;
+  onConfirmDuplicate: () => void;
+  onDismissDuplicate: () => void;
   onPick: () => void;
   onCancel: () => void;
   onDirty: () => void;
@@ -117,6 +132,7 @@ function SourceForm({ initialUrl, initialTitle, titleRef, busy, error, canCancel
   const [title, setTitle] = useState(initialTitle.title);
   const [titleStyle, setTitleStyle] = useState(initialTitle.titleStyle);
   const external = resolveMediaLink(url)?.provider === 'external';
+  const primaryMatch = duplicate?.matches[0];
   titleRef.current = { title, titleStyle };
   return <div className="@container grid grid-cols-1">
     <form className="grid min-w-0 grid-cols-1 gap-2 p-2 @min-[180px]:p-3" onKeyDown={event => {
@@ -128,6 +144,21 @@ function SourceForm({ initialUrl, initialTitle, titleRef, busy, error, canCancel
       <SourceFields media focus={canCancel} url={url} setURL={value => { setUrl(value); onDirty(); }}
         title={title} setTitle={setTitle} style={titleStyle} save={setTitleStyle} />
       {error && <p role="alert" className="text-meta text-[var(--accent-danger)]">{error}</p>}
+      {duplicate && <div role="status" data-duplicate-link-prompt="true"
+        className="grid gap-1.5 rounded-(--radius-control) border border-(--border-card) bg-(--bg-column-slot) p-2 text-meta">
+        <p className="font-medium text-(--text-primary)">{primaryMatch ? '工作区已收藏相同链接' : '原收藏卡片已删除'}</p>
+        <p className="truncate text-(--text-secondary)">
+          {primaryMatch
+            ? primaryMatch.title + ' · ' + primaryMatch.location + (duplicate.matches.length > 1 ? '（共 ' + duplicate.matches.length + ' 处）' : '')
+            : '可直接继续保存，或取消修改'}
+        </p>
+        <div className="flex flex-wrap justify-end gap-1.5">
+          {primaryMatch && <button type="button" className="editor-tool editor-save" onClick={onLocateDuplicate}>定位旧卡</button>}
+          <button type="button" className={primaryMatch ? toolButton + ' px-2 text-meta' : 'editor-tool editor-save'}
+            onClick={onConfirmDuplicate}>继续保存</button>
+          <button type="button" className={toolButton + ' px-2 text-meta'} onClick={onDismissDuplicate}>取消</button>
+        </div>
+      </div>}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <button type="button" className={toolButton + ' gap-1 px-1.5 text-caption disabled:opacity-40'} aria-label="上传本地音频/视频" disabled={busy} onClick={onPick}>
           <Upload size={13} /><span>上传<span className="hidden @min-[165px]:inline">文件</span></span>
@@ -202,7 +233,10 @@ function Playback({ card, embed }: { card: MediaData; embed: MediaEmbed | null }
             onPointerDown={event => event.stopPropagation()}
             onBlur={event => {
               const next = event.target.value.trim();
-              if (next !== card.title && (next || !sourceOnly)) useWorkspaceStore.getState().updateCard(card.id, { title: next, autoTitle: false });
+              if (next !== card.title && (next || !sourceOnly)) {
+                cancelMediaTitleLookup(card.id);
+                useWorkspaceStore.getState().updateCard(card.id, { title: next, autoTitle: false });
+              }
               setEditingTitle(false);
             }}
             onKeyDown={event => {
@@ -233,20 +267,33 @@ export function MediaCard({ card, ...frame }: CardProps<MediaData>) {
   const [editing, setEditing] = useState(false);
   const [captionOn, setCaptionOn] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [duplicate, setDuplicate] = useState<PendingMediaDuplicate | null>(null);
   const [busy, setBusy] = useState(false);
   const showForm = editing || !playable;
   const showCaption = captionOn || Boolean(card.caption?.trim());
 
-  function saveLink(raw: string, { title, titleStyle }: MediaTitle) {
+  function saveLink(raw: string, { title, titleStyle }: MediaTitle, force = false) {
     const resolved = resolveMediaLink(raw);
-    if (!resolved) { setError('无法识别该链接'); return; }
+    if (!resolved) { setError('无法识别该链接'); setDuplicate(null); return; }
+    if (!force && resolved.sourceUrl !== card.url) {
+      const matches = findDuplicateLinkCards(useWorkspaceStore.getState(), resolved.sourceUrl, { excludeCardId: card.id });
+      if (matches.length > 0) {
+        setDuplicate({ raw, title: { title, titleStyle }, url: resolved.sourceUrl, matches });
+        setError(null);
+        return;
+      }
+    }
     const unchanged = title === card.title;
+    const sameIdentity = card.url !== ''
+      && linkIdentityKey(resolved.sourceUrl) !== null
+      && linkIdentityKey(resolved.sourceUrl) === linkIdentityKey(card.url);
     const previousDefault = embed && card.autoTitle === undefined && title === suggestedMediaTitle(embed);
-    const replace = unchanged && (previousDefault || (card.autoTitle && card.url !== resolved.sourceUrl));
+    const replace = unchanged && (previousDefault || (card.autoTitle && card.url !== resolved.sourceUrl && !sameIdentity));
     const manual = replace ? '' : title.trim();
     const inferred = sharedTitle(raw) || (resolved.provider === 'direct' ? suggestedMediaTitle(resolved) : '');
     const nextTitle = manual || inferred;
     const autoTitle = !manual || (unchanged && card.autoTitle === true);
+    cancelMediaTitleLookup(card.id);
     useWorkspaceStore.getState().updateCard(card.id, {
       url: resolved.sourceUrl,
       mediaKind: resolved.mediaKind,
@@ -258,10 +305,26 @@ export function MediaCard({ card, ...frame }: CardProps<MediaData>) {
         resolved.mediaKind === 'video' && !resolved.portrait ? { width: 360 }
         : resolved.mediaKind === 'audio' && resolved.provider !== 'direct' ? { width: 320 } : {}
       )),
-    }, Boolean(nextTitle));
+    }, true);
     setError(null);
+    setDuplicate(null);
     setEditing(false);
     if (!nextTitle) void fillMediaTitle(card.id, resolved);
+  }
+
+  function locateDuplicate() {
+    if (!duplicate) return;
+    const live = findDuplicateLinkCards(useWorkspaceStore.getState(), duplicate.url, { excludeCardId: card.id });
+    const preferred = duplicate.matches[0];
+    const target = (preferred && live.find(item => item.card.id === preferred.card.id)) ?? live[0];
+    if (!target) {
+      setDuplicate({ ...duplicate, matches: [] });
+      return;
+    }
+    setError(null);
+    setDuplicate(null);
+    setEditing(false);
+    locateExistingCard(target.card.id);
   }
 
   async function upload(file: File) {
@@ -271,9 +334,11 @@ export function MediaCard({ card, ...frame }: CardProps<MediaData>) {
     const assetId = crypto.randomUUID();
     setBusy(true);
     setError(null);
+    setDuplicate(null);
     try {
       await putAsset({ id: assetId, mimeType: kind.mimeType, blob: file, width: 0, height: 0, createdAt: Date.now() });
       const { title, titleStyle } = showForm ? titleRef.current : card;
+      cancelMediaTitleLookup(card.id);
       useWorkspaceStore.getState().updateCard(card.id, {
         assetId,
         mediaKind: kind.mediaKind,
@@ -308,7 +373,7 @@ export function MediaCard({ card, ...frame }: CardProps<MediaData>) {
   // Preserve their data while fitting the frame to the actual player and caption.
   const fitted = { ...card, width: Math.max(240, card.width), minHeight: undefined };
   return <CardFrame card={fitted} minResizeWidth={240} {...frame} actions={!showForm && <>
-    <button type="button" className={toolButton} data-card-primary aria-label="更换链接" title="更换链接" onClick={() => { setError(null); setEditing(true); }}>
+    <button type="button" className={toolButton} data-card-primary aria-label="更换链接" title="更换链接" onClick={() => { setError(null); setDuplicate(null); setEditing(true); }}>
       <Pencil size={13} />
     </button>
     <button type="button" className={toolButton} aria-label="上传本地音频/视频" title="上传本地音频/视频" disabled={busy}
@@ -320,8 +385,14 @@ export function MediaCard({ card, ...frame }: CardProps<MediaData>) {
     </button>}
   </>}>
     {showForm ? <SourceForm key={card.url + '\n' + String(editing)} initialUrl={card.url} initialTitle={card} titleRef={titleRef}
-      busy={busy} error={error} canCancel={playable} onEmbed={saveLink} onPick={() => fileRef.current?.click()}
-      onCancel={() => { setError(null); setEditing(false); }} onDirty={() => setError(null)} /> :
+      busy={busy} error={error} duplicate={duplicate} canCancel={playable}
+      onEmbed={(raw, next) => saveLink(raw, next, false)}
+      onLocateDuplicate={locateDuplicate}
+      onConfirmDuplicate={() => { if (duplicate) saveLink(duplicate.raw, duplicate.title, true); }}
+      onDismissDuplicate={() => setDuplicate(null)}
+      onPick={() => fileRef.current?.click()}
+      onCancel={() => { setError(null); setDuplicate(null); setEditing(false); }}
+      onDirty={() => { setError(null); setDuplicate(null); }} /> :
       <>
         <Playback card={card} embed={embed} />
         {error && <p role="alert" className="px-3 pb-2 text-meta text-[var(--accent-danger)]">{error}</p>}

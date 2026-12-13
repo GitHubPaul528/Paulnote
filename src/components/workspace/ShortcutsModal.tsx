@@ -32,6 +32,7 @@ const groups = [
       { keys: '⌘K / Ctrl+K', label: '全局搜索' },
       { keys: '⌘C / Ctrl+C', label: '复制卡片或分栏' },
       { keys: '⌘V / Ctrl+V', label: '粘贴到当前画面' },
+      { keys: '⌘⇧V / Ctrl+Shift+V', label: '粘贴为纯文本' },
     ],
   },
 ] as const;

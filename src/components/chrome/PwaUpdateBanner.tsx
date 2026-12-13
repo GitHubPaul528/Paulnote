@@ -1,13 +1,47 @@
+import { useEffect, useState } from 'react';
+import { CircleArrowUp } from 'lucide-react';
 import { usePwaUpdate } from '../../lib/pwa';
+import { useWorkspaceStore } from '../../store/useWorkspaceStore';
+import { WorkspaceDialog } from '../workspace/WorkspaceCanvas';
 
-const button = 'rounded-(--radius-control) px-2.5 py-1 text-ui focus-visible:outline-(--accent-primary) motion-safe:transition-[opacity,background-color] motion-safe:duration-150 motion-safe:ease-[cubic-bezier(0.22,1,0.36,1)]';
+function busyEditing() {
+  return typeof document !== 'undefined' && Boolean(document.querySelector(
+    'dialog[open], input:focus, textarea:focus, [contenteditable="true"]:focus',
+  ));
+}
 
 export function PwaUpdateBanner() {
-  const { updateAvailable, applyUpdate, dismissUpdate } = usePwaUpdate();
-  if (!updateAvailable) return null;
-  return <div role="status" className="tool-popover fixed bottom-4 right-4 z-50 flex max-w-[calc(100vw-2rem)] items-center gap-3 py-2 pr-2 pl-4">
-    <span>发现新版本</span>
-    <button type="button" onClick={applyUpdate} className={button + ' bg-(--accent-primary) font-medium text-(--bg-card) hover:opacity-90'}>立即刷新</button>
-    <button type="button" onClick={dismissUpdate} className={button + ' text-(--text-secondary) hover:bg-(--bg-hover)'}>稍后</button>
-  </div>;
+  const { open, notes, applying, error, dismissUpdate, applyUpdate } = usePwaUpdate();
+  const status = useWorkspaceStore(s => s.saveStatus);
+  const [ready, setReady] = useState(() => open && !busyEditing());
+  useEffect(() => {
+    if (!open) { setReady(false); return; }
+    if (!busyEditing()) { setReady(true); return; }
+    const timer = setInterval(() => {
+      if (busyEditing()) return;
+      clearInterval(timer);
+      setReady(true);
+    }, 400);
+    return () => clearInterval(timer);
+  }, [open]);
+  if (!open || !ready) return null;
+  return <WorkspaceDialog title="发现新版本" icon={CircleArrowUp} busy={applying} onClose={dismissUpdate}>
+    <div className="rounded-xl bg-(--bg-column-slot) p-4">
+      <h3 className="mb-2 text-ui font-semibold">本次更新</h3>
+      {notes.length ? <ul className="list-disc space-y-2 pl-4 text-ui leading-relaxed marker:text-(--accent-primary)">
+        {notes.map((note, i) => <li key={i}>{note}</li>)}
+      </ul> : <p className="text-ui text-(--text-secondary)">新版本已就绪，暂未收到更新说明。</p>}
+    </div>
+    <p role="status" className="my-4 text-ui text-(--text-secondary)">
+      {error || (status === 'error' ? '本地保存失败，请先备份工作区。' : status !== 'saved'
+        ? '正在等待本地保存完成…' : '更新将刷新页面。也可以稍后从顶部的圆形上箭头查看更新。')}
+    </p>
+    <div className="flex flex-wrap justify-end gap-2">
+      <button className="dialog-action" disabled={applying} onClick={dismissUpdate}>暂不更新</button>
+      <button className="dialog-action dialog-primary" disabled={applying || status !== 'saved'}
+        onClick={() => { if (useWorkspaceStore.getState().saveStatus === 'saved') applyUpdate(); }}>
+        {applying ? '正在更新…' : '立即更新'}
+      </button>
+    </div>
+  </WorkspaceDialog>;
 }

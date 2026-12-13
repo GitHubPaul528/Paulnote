@@ -30,7 +30,7 @@ const textStyle = z.object({
 const base = { textStyle: textStyle.optional(), id, boardId: id, columnId: id.nullable(), order: number.int().nonnegative(),
   x: number, y: number, width: number.positive(), minHeight: number.positive().optional(), zIndex: number, tint,
   topStripColor: z.string().min(1).max(32).optional(), transparent: z.boolean().optional(),
-  labels: z.array(cardLabel).optional(), ...timestamps };
+  labels: z.array(cardLabel).optional(), lockedPosition: z.boolean().optional(), lockedSize: z.boolean().optional(), ...timestamps };
 const item = textStyle.extend({ id, text, done: z.boolean(), dueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional() });
 const cell = textStyle.extend({ text, href: text.optional() });
 const imageStroke = z.object({

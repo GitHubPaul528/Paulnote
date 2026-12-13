@@ -6,6 +6,11 @@ dist/
 dist-ssr/
 *.local
 
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
 # Test & coverage
 coverage/
 playwright-report/
@@ -28,3 +33,4 @@ yarn-debug.log*
 AGENTS.md
 docs/*.md
 docs/work-orders/
+docs/design/

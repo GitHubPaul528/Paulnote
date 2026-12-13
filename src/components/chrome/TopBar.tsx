@@ -1,8 +1,8 @@
 import { Fragment, useEffect, useState } from 'react';
-import { Archive, Check, ChevronRight, CircleAlert, Download, Ellipsis, HelpCircle, PanelsTopLeft, Redo2, Search, Undo2 } from 'lucide-react';
+import { Archive, CircleArrowUp, Check, ChevronRight, CircleAlert, Download, Ellipsis, HelpCircle, PanelsTopLeft, Redo2, Search, Undo2 } from 'lucide-react';
 import type { CanvasRef } from '../../hooks/useCanvasViewport';
 import { isTypingTarget } from '../../hooks/useKeyboardShortcuts';
-import { usePwaInstall } from '../../lib/pwa';
+import { usePwaInstall, usePwaUpdate } from '../../lib/pwa';
 import { ThemeSwitcher } from './ThemeSwitcher';
 import { BoardTreePopover } from './BoardTreePopover';
 import { ZoomControls } from './ZoomControls';
@@ -24,13 +24,13 @@ export function boardAncestry(boards: Record<BoardId, Board>, active: BoardId): 
   return path.reverse();
 }
 
-const action = 'inline-flex h-8 shrink-0 items-center justify-center gap-2 rounded-(--radius-control) px-2 text-(--text-secondary) hover:bg-(--bg-hover) focus-visible:outline-(--accent-primary) disabled:opacity-35';
+const action = 'inline-flex h-8 shrink-0 cursor-pointer disabled:cursor-default motion-safe:transition-colors active:enabled:bg-(--accent-primary-soft) items-center justify-center gap-1.5 rounded-(--radius-control) px-2 text-(--text-secondary) hover:bg-(--bg-hover) focus-visible:outline-(--accent-primary) disabled:opacity-35';
 
 function SaveStatus() {
   const status = useWorkspaceStore(s => s.saveStatus);
   const Icon = status === 'error' ? CircleAlert : status === 'saved' ? Check : Ellipsis;
   const text = { error: '保存失败', saving: '保存中...', saved: '已保存', idle: '正在打开...' }[status];
-  return <span role="status" title={text} className="inline-flex shrink-0 items-center gap-1 px-1 text-meta text-(--text-secondary)">
+  return <span role="status" title={text} className={'inline-flex shrink-0 items-center gap-1 px-1 text-meta ' + (status === 'error' ? 'text-(--accent-danger)' : 'text-(--text-muted)')}>
     <Icon size={14} aria-hidden="true" /><span className="max-lg:sr-only">{text}</span>
   </span>;
 }
@@ -78,6 +78,7 @@ export function TopBar({ canvasRef, onOpenSearch, onOpenBackup }: {
   canvasRef: CanvasRef; onOpenSearch: () => void; onOpenBackup: () => void;
 }) {
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const { updateAvailable, showUpdate } = usePwaUpdate();
   const { canInstall, promptInstall } = usePwaInstall();
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -98,6 +99,7 @@ export function TopBar({ canvasRef, onOpenSearch, onOpenBackup }: {
   const canUndo = useWorkspaceStore(s => s.canUndo());
   const canRedo = useWorkspaceStore(s => s.canRedo());
   const s = useWorkspaceStore.getState();
+  const divider = <span aria-hidden="true" className="mx-1.5 hidden h-4 w-px shrink-0 bg-(--border-chrome) md:block" />;
   return <header className="flex h-(--topbar-height) min-w-0 shrink-0 items-center gap-1 border-b border-(--border-chrome) bg-(--bg-chrome) px-2 text-ui sm:gap-3 sm:px-4">
     <span aria-label="Paulnote" className="flex shrink-0 items-center gap-2 font-semibold"><PanelsTopLeft size={19} aria-hidden="true" /><span className="hidden sm:inline">Paulnote</span></span>
     <BoardTreePopover />
@@ -110,16 +112,23 @@ export function TopBar({ canvasRef, onOpenSearch, onOpenBackup }: {
               className={action + ' block max-w-48 truncate'} onClick={() => s.navigateToBoard(board.id)}>{boardDisplayTitle(board)}</button>}
       </Fragment>)}
     </nav>
+    {updateAvailable && <button type="button" title="查看更新内容" aria-label="查看更新内容" aria-haspopup="dialog"
+      onClick={showUpdate} className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-full bg-(--accent-primary-soft) text-(--accent-primary) hover:outline focus-visible:outline-2">
+      <CircleArrowUp size={18} aria-hidden="true" />
+    </button>}
     <div className="flex min-w-0 items-center gap-0.5 overflow-x-auto py-1">
       <SaveStatus />
+      {divider}
       <button type="button" aria-label="撤销" title="撤销" disabled={!canUndo} onClick={s.undo} className={action}><Undo2 size={16} /></button>
       <button type="button" aria-label="重做" title="重做" disabled={!canRedo} onClick={s.redo} className={action}><Redo2 size={16} /></button>
-      <button type="button" aria-label="搜索" title={'搜索 (' + shortcutModifier + 'K)'} onClick={onOpenSearch} className={action + ' gap-1.5'}>
-        <Search size={15} aria-hidden="true" />
+      {divider}
+      <button type="button" aria-label="搜索" title={'搜索 (' + shortcutModifier + 'K)'} onClick={onOpenSearch} className={action + ' sm:mr-1.5 sm:bg-(--bg-column-slot)'}>
+        <Search size={16} aria-hidden="true" /><span className="hidden lg:inline">搜索</span>
         <kbd className="hidden items-center rounded border border-(--border-chrome) bg-(--bg-column-slot) px-1 py-0.5 font-sans text-meta text-(--text-muted) sm:inline-flex">{shortcutModifier}K</kbd>
       </button>
       <button type="button" aria-label="备份" title="备份" onClick={onOpenBackup} className={action}><Archive size={16} /></button>
       <BoardExport key={active} boardId={active} />
+      {divider}
       <ZoomControls canvasRef={canvasRef} />
       <ThemeSwitcher />
       <button type="button" aria-label="快捷键" title="快捷键" aria-haspopup="dialog" aria-expanded={shortcutsOpen}

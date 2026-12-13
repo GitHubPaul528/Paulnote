@@ -1,26 +1,36 @@
 import { createContext, useContext, useEffect, useState } from 'react';
-import { copyCardsToClipboard, hasCopiedCards, osClipboardHasPayload, pasteCardsToBoard } from '../lib/cardClipboard';
-import { canCopyCard } from '../lib/cardCopies';
+import {
+  cardClipboardStampArmed, disarmCardClipboardStamp, getCopiedCards,
+  hasCopiedCards, internalClipboardHtml, internalClipboardLabel, shouldPasteInternalCards,
+} from '../lib/cardClipboard';
+import {
+  canvasPasteBlocked, clearSelectionCommand, copySelectionCommand, deleteSelectionCommand,
+  duplicateCardsCommand, hasActiveTextSelection, isComposingEvent, isPlainPasteChord, isTypingTarget,
+  pasteInternalCardsCommand, pastePlainTextCommand, redoCommand, selectAllCommand, undoCommand,
+  type ShortcutEventLike,
+} from '../lib/cardCommands';
+import {
+  armPlainTextPaste, plainTextPastePending, takePlainTextPaste,
+} from '../lib/smartPaste';
+import {
+  consumeStylePasteHandled, copyStyleFromSelection, hasCopiedCardStyle, markStylePasteHandled, pasteStyleToSelection,
+} from '../lib/styleClipboard';
 import { useWorkspaceStore } from '../store/useWorkspaceStore';
-import type { Card } from '../types/workspace';
+
+export { canvasPasteBlocked, isPlainPasteChord, isTypingTarget };
+
+export function isStyleCopyChord(event: ShortcutEventLike): boolean {
+  if (isComposingEvent(event) || event.altKey) return false;
+  if (!(event.metaKey || event.ctrlKey) || !event.shiftKey) return false;
+  return event.key.toLowerCase() === 'c';
+}
 
 export const FitToContentContext = createContext<(() => void) | undefined>(undefined);
 
-export function isTypingTarget(target: EventTarget | null): boolean {
-  if (!target || !('closest' in target) || typeof target.closest !== 'function') return false;
-  if (target.closest('input, textarea, select, [role="textbox"]')) return true;
-  const editor = target.closest('[contenteditable]');
-  return Boolean(editor && editor.getAttribute('contenteditable') !== 'false');
-}
+type ShortcutEvent = ShortcutEventLike;
 
-function selectedText() {
-  const value = globalThis.getSelection?.()?.toString?.();
-  return typeof value === 'string' ? value : '';
-}
-
-type ShortcutEvent = Pick<KeyboardEvent, 'key' | 'code' | 'ctrlKey' | 'metaKey' | 'shiftKey' | 'altKey' | 'isComposing' | 'target'>;
 export function workspaceShortcut(event: ShortcutEvent) {
-  if (event.isComposing || event.altKey) return;
+  if (isComposingEvent(event) || event.altKey) return;
   const key = event.key.toLowerCase();
   if (key === 'escape') return 'clear';
   const insideCard = Boolean(event.target && 'closest' in event.target && typeof event.target.closest === 'function'
@@ -34,7 +44,7 @@ export function workspaceShortcut(event: ShortcutEvent) {
     if (key === 'y' && event.ctrlKey) return 'redo';
     if (key === 'k') return 'search';
     if (key === 'a' && !event.shiftKey) return 'selectAll';
-    if (key === 'c' && !event.shiftKey) return selectedText() ? undefined : 'copy';
+    if (key === 'c' && !event.shiftKey) return hasActiveTextSelection() ? undefined : 'copy';
     if (key === 'v' && !event.shiftKey && hasCopiedCards()) return 'paste';
     return;
   }
@@ -45,9 +55,12 @@ export function workspaceShortcut(event: ShortcutEvent) {
 }
 
 export function deleteSelection() {
-  const state = useWorkspaceStore.getState();
-  if (state.selectedLineId) state.deleteLine(state.selectedLineId);
-  else if (state.selectedCardIds.length) state.moveCardsToTrash(state.selectedCardIds);
+  deleteSelectionCommand();
+}
+
+async function flushPlainTextPaste(originBoardId: string) {
+  if (!takePlainTextPaste() || canvasPasteBlocked(document.activeElement)) return;
+  await pastePlainTextCommand({ boardId: originBoardId });
 }
 
 export function useKeyboardShortcuts(onOpenSearch: () => void) {
@@ -56,11 +69,32 @@ export function useKeyboardShortcuts(onOpenSearch: () => void) {
   useEffect(() => {
     function down(event: KeyboardEvent) {
       if (event.defaultPrevented) return;
+      if (isStyleCopyChord(event)) {
+        if (event.repeat || canvasPasteBlocked(event.target) || hasActiveTextSelection()) return;
+        const { selectedCardIds } = useWorkspaceStore.getState();
+        if (!selectedCardIds.length) return;
+        if (copyStyleFromSelection(selectedCardIds)) event.preventDefault();
+        return;
+      }
+      if (isPlainPasteChord(event)) {
+        if (event.repeat || canvasPasteBlocked(event.target)) return;
+        const state = useWorkspaceStore.getState();
+        if (state.selectedCardIds.length > 0 && hasCopiedCardStyle()) {
+          event.preventDefault();
+          markStylePasteHandled();
+          pasteStyleToSelection(state.selectedCardIds);
+          return;
+        }
+        const originBoardId = state.activeBoardId;
+        armPlainTextPaste();
+        window.setTimeout(() => { void flushPlainTextPaste(originBoardId); }, 0);
+        return;
+      }
       const action = workspaceShortcut(event);
       if (!action || (action === 'fit' && !onFitToContent) || action === 'paste') return;
       if ((action === 'selectAll' || action === 'duplicate') && document.querySelector('dialog[open]')) return;
       if (action === 'activate') {
-        if (event.repeat || event.keyCode === 229 || document.querySelector('dialog[open], [role="dialog"], [role="menu"]')) return;
+        if (event.repeat || isComposingEvent(event) || document.querySelector('dialog[open], [role="dialog"], [role="menu"]')) return;
         if (event.target instanceof Element && event.target.closest('button,a,[role="button"],[data-canvas-overlay],audio,video,[tabindex="0"]')) return;
         const { selectedCardIds } = useWorkspaceStore.getState();
         if (selectedCardIds.length !== 1) return;
@@ -77,22 +111,22 @@ export function useKeyboardShortcuts(onOpenSearch: () => void) {
       }
       if (action === 'pan' && event.target instanceof Element &&
           event.target.closest('button, a[href], [role="button"]')) return;
+      if (action === 'copy') {
+        if (event.repeat) return;
+        copySelectionCommand(undefined, { armStamp: true });
+        return;
+      }
       event.preventDefault();
       const state = useWorkspaceStore.getState();
       switch (action) {
-        case 'undo': state.undo(); break;
-        case 'redo': state.redo(); break;
-        case 'clear': state.clearSelection(); globalThis.getSelection?.()?.removeAllRanges(); setSpaceHeld(false); break;
-        case 'delete': deleteSelection(); break;
+        case 'undo': undoCommand(); break;
+        case 'redo': redoCommand(); break;
+        case 'clear': clearSelectionCommand(); setSpaceHeld(false); break;
+        case 'delete': deleteSelectionCommand(); break;
         case 'search': if (!event.repeat) onOpenSearch(); break;
-        case 'selectAll': {
-          if (event.repeat) break;
-          const ids = Object.values(state.cards)
-            .filter(card => card.boardId === state.activeBoardId && card.columnId === null)
-            .map(card => card.id);
-          state.selectCards(ids);
+        case 'selectAll':
+          if (!event.repeat) selectAllCommand();
           break;
-        }
         case 'duplicate': {
           if (event.repeat) break;
           const focusedCardId = event.target instanceof Element
@@ -104,30 +138,41 @@ export function useKeyboardShortcuts(onOpenSearch: () => void) {
               : focusedCardId ? [focusedCardId] : [];
           if (ids.length) {
             if (isTypingTarget(event.target) && event.target instanceof HTMLElement) event.target.blur();
-            state.duplicateCards(ids);
+            duplicateCardsCommand(ids);
           }
-          break;
-        }
-        case 'copy': {
-          if (event.repeat) break;
-          const selected = state.selectedCardIds.map(id => state.cards[id]).filter((card): card is Card => Boolean(card));
-          if (selected.some(canCopyCard)) copyCardsToClipboard(selected);
           break;
         }
         case 'fit': if (!event.repeat) onFitToContent?.(); break;
         case 'pan': setSpaceHeld(true); break;
       }
     }
+    function copy(event: ClipboardEvent) {
+      if (!cardClipboardStampArmed()) return;
+      if (isTypingTarget(event.target) || isTypingTarget(document.activeElement) || hasActiveTextSelection()) {
+        disarmCardClipboardStamp();
+        return;
+      }
+      if (!event.clipboardData) return;
+      disarmCardClipboardStamp();
+      const label = internalClipboardLabel(getCopiedCards());
+      if (!label) return;
+      event.preventDefault();
+      event.clipboardData.setData('text/plain', label);
+      event.clipboardData.setData('text/html', internalClipboardHtml(label));
+    }
     function paste(event: ClipboardEvent) {
+      if (consumeStylePasteHandled()) {
+        event.preventDefault();
+        return;
+      }
       const data = event.clipboardData;
-      if (!data || event.defaultPrevented || isTypingTarget(event.target) || isTypingTarget(document.activeElement)) return;
-      if (event.target instanceof Element && event.target.closest('dialog')) return;
+      if (!data || event.defaultPrevented || canvasPasteBlocked(event.target) || plainTextPastePending()) return;
       const fileTypes = [...data.files].map(file => file.type);
       for (const item of data.items) if (item.kind === 'file') fileTypes.push(item.type);
       const text = data.getData('text/plain') || data.getData('text/uri-list');
-      if (!hasCopiedCards() || osClipboardHasPayload(fileTypes, text)) return;
+      if (!shouldPasteInternalCards(hasCopiedCards(), fileTypes, text, data.getData('text/html'))) return;
       event.preventDefault();
-      pasteCardsToBoard(useWorkspaceStore.getState().activeBoardId);
+      pasteInternalCardsCommand();
     }
     function up(event: KeyboardEvent) {
       if (event.code === 'Space' || event.key === ' ') setSpaceHeld(false);
@@ -136,11 +181,13 @@ export function useKeyboardShortcuts(onOpenSearch: () => void) {
     window.addEventListener('keydown', down);
     window.addEventListener('keyup', up);
     window.addEventListener('blur', reset);
+    document.addEventListener('copy', copy, true);
     document.addEventListener('paste', paste, true);
     return () => {
       window.removeEventListener('keydown', down);
       window.removeEventListener('keyup', up);
       window.removeEventListener('blur', reset);
+      document.removeEventListener('copy', copy, true);
       document.removeEventListener('paste', paste, true);
     };
   }, [onOpenSearch, onFitToContent]);

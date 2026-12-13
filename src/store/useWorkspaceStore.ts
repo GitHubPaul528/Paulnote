@@ -1,9 +1,13 @@
 import { defaultSample } from '../lib/palette';
 import { create } from 'zustand';
-import type { Board, BoardId, Card, CardId, CardType, ConnectorLine, LineId, LineStyle, TrashEntry, Viewport, WorkspaceSnapshot, StoredAsset } from '../types/workspace';
+import type {
+  Board, BoardId, Card, CardId, CardTransactionOp, CardTransactionOptions, CardTransactionResult, CardType,
+  ConnectorLine, LineId, LineStyle, TrashEntry, Viewport, WorkspaceSnapshot, StoredAsset,
+} from '../types/workspace';
 import { createBoard, createSeed } from './seed';
 import { createStarterShowcase } from './starterBoard';
 import { clampZoom, type Point } from '../lib/geometry';
+import { resolveMediaLink } from '../lib/mediaEmbed';
 import { canCopyCard, captureSelection, cloneSelection, type CardSelection } from '../lib/cardCopies';
 import { separateOverlaps, type CardRect } from '../lib/layout';
 import * as db from '../lib/idb';
@@ -32,6 +36,9 @@ export interface WorkspaceState {
   // Card CRUD & Spatial Ops
   createCard: (type: CardType, opts: { boardId?: BoardId; columnId?: CardId | null; x?: number; y?: number; initialData?: Partial<Card> }) => CardId;
   updateCard: (cardId: CardId, patch: Partial<Card>, recordHistory?: boolean) => void;
+  commitCardTransaction: (ops: readonly CardTransactionOp[], options?: CardTransactionOptions) => CardTransactionResult;
+  hasAssetReference: (assetId: string) => boolean;
+  applyPastedMediaTitle: (id: CardId, sourceUrl: string, title: string) => void;
   moveCards: (updates: Array<{ id: CardId; x: number; y: number }>, recordHistory?: boolean, raise?: boolean) => void;
   resolveCardOverlaps: (rects: readonly CardRect[]) => void;
   moveCardToColumn: (cardId: CardId, columnId: CardId, insertIndex: number) => void;
@@ -329,10 +336,52 @@ export function createWorkspaceStore(seedFactory: () => WorkspaceSnapshot = crea
       apply(next);
     }
 
+function positionLockedChange(old: Card, patch: Partial<Card>) {
+  if (!old.lockedPosition || patch.lockedPosition === false) return false;
+  return (patch.x !== undefined && patch.x !== old.x)
+    || (patch.y !== undefined && patch.y !== old.y)
+    || (patch.boardId !== undefined && patch.boardId !== old.boardId)
+    || (patch.columnId !== undefined && patch.columnId !== old.columnId)
+    || (patch.order !== undefined && patch.order !== old.order);
+}
+
+function sizeLockedChange(old: Card, patch: Partial<Card>) {
+  if (!old.lockedSize || patch.lockedSize === false) return false;
+  return (patch.width !== undefined && patch.width !== old.width)
+    || (patch.minHeight !== undefined && patch.minHeight !== old.minHeight);
+}
+
+function buildTrashEntry(state: Entities, after: Entities, validIds: CardId[]): TrashEntry {
+  const removedCards: Record<CardId, Card> = {};
+  const removedBoards: Record<BoardId, Board> = {};
+  const removedLines: Record<LineId, ConnectorLine> = {};
+  for (const [id, card] of Object.entries(state.cards)) if (!after.cards[id]) removedCards[id] = card;
+  for (const [id, board] of Object.entries(state.boards)) if (!after.boards[id]) removedBoards[id] = board;
+  for (const [id, line] of Object.entries(state.lines)) if (!after.lines[id]) removedLines[id] = line;
+  const first = state.cards[validIds[0]];
+  const originBoardId = first.boardId;
+  const originBoardTitle = originBoardId === 'unsorted' ? '未整理' : (state.boards[originBoardId]?.title ?? '首页');
+  const summary = validIds.length === 1
+    ? summarizeCard(first, state.boards)
+    : `${summarizeCard(first, state.boards)} 等 ${validIds.length} 项`;
+  return {
+    id: crypto.randomUUID(),
+    deletedAt: Date.now(),
+    originBoardId,
+    originBoardTitle,
+    summary,
+    rootCardIds: validIds,
+    boards: removedBoards,
+    cards: removedCards,
+    lines: removedLines,
+  };
+}
+
     function updateCard(id: CardId, patch: Partial<Card>, record = true) {
       const state = get();
       const old = state.cards[id];
       if (!old || (patch.type && old.type !== patch.type)) return;
+      if (positionLockedChange(old, patch) || sizeLockedChange(old, patch)) return;
       const boardId = patch.boardId ?? old.boardId;
       const columnId = patch.columnId === undefined ? old.columnId : patch.columnId;
       if (!accepts(state, old.type, boardId, columnId)) return;
@@ -344,6 +393,279 @@ export function createWorkspaceStore(seedFactory: () => WorkspaceSnapshot = crea
       const index = patch.order ?? (old.columnId === columnId ? old.order : Infinity);
       const next = transfer(state, card, old, index);
       if (next) change(next, 'edit:' + id, record);
+    }
+
+    function commitCardTransaction(ops: readonly CardTransactionOp[], options?: CardTransactionOptions): CardTransactionResult {
+      if (!editable()) {
+        return { ok: false, error: 'WORKSPACE_UNAVAILABLE', failedIndex: -1, message: 'Workspace unavailable' };
+      }
+      if (!ops.length) {
+        return { ok: false, error: 'EMPTY_TRANSACTION', failedIndex: -1, message: 'Transaction has no operations' };
+      }
+      const initial = get();
+      let working: Required<Entities> = {
+        boards: { ...initial.boards },
+        cards: { ...initial.cards },
+        lines: { ...initial.lines },
+        trash: [...initial.trash],
+      };
+      const createdCardIds: CardId[] = [];
+      const createdLineIds: LineId[] = [];
+      const affected = new Set<CardId>();
+
+      for (let i = 0; i < ops.length; i += 1) {
+        const op = ops[i];
+        switch (op.op) {
+          case 'create': {
+            const data = op.initialData;
+            const boardId = op.boardId ?? data?.boardId ?? initial.activeBoardId;
+            const columnId = op.columnId === undefined ? data?.columnId ?? null : op.columnId;
+            if (!accepts(working, op.cardType, boardId, columnId)) {
+              return { ok: false, error: 'INVALID_PARENT', failedIndex: i, message: 'Invalid card parent' };
+            }
+            const cardId = op.id ?? crypto.randomUUID();
+            if (!cardId || cardId in Object.prototype || cardId === 'prototype' || Object.hasOwn(working.cards, cardId)) {
+              return { ok: false, error: 'INVALID_CARD', failedIndex: i, message: 'Invalid or duplicate card id' };
+            }
+            const highest = Object.values(working.cards).reduce(
+              (z, other) => other.boardId === boardId ? Math.max(z, other.zIndex) : z,
+              0,
+            );
+            const now = Date.now();
+            const init = defaults(op.cardType);
+            const candidate = {
+              width: 240,
+              ...init,
+              zIndex: highest + 1,
+              order: 0,
+              x: op.x ?? data?.x ?? 0,
+              y: op.y ?? data?.y ?? 0,
+              ...data,
+              type: op.cardType,
+              id: cardId,
+              boardId,
+              columnId,
+              ...(op.cardType === 'board' ? init : {}),
+              createdAt: now,
+              updatedAt: now,
+            };
+            const parsed = backup.cardSchema.safeParse(candidate);
+            if (!parsed.success) {
+              return { ok: false, error: 'INVALID_CARD', failedIndex: i, message: 'Card schema validation failed' };
+            }
+            const card = normalizeCard(parsed.data);
+            const boards = card.type === 'board'
+              ? { ...working.boards, [card.targetBoardId]: createBoard(card.targetBoardId, boardId, 'Untitled board') }
+              : working.boards;
+            const cards = { ...working.cards };
+            placeCard(cards, card, undefined, data?.order ?? Infinity);
+            working = { ...working, boards, cards };
+            createdCardIds.push(card.id);
+            affected.add(card.id);
+            break;
+          }
+          case 'update': {
+            const old = working.cards[op.cardId];
+            if (!old) {
+              return { ok: false, error: 'CARD_NOT_FOUND', failedIndex: i, message: 'Card not found: ' + op.cardId };
+            }
+            if (op.patch.type && op.patch.type !== old.type) {
+              return { ok: false, error: 'TYPE_MISMATCH', failedIndex: i, message: 'Card type cannot be changed via update' };
+            }
+            if (positionLockedChange(old, op.patch) || sizeLockedChange(old, op.patch)) {
+              return { ok: false, error: 'CARD_LOCKED', failedIndex: i, message: 'Card position or size is locked' };
+            }
+            const boardId = op.patch.boardId ?? old.boardId;
+            const columnId = op.patch.columnId === undefined ? old.columnId : op.patch.columnId;
+            if (!accepts(working, old.type, boardId, columnId)) {
+              return { ok: false, error: 'INVALID_PARENT', failedIndex: i, message: 'Invalid card parent' };
+            }
+            const data = { ...old, ...op.patch, id: op.cardId, boardId, columnId, createdAt: old.createdAt, updatedAt: Date.now() };
+            if (old.type === 'board') Object.assign(data, { targetBoardId: old.targetBoardId });
+            const parsed = backup.cardSchema.safeParse(data);
+            if (!parsed.success) {
+              return { ok: false, error: 'INVALID_CARD', failedIndex: i, message: 'Card patch validation failed' };
+            }
+            const card = normalizeCard(parsed.data);
+            const index = op.patch.order ?? (old.columnId === columnId ? old.order : Infinity);
+            const next = transfer(working, card, old, index);
+            if (!next) {
+              return { ok: false, error: 'INVARIANT_VIOLATION', failedIndex: i, message: 'Transfer violated board hierarchy' };
+            }
+            working = { ...next, trash: working.trash };
+            affected.add(op.cardId);
+            break;
+          }
+          case 'replace': {
+            const old = working.cards[op.cardId];
+            if (!old) {
+              return { ok: false, error: 'CARD_NOT_FOUND', failedIndex: i, message: 'Card not found: ' + op.cardId };
+            }
+            if (op.nextCard.id !== op.cardId) {
+              return { ok: false, error: 'INVALID_CARD', failedIndex: i, message: 'Replacement card id mismatch' };
+            }
+            const containerChange = (old.type === 'board' || old.type === 'column' || op.nextCard.type === 'board' || op.nextCard.type === 'column')
+              && old.type !== op.nextCard.type;
+            if (containerChange) {
+              return { ok: false, error: 'INVARIANT_VIOLATION', failedIndex: i, message: 'Cannot replace container card type in-place' };
+            }
+            if (positionLockedChange(old, op.nextCard) || sizeLockedChange(old, op.nextCard)) {
+              return { ok: false, error: 'CARD_LOCKED', failedIndex: i, message: 'Card position or size is locked' };
+            }
+            if (!accepts(working, op.nextCard.type, op.nextCard.boardId, op.nextCard.columnId)) {
+              return { ok: false, error: 'INVALID_PARENT', failedIndex: i, message: 'Invalid replacement card parent' };
+            }
+            const candidate = {
+              ...op.nextCard,
+              id: op.cardId,
+              createdAt: old.createdAt,
+              updatedAt: Date.now(),
+              ...(old.lockedPosition && op.nextCard.lockedPosition === undefined ? { lockedPosition: true } : {}),
+              ...(old.lockedSize && op.nextCard.lockedSize === undefined ? { lockedSize: true } : {}),
+              ...(old.lockedSize && op.nextCard.lockedSize !== false && op.nextCard.minHeight === undefined && old.minHeight !== undefined
+                ? { minHeight: old.minHeight }
+                : {}),
+              ...(old.type === 'board' ? { targetBoardId: old.targetBoardId } : {}),
+            };
+            const parsed = backup.cardSchema.safeParse(candidate);
+            if (!parsed.success) {
+              return { ok: false, error: 'INVALID_CARD', failedIndex: i, message: 'Replacement card validation failed' };
+            }
+            const card = normalizeCard(parsed.data);
+            const index = op.nextCard.order ?? (old.columnId === card.columnId ? old.order : Infinity);
+            const next = transfer(working, card, old, index);
+            if (!next) {
+              return { ok: false, error: 'INVARIANT_VIOLATION', failedIndex: i, message: 'Replacement violated board hierarchy' };
+            }
+            working = { ...next, trash: working.trash };
+            affected.add(op.cardId);
+            break;
+          }
+          case 'delete': {
+            const validIds = [...new Set(op.cardIds)];
+            if (!validIds.length || validIds.some(id => !Object.hasOwn(working.cards, id))) {
+              return { ok: false, error: 'CARD_NOT_FOUND', failedIndex: i, message: 'Card not found for delete' };
+            }
+            const after = cascade(working, validIds);
+            if (op.mode === 'hard') {
+              working = { ...after, trash: working.trash };
+            } else {
+              const entry = buildTrashEntry(working, after, validIds);
+              working = { ...after, trash: [entry, ...working.trash].slice(0, 50) };
+            }
+            for (const id of validIds) affected.add(id);
+            break;
+          }
+          case 'createLine': {
+            const from = working.cards[op.fromCardId];
+            const to = working.cards[op.toCardId];
+            if (!from || !to || from === to || from.boardId !== to.boardId) {
+              return { ok: false, error: 'INVALID_LINE', failedIndex: i, message: 'Invalid line endpoints' };
+            }
+            const now = Date.now();
+            const lineId = crypto.randomUUID();
+            const parsed = backup.lineSchema.safeParse({
+              endMarker: 'arrow',
+              ...op.patch,
+              id: lineId,
+              boardId: from.boardId,
+              fromCardId: op.fromCardId,
+              toCardId: op.toCardId,
+              style: op.style ?? 'straight',
+              createdAt: now,
+              updatedAt: now,
+            });
+            if (!parsed.success) {
+              return { ok: false, error: 'INVALID_LINE', failedIndex: i, message: 'Line schema validation failed' };
+            }
+            working = { ...working, lines: { ...working.lines, [lineId]: parsed.data } };
+            createdLineIds.push(lineId);
+            break;
+          }
+          case 'updateLine': {
+            const old = working.lines[op.lineId];
+            if (!old) {
+              return { ok: false, error: 'LINE_NOT_FOUND', failedIndex: i, message: 'Line not found: ' + op.lineId };
+            }
+            const fromCardId = op.patch.fromCardId ?? old.fromCardId;
+            const toCardId = op.patch.toCardId ?? old.toCardId;
+            const from = working.cards[fromCardId];
+            const to = working.cards[toCardId];
+            if (!from || !to || fromCardId === toCardId || from.boardId !== old.boardId || to.boardId !== old.boardId) {
+              return { ok: false, error: 'INVALID_LINE', failedIndex: i, message: 'Invalid line endpoints' };
+            }
+            const parsed = backup.lineSchema.safeParse({
+              ...old,
+              ...op.patch,
+              id: op.lineId,
+              boardId: old.boardId,
+              fromCardId,
+              toCardId,
+              createdAt: old.createdAt,
+              updatedAt: Date.now(),
+            });
+            if (!parsed.success) {
+              return { ok: false, error: 'INVALID_LINE', failedIndex: i, message: 'Line patch validation failed' };
+            }
+            working = { ...working, lines: { ...working.lines, [op.lineId]: parsed.data } };
+            break;
+          }
+          case 'deleteLine': {
+            if (!Object.hasOwn(working.lines, op.lineId)) {
+              return { ok: false, error: 'LINE_NOT_FOUND', failedIndex: i, message: 'Line not found: ' + op.lineId };
+            }
+            const lines = { ...working.lines };
+            delete lines[op.lineId];
+            working = { ...working, lines };
+            break;
+          }
+        }
+      }
+
+      change(working, options?.historyKey ?? '', options?.recordHistory ?? true);
+      if (options?.selectCardIds !== undefined) {
+        const nextState = get();
+        const candidateIds = options.selectCardIds === 'created'
+          ? createdCardIds.filter(id => nextState.cards[id]?.boardId === nextState.activeBoardId)
+          : options.selectCardIds.filter(id => Object.hasOwn(nextState.cards, id));
+        if (options.selectCardIds !== 'created' || candidateIds.length) {
+          set({ selectedCardIds: [...new Set(candidateIds)], selectedLineId: null });
+        }
+      }
+      return { ok: true, createdCardIds, createdLineIds, affectedCardIds: [...affected] };
+    }
+
+    function titledPasteCard(card: Card, sourceUrl: string, title: string): Card | null {
+      if ((card.type !== 'media' && card.type !== 'link') || !card.autoTitle) return null;
+      if (resolveMediaLink(card.url)?.sourceUrl !== sourceUrl || card.title === title) return null;
+      const parsed = backup.cardSchema.safeParse({ ...card, title, updatedAt: Date.now() });
+      return parsed.success ? normalizeCard(parsed.data) : null;
+    }
+
+    function rewritePastedTitle(cards: Cards, id: CardId, sourceUrl: string, title: string): Cards | null {
+      const card = cards[id];
+      if (!card) return null;
+      const next = titledPasteCard(card, sourceUrl, title);
+      return next ? { ...cards, [id]: next } : null;
+    }
+
+    // Merge into copies of the live card and of history frames that still wait
+    // for an automatic name. Never mutate a snapshot object undo also holds.
+    function applyPastedMediaTitle(id: CardId, sourceUrl: string, title: string) {
+      if (!editable()) return;
+      const clean = title.trim();
+      if (!clean) return;
+      for (let index = 0; index < past.length; index += 1) {
+        const cards = rewritePastedTitle(past[index].cards, id, sourceUrl, clean);
+        if (cards) past[index] = { ...past[index], cards };
+      }
+      for (let index = 0; index < future.length; index += 1) {
+        const cards = rewritePastedTitle(future[index].cards, id, sourceUrl, clean);
+        if (cards) future[index] = { ...future[index], cards };
+      }
+      const state = get();
+      const cards = rewritePastedTitle(state.cards, id, sourceUrl, clean);
+      if (cards) apply({ ...entities(state), cards });
     }
 
     const emptySelection = { selectedCardIds: [], selectedLineId: null, connectingFromCardId: null };
@@ -379,6 +701,15 @@ export function createWorkspaceStore(seedFactory: () => WorkspaceSnapshot = crea
         return id;
       },
       updateCard,
+      commitCardTransaction,
+      hasAssetReference(assetId) {
+        if (archived.has(assetId)) return true;
+        if (db.referencedAssets(get()).has(assetId)) return true;
+        for (const frame of past) if (db.referencedAssets(frame).has(assetId)) return true;
+        for (const frame of future) if (db.referencedAssets(frame).has(assetId)) return true;
+        return false;
+      },
+      applyPastedMediaTitle,
       moveCards(updates, record = true, raise = false) {
         const state = get();
         const cards = { ...state.cards };
@@ -386,7 +717,7 @@ export function createWorkspaceStore(seedFactory: () => WorkspaceSnapshot = crea
         const movedSet = new Set<CardId>();
         for (const { id, x, y } of updates) {
           const card = cards[id];
-          if (card && card.columnId === null && Number.isFinite(x) && Number.isFinite(y)) {
+          if (card && !card.lockedPosition && card.columnId === null && Number.isFinite(x) && Number.isFinite(y)) {
             cards[id] = { ...card, x, y, updatedAt: Date.now() };
             ids.push(id);
             movedSet.add(id);
@@ -418,8 +749,8 @@ export function createWorkspaceStore(seedFactory: () => WorkspaceSnapshot = crea
           const card = state.cards[rect.id];
           if (!card || card.boardId !== state.activeBoardId || card.columnId !== null ||
               card.x !== rect.x || card.y !== rect.y || !(rect.width > 0 && rect.height > 0)) return [];
-          return [{ ...rect, zIndex: card.zIndex }];
-        }));
+          return [{ ...rect, zIndex: card.lockedPosition ? -1_000_000_000 + card.zIndex : card.zIndex }];
+        })).filter(({ id }) => !state.cards[id]?.lockedPosition);
         if (!updates.length) return;
         const cards = { ...state.cards };
         for (const { id, x, y } of updates) {
@@ -430,14 +761,15 @@ export function createWorkspaceStore(seedFactory: () => WorkspaceSnapshot = crea
         apply({ ...entities(state), cards });
       },
       moveCardToColumn(id, columnId, index) {
-        if (get().cards[id]?.type !== 'column' && get().cards[columnId]?.type === 'column') {
+        const card = get().cards[id];
+        if (card && !card.lockedPosition && card.type !== 'column' && get().cards[columnId]?.type === 'column') {
           updateCard(id, { columnId, boardId: get().cards[columnId].boardId, order: Math.max(0, Math.trunc(index)) });
         }
       },
       detachCardFromColumn(id, x, y) {
         const state = get();
         const card = state.cards[id];
-        if (!card?.columnId) return;
+        if (!card?.columnId || card.lockedPosition) return;
         const highest = Object.values(state.cards).reduce((z, other) => other.boardId === card.boardId ? Math.max(z, other.zIndex) : z, 0);
         updateCard(id, { columnId: null, x, y, order: 0, zIndex: highest + 1 });
       },
@@ -449,29 +781,7 @@ export function createWorkspaceStore(seedFactory: () => WorkspaceSnapshot = crea
         const validIds = [...new Set(ids)].filter(id => Object.hasOwn(state.cards, id));
         if (!editable() || !validIds.length) return;
         const after = cascade(state, validIds);
-        const removedCards: Record<CardId, Card> = {};
-        const removedBoards: Record<BoardId, Board> = {};
-        const removedLines: Record<LineId, ConnectorLine> = {};
-        for (const [id, card] of Object.entries(state.cards)) if (!after.cards[id]) removedCards[id] = card;
-        for (const [id, board] of Object.entries(state.boards)) if (!after.boards[id]) removedBoards[id] = board;
-        for (const [id, line] of Object.entries(state.lines)) if (!after.lines[id]) removedLines[id] = line;
-        const first = state.cards[validIds[0]];
-        const originBoardId = first.boardId;
-        const originBoardTitle = originBoardId === 'unsorted' ? '未整理' : (state.boards[originBoardId]?.title ?? '首页');
-        const summary = validIds.length === 1
-          ? summarizeCard(first, state.boards)
-          : `${summarizeCard(first, state.boards)} 等 ${validIds.length} 项`;
-        const entry: TrashEntry = {
-          id: crypto.randomUUID(),
-          deletedAt: Date.now(),
-          originBoardId,
-          originBoardTitle,
-          summary,
-          rootCardIds: validIds,
-          boards: removedBoards,
-          cards: removedCards,
-          lines: removedLines,
-        };
+        const entry = buildTrashEntry(state, after, validIds);
         const trash = [entry, ...state.trash].slice(0, 50);
         change({ ...after, trash });
       },
@@ -552,9 +862,26 @@ export function createWorkspaceStore(seedFactory: () => WorkspaceSnapshot = crea
         const cards = { ...state.cards };
         const boards = { ...state.boards };
         const lines = { ...state.lines };
-        for (const board of copies.boards) boards[board.id] = board;
-        for (const card of copies.cards) cards[card.id] = card;
-        for (const line of copies.lines) lines[line.id] = line;
+        for (const board of copies.boards) {
+          const parsed = backup.boardSchema.safeParse(board);
+          if (!parsed.success) return [];
+          boards[parsed.data.id] = parsed.data;
+        }
+        for (const card of copies.cards) {
+          const parsed = backup.cardSchema.safeParse(card);
+          if (!parsed.success) return [];
+          cards[parsed.data.id] = normalizeCard(parsed.data);
+        }
+        for (const line of copies.lines) {
+          const parsed = backup.lineSchema.safeParse(line);
+          if (!parsed.success) return [];
+          const from = cards[parsed.data.fromCardId];
+          const to = cards[parsed.data.toCardId];
+          if (!from || !to || from === to || from.boardId !== parsed.data.boardId || to.boardId !== parsed.data.boardId) {
+            return [];
+          }
+          lines[parsed.data.id] = parsed.data;
+        }
         change({ boards, cards, lines });
         set({ selectedCardIds: copies.rootIds, selectedLineId: null });
         return copies.rootIds;
