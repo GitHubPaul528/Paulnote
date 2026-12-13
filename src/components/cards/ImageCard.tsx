@@ -10,11 +10,12 @@ import type { ImageCard as ImageData } from '../../types/workspace';
 import { CardFrame, field, revealTools, toolButton, type CardProps } from './CardFrame';
 import { ImageAnnotationLayer, ImageLightbox } from './ImageLightbox';
 
-function AssetImage({ card, assetId, footer }: { card: ImageData; assetId: string; footer: boolean }) {
-  const [url, setURL] = useState<string | null | undefined>(undefined);
+function AssetImage({ card, assetId, footer, previewUrl }: { previewUrl?: string; card: ImageData; assetId: string; footer: boolean }) {
+  const [url, setURL] = useState<string | null | undefined>(previewUrl);
   const [expanded, setExpanded] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   useEffect(() => {
+    if (previewUrl !== undefined) { setURL(previewUrl); return; }
     let revision = 0;
     function load() {
       const request = ++revision;
@@ -30,7 +31,7 @@ function AssetImage({ card, assetId, footer }: { card: ImageData; assetId: strin
       if (state.saveStatus === 'saved' && (previous.saveStatus !== 'saved' || state.cards !== previous.cards)) load();
     });
     return () => { revision++; unsubscribe(); };
-  }, [assetId]);
+  }, [assetId, previewUrl]);
   const ratio = card.naturalWidth > 0 && card.naturalHeight > 0 ? card.naturalWidth + ' / ' + card.naturalHeight : undefined;
   return url ? <div className={'relative overflow-hidden ' + (footer ? 'rounded-t-(--radius-card)' : 'rounded-(--radius-card)')}>
     <img src={url} alt={card.title || card.caption || '图片'} draggable={false} onError={() => setURL(null)}
@@ -76,7 +77,7 @@ function EmptyImage({ id }: { id: string }) {
   </>;
 }
 
-export function ImageCard({ card, ...frame }: CardProps<ImageData>) {
+export function ImageCard({ card, previewUrl, ...frame }: CardProps<ImageData> & { previewUrl?: string }) {
   const update = useWorkspaceStore(state => state.updateCard);
   const [adding, setAdding] = useState(false);
   const [focused, setFocused] = useState<'title' | 'caption' | null>(null);
@@ -94,7 +95,7 @@ export function ImageCard({ card, ...frame }: CardProps<ImageData>) {
   return <CardFrame card={card} {...frame} actions={card.assetId && (!hasTitle || !hasCaption) &&
     <button type="button" className={toolButton} aria-label="添加标题或说明" data-tooltip="添加标题或说明"
       onClick={() => setAdding(true)}><Captions size={14} /></button>}>
-    {card.assetId ? <AssetImage key={card.assetId} assetId={card.assetId} card={card} footer={footer} /> : <EmptyImage id={card.id} />}
+    {card.assetId ? <AssetImage previewUrl={previewUrl} key={card.assetId} assetId={card.assetId} card={card} footer={footer} /> : <EmptyImage id={card.id} />}
     {footer && <div className="grid min-w-0 grid-cols-1 gap-0.5 border-t border-(--border-card) px-3 py-2"
       onBlur={event => {
         setFocused(null);

@@ -1,84 +1,68 @@
 import { useWorkspaceStore, type WorkspaceState } from '../store/useWorkspaceStore';
-import type { BoardId, CardId, ColumnCard, NoteCard, TableCard, TodoCard } from '../types/workspace';
+import type { BoardId, CardTransactionOp } from '../types/workspace';
+
+type Layout = {
+  id: string;
+  title: string;
+  columns: boolean;
+  slots: { title: string; x: number; y: number }[];
+  edges: [number, number][];
+};
 
 export const BOARD_TEMPLATES = [
-  { id: 'comparison', title: '对比双栏' },
-  { id: 'writing', title: '写作选题网格' },
-  { id: 'moodboard', title: '视觉情绪板' },
-  { id: 'tracker', title: '结构化表格' },
-] as const;
+  { id: 'comparison', title: '双栏对照', columns: true,
+    slots: ['方案 A', '方案 B'].map((title, i) => ({ title, x: i * 352, y: 0 })), edges: [] },
+  { id: 'kanban', title: '任务看板', columns: true,
+    slots: ['待办', '进行中', '已完成'].map((title, i) => ({ title, x: i * 304, y: 0 })), edges: [] },
+  { id: 'matrix', title: '优先级四象限', columns: true,
+    slots: ['重要且紧急', '重要不紧急', '紧急不重要', '不重要不紧急'].map((title, i) =>
+      ({ title, x: i % 2 * 312, y: Math.floor(i / 2) * 240 })), edges: [] },
+  { id: 'map', title: '中心发散', columns: false,
+    slots: [
+      { title: '中心主题', x: 320, y: 112 },
+      { title: '分支一', x: 0, y: 0 }, { title: '分支二', x: 640, y: 0 },
+      { title: '分支三', x: 0, y: 224 }, { title: '分支四', x: 640, y: 224 },
+    ], edges: [[0, 1], [0, 2], [0, 3], [0, 4]] },
+] as const satisfies readonly Layout[];
 
 export type BoardTemplateId = (typeof BOARD_TEMPLATES)[number]['id'];
 
-type TemplateStore = { getState: () => WorkspaceState };
-type CardInit = NonNullable<Parameters<WorkspaceState['createCard']>[1]['initialData']>;
-
-const columnWidth = 280;
-const origin = 48;
-const strideX = 360;
-const strideY = 320;
-
-function init<T>(data: Partial<T>): CardInit {
-  return data as CardInit;
-}
-
-function addColumn(state: WorkspaceState, boardId: BoardId, title: string, x: number, y: number) {
-  const initialData: Partial<ColumnCard> = { title, width: columnWidth, collapsed: false };
-  return state.createCard('column', { boardId, x, y, initialData: init(initialData) });
-}
-
-function addNote(state: WorkspaceState, boardId: BoardId, html: string, x: number, y: number, columnId: CardId | null = null, width = 240) {
-  const initialData: Partial<NoteCard> = { html, width };
-  return state.createCard('note', { boardId, columnId, x, y, initialData: init(initialData) });
-}
-
-function comparison(state: WorkspaceState, boardId: BoardId) {
-  const left = addColumn(state, boardId, '来源 / 条目', origin, origin);
-  const source = addNote(state, boardId, '原始材料：文章、摘录或链接', 0, 0, left);
-  const right = addColumn(state, boardId, '说明 / 笔记', origin + strideX, origin);
-  const note = addNote(state, boardId, '我的判断：哪里有用，哪里不够', 0, 0, right);
-  state.createLine(source, note, 'straight');
-}
-
-function writing(state: WorkspaceState, boardId: BoardId) {
-  const cells = [
-    ['选题', '读者读完应该记住的一句话'],
-    ['素材', '例子、引文、自己的经历'],
-    ['大纲', '开头、转折、收束'],
-    ['成稿', '先写最有把握的一段'],
-  ] as const;
-  cells.forEach(([title, html], index) => {
-    const columnId = addColumn(state, boardId, title, origin + (index % 2) * strideX, origin + Math.floor(index / 2) * strideY);
-    addNote(state, boardId, html, 0, 0, columnId);
-  });
-}
-
-function moodboard(state: WorkspaceState, boardId: BoardId) {
-  const items = ['主参考图', '配色', '材质与字体', '不想要的感觉'].map(text => ({
-    id: crypto.randomUUID(), text, done: false,
-  }));
-  const initialData: Partial<TodoCard> = { title: '收集清单', items, width: columnWidth };
-  state.createCard('todo', { boardId, x: origin, y: origin, initialData: init(initialData) });
-  addNote(state, boardId, '主图：把参考图拖到这张卡片旁边', origin + strideX, origin, null, 260);
-  addNote(state, boardId, '细节：材质、光线、局部', origin + strideX * 2, origin, null, 260);
-}
-
-function tracker(state: WorkspaceState, boardId: BoardId) {
-  addNote(state, boardId, '先写清这张表在跟什么、做到哪一步算完成。', origin, origin, null, 420);
-  const initialData: Partial<TableCard> = {
-    width: 640,
-    headers: ['序号', '项目', '日期', '备注'],
-    rows: [[{ text: '' }, { text: '' }, { text: '' }, { text: '' }]],
-  };
-  state.createCard('table', { boardId, x: origin, y: origin + 220, initialData: init(initialData) });
-}
-
-const builders: Record<BoardTemplateId, (state: WorkspaceState, boardId: BoardId) => void> = {
-  comparison, writing, moodboard, tracker,
-};
-
-export function applyBoardTemplate(boardId: BoardId, templateId: BoardTemplateId, store: TemplateStore = useWorkspaceStore) {
+export function applyBoardTemplate(boardId: BoardId, templateId: BoardTemplateId,
+  store: { getState: () => WorkspaceState } = useWorkspaceStore,
+  canvas?: { heights: Map<string, number>; height: number }) {
   const state = store.getState();
-  if (!state.boards[boardId]) throw new Error('Board is unavailable.');
-  builders[templateId](state, boardId);
+  const board = state.boards[boardId];
+  const layout = BOARD_TEMPLATES.find(t => t.id === templateId);
+  if (!board || !layout) throw new Error('Board or layout unavailable.');
+  const { x, y, zoom } = board.viewport;
+  const roots = Object.values(state.cards).filter(c => c.boardId === boardId && !c.columnId);
+  const left = (48 - x) / zoom;
+  // Keep each batch below the entire board, even when a tall column is offscreen.
+  const bottom = roots.reduce((edge, c) => {
+    const height = canvas?.heights.get(c.id) ?? Math.max(c.minHeight ?? 0, c.type === 'column' ? 180 : 96);
+    return Math.max(edge, c.y + height);
+  }, -Infinity);
+  const top = Math.max((48 - y) / zoom, bottom + 48);
+  const ops: CardTransactionOp[] = [];
+  const ids = layout.slots.map(slot => {
+    const id = crypto.randomUUID();
+    const pos = { id, boardId, x: left + slot.x, y: top + slot.y };
+    if (layout.columns) {
+      ops.push({ op: 'create', cardType: 'column', ...pos, initialData: { width: 272, title: slot.title } });
+      ops.push({ op: 'create', cardType: 'note', boardId, columnId: id, initialData: { html: '' } });
+    } else {
+      ops.push({ op: 'create', cardType: 'note', ...pos, initialData: { width: 232, html: slot.title } });
+    }
+    return id;
+  });
+  for (const [from, to] of layout.edges) {
+    ops.push({ op: 'createLine', fromCardId: ids[from], toCardId: ids[to], style: 'straight' });
+  }
+  const result = state.commitCardTransaction(ops);
+  if (result.ok && canvas && roots.length) {
+    const groupHeight = Math.max(...layout.slots.map(s => s.y)) + (layout.columns ? 144 : 64);
+    const visibleTop = Math.max(canvas.height * 0.35, canvas.height - 80 - groupHeight * zoom);
+    if (top * zoom + y > visibleTop) state.setViewport(boardId, { x, y: visibleTop - top * zoom, zoom });
+  }
+  return result;
 }

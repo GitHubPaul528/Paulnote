@@ -45,8 +45,6 @@ export function DotGridCanvas({ canvasRef, children, overlay, onOpenUnsorted, on
   const error = useExternalDrop(canvasRef);
   const unsorted = useWorkspaceStore(s => Object.values(s.cards).filter(card => card.boardId === 'unsorted' && card.columnId === null).length);
   const activeBoardId = useWorkspaceStore(s => s.activeBoardId);
-  const showTemplates = useWorkspaceStore(s => s.activeBoardId !== 'home'
-    && !Object.values(s.cards).some(card => card.boardId === s.activeBoardId));
   const { x, y, zoom } = viewport;
   const focusNote = useRef<string | null>(null);
   const selection = useWorkspaceStore(s => s.selectedCardIds);
@@ -80,7 +78,7 @@ export function DotGridCanvas({ canvasRef, children, overlay, onOpenUnsorted, on
       <button type="button" data-canvas-overlay className={pill + ' right-4 top-4 hover:bg-(--bg-hover)'} onClick={onOpenUnsorted}>
         <Inbox size={15} aria-hidden="true" />未整理（{unsorted} 张卡片）
       </button>
-      {!drawMode && <div data-canvas-overlay className="tool-popover max-w-full overflow-x-auto absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 cursor-default items-center gap-0.5 p-1">
+      {!drawMode && <div data-canvas-overlay className="tool-popover w-max max-w-full overflow-x-auto [scrollbar-width:none] absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 cursor-default items-center gap-0.5 p-1">
         <div role="group" aria-label="画布操作" className="flex gap-0.5">
           {([['框选', MousePointer2, false], ['拖动画布', Hand, true]] as const).map(([label, Icon, pan]) =>
             <button key={label} type="button" aria-label={label} aria-pressed={panMode === pan}
@@ -89,12 +87,12 @@ export function DotGridCanvas({ canvasRef, children, overlay, onOpenUnsorted, on
               <Icon size={16} aria-hidden="true" />
             </button>)}
         </div>
+        <BoardTemplateStrip key={"layouts-" + activeBoardId} boardId={activeBoardId} />
         <BoardSceneGallery key={activeBoardId} boardId={activeBoardId} />
         <ReplaceImage />
         <ColumnDestination />
-        <output className="mx-1.5 border-l border-(--border-chrome) pl-2.5 text-meta tabular-nums text-(--text-secondary)" aria-live="off">{Math.round(zoom * 100)}%</output>
+        <output className="mx-1.5 hidden sm:block border-l border-(--border-chrome) pl-2.5 text-meta tabular-nums text-(--text-secondary)" aria-live="off">{Math.round(zoom * 100)}%</output>
       </div>}
-      {showTemplates && <BoardTemplateStrip boardId={activeBoardId} />}
       {error && <p role="alert" data-canvas-overlay className="absolute bottom-4 left-4 rounded bg-(--bg-card) px-3 py-2 text-meta text-(--accent-danger)">{localizeImageError(error)}</p>}
       {overlay && <div data-canvas-overlay className="pointer-events-none absolute inset-0 [&>*]:pointer-events-auto">{overlay}</div>}
     </div>

@@ -114,7 +114,7 @@ export function NoteCard({ card, ...frame }: CardProps<Note>) {
   const palette = useRef<ReturnType<typeof readPalette> | null>(null);
   const range = useRef<Range | null>(null);
   const clickPoint = useRef<{ x: number; y: number } | null>(null);
-  const [editing, setEditing] = useState(() => !card.html && Date.now() - card.createdAt < 1500);
+  const [editing, setEditing] = useState(() => !card.columnId && !card.html && Date.now() - card.createdAt < 1500);
   const [focused, setFocused] = useState(false);
   const [marks, setMarks] = useState<FormatState>({});
 

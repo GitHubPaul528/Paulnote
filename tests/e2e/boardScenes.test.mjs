@@ -23,6 +23,18 @@ it('opens and edits every built-in scene on the offline workspace canvas', async
       await run(async () => {
         window.tick = () =>
           new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+        window.chooseScene = async (id, mode = 0) => {
+          document.querySelector('[data-scene="' + id + '"] button').click();
+          await tick();
+          const preview = document.querySelector('[data-scene-preview]');
+          if (!preview?.querySelector('[data-card-id]')) throw Error('missing native preview ' + id);
+          if (mode) {
+            document.querySelector('[data-mode=structure]').click();
+            await tick();
+            if (preview.isConnected || document.querySelector('[data-scene-preview] img')) throw Error('structure');
+          }
+          document.querySelector('[data-create-scene]').click();
+        };
         window.openLibrary = async () => {
           Array.from(document.querySelectorAll('button'))
             .find((b) => b.textContent === '模板库')
@@ -47,6 +59,16 @@ it('opens and edits every built-in scene on the offline workspace canvas', async
     });
     expect(
       await run(async () => {
+        await tick();
+        const layouts = document.querySelector('[aria-label="快捷布局"]');
+        const bar = layouts.parentElement;
+        if (layouts.querySelectorAll('button').length !== 4 || bar.scrollWidth > bar.clientWidth) throw Error('toolbar overflow ' + bar.scrollWidth + '/' + bar.clientWidth);
+        const before = state().cards;
+        const icon = layouts.querySelector('[aria-label="任务看板"]');
+        icon.focus();
+        await new Promise(resolve => setTimeout(resolve, 260));
+        if (!document.querySelector('[role=tooltip] svg') || state().cards !== before) throw Error('focus preview');
+        icon.blur();
         await openLibrary();
         const dialog = document.querySelector('dialog[open]');
         for (const theme of ['light', 'warm', 'dark']) {
@@ -85,6 +107,12 @@ it('opens and edits every built-in scene on the offline workspace canvas', async
       const before = await state().exportBackupJSON();
       await openLibrary();
       const ids = [...document.querySelectorAll('[data-scene]')].map((el) => el.dataset.scene);
+      document.querySelector('[data-scene=kyoto] button').click();
+      await tick();
+      document.querySelector('[data-mode=structure]').click();
+      await tick();
+      document.querySelector('[aria-label="返回模板库"]').click();
+      await tick();
       document.querySelector('dialog[open]').close();
       await tick();
       if (
@@ -113,7 +141,7 @@ it('opens and edits every built-in scene on the offline workspace canvas', async
           state().navigateToBoard('home');
           await tick();
           await openLibrary();
-          document.querySelector('[data-scene="' + id + '"] button').click();
+          await chooseScene(id);
           for (let i = 0; i < 90 && state().activeBoardId === 'home'; i++) await tick();
           await tick();
           await Promise.all(
@@ -187,9 +215,10 @@ it('opens and edits every built-in scene on the offline workspace canvas', async
           state().navigateToBoard('home');
           await tick();
           await openLibrary();
-          document.querySelectorAll('[data-scene="' + id + '"] button')[mode].click();
+          await chooseScene(id, mode);
           for (let i = 0; i < 90 && state().activeBoardId === 'home'; i++) await tick();
           check(state().activeBoardId !== 'home', 'creation');
+          check(document.querySelectorAll('[aria-label="快捷布局"] button').length === 4, 'sub-board layouts');
           await tick();
           return state().activeBoardId;
         };
@@ -409,6 +438,8 @@ it('isolates undecodable and wrong-size JPEGs in development and rejects both du
     const errors = await page.evaluate(() => document.querySelector('dialog[open]').textContent);
     for (const failure of failures) expect(errors).toMatch(failure);
     await page.evaluate(() => document.querySelector('[data-scene="coast"] button').click());
+    await expect.poll(() => page.evaluate(() => !!document.querySelector('[data-create-scene]:enabled'))).toBe(true);
+    await page.evaluate(() => document.querySelector('[data-create-scene]').click());
     await expect
       .poll(() =>
         page.evaluate(
@@ -422,5 +453,46 @@ it('isolates undecodable and wrong-size JPEGs in development and rejects both du
     await chrome?.close();
     await server?.close();
     await rm(root, { recursive: true, force: true });
+  }
+}, 60000);
+
+it('appends each shortcut below measured content without changing the old cards or jumping sideways', async () => {
+  const server = await createServer({ server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' });
+  let chrome;
+  try {
+    await server.listen();
+    chrome = await openChrome();
+    const page = await chrome.page(server.resolvedUrls.local[0]);
+    await expect.poll(() => page.evaluate(() => !!document.querySelector('[data-canvas-root]')), {timeout:20000}).toBe(true);
+    await page.evaluate("import('/src/store/useWorkspaceStore.ts').then(m=>{window.state=m.useWorkspaceStore.getState})");
+    const counts = await page.evaluate(async () => {
+      const tick = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r())));
+      const entry = state().createCard('board', {boardId:'home'}); const id = state().cards[entry].targetBoardId;
+      state().navigateToBoard(id);
+      state().setViewport(id, { x: 12, y: 43, zoom: 0.8 });
+      state().createCard('note', {boardId:id, x:50, y:30, initialData:{html:'original',minHeight:312}});
+      await tick();
+      const roots = () => [...document.querySelectorAll('[data-canvas-world] > [data-card-id]')];
+      const counts = [];
+      for (const button of document.querySelectorAll('[aria-label="快捷布局"] button')) {
+        const old = roots();
+        const bottom = Math.max(...old.map(n => n.offsetTop+n.offsetHeight));
+        const before = state().cards;
+        button.click();
+        await tick();
+        const added = roots().filter(n => !before[n.dataset.cardId]);
+        if (!added.every(n => n.offsetTop >= bottom + 46)) throw Error('overlapping layout');
+        if (!old.every(n => before[n.dataset.cardId] === state().cards[n.dataset.cardId])) throw Error('changed original cards');
+        const view = state().boards[id].viewport;
+        if (view.x !== 12 || view.zoom !== 0.8 || bottom * view.zoom + view.y < 0) throw Error('lost context');
+        if (document.querySelector('[data-canvas-world] [contenteditable=true]')) throw Error('unexpected editor focus');
+        counts.push(added.length);
+      }
+      return counts;
+    });
+    expect(counts).toEqual([2,3,4,5]);
+  } finally {
+    await chrome?.close();
+    await server.close();
   }
 }, 60000);

@@ -10,6 +10,7 @@ import type { Card, ColumnCard as ColumnEntity } from '../../types/workspace';
 
 export interface ColumnCardProps {
   column: ColumnEntity;
+  previewCards?: Record<string, Card>;
   renderChildCard: (card: Card) => ReactNode;
   onDragStart?: PointerEventHandler<HTMLElement>;
   activeInsertIndex?: number | null;
@@ -17,8 +18,8 @@ export interface ColumnCardProps {
   draggingCardId?: string;
 }
 
-export function ColumnCard({ column, renderChildCard, onDragStart, activeInsertIndex, draggingCardId }: ColumnCardProps) {
-  const cards = useWorkspaceStore(s => s.cards);
+export function ColumnCard({ column, previewCards, renderChildCard, onDragStart, activeInsertIndex, draggingCardId }: ColumnCardProps) {
+  const cards = useWorkspaceStore(s => previewCards ?? s.cards);
   const selected = useWorkspaceStore(s => s.selectedCardIds.includes(column.id));
   const { updateCard, toggleColumnCollapse, bumpLayoutVersion } = useWorkspaceStore.getState();
   const children = Object.values(cards).filter(card => card.columnId === column.id).sort((a, b) => a.order - b.order);
