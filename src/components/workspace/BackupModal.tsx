@@ -172,32 +172,35 @@ export function BackupModal({ onClose }: { onClose: () => void }) {
       </div>
       <div hidden={tab !== 'backup'} id="panel-backup" role="tabpanel" aria-labelledby="tab-backup"
         className="min-h-0 overflow-y-auto overscroll-contain px-1 pb-1 wrap-anywhere">
-        <h3 className="text-ui font-semibold">手动备份整个工作区</h3>
-        <p className="mt-1 text-meta text-(--text-secondary)">包含所有看板、卡片、附件和回收站，保存为 .paulnote.json 文件。</p>
-        <button className={primary + ' mt-3'} disabled={busy}
-          onClick={() => void run(isSaveFilePickerSupported() ? saveToLocalFile : download)}>
-          <Download size={15} aria-hidden="true" />备份到本机
-        </button>
+        <section aria-label="手动备份" className="flex flex-wrap items-center justify-between gap-2">
+          <div className="min-w-48 flex-1">
+            <h3 className="text-ui font-semibold">手动备份整个工作区</h3>
+            <p className="mt-1 text-meta text-(--text-secondary)">所有看板、卡片、附件和回收站 · .paulnote.json</p>
+          </div>
+          <button className={primary + ' w-36'} disabled={busy}
+            onClick={() => void run(isSaveFilePickerSupported() ? saveToLocalFile : download)}>
+            <Download size={15} aria-hidden="true" />备份到本机
+          </button>
+        </section>
         {error && <p role="alert" className="mt-3 wrap-anywhere text-ui text-(--accent-danger)">{error}</p>}
         {(busy || status) && <p role="status" className="mt-3 wrap-anywhere text-ui text-(--text-secondary)">{busy ? '处理中…' : status}</p>}
-        <section className="my-4 border-y border-(--border-chrome) py-4" aria-labelledby="local-folder-sync-title">
-          <h3 id="local-folder-sync-title" className="text-ui font-semibold">本地文件夹自动同步</h3>
-          {sync.supported && !sync.folderName && !sync.pending && <p className="mt-1 text-meta text-(--text-secondary)">关联后，编辑内容会自动写入同一份备份文件。</p>}
+        <section className="my-3 flex flex-wrap items-center justify-between gap-2 border-y border-(--border-chrome) py-3 [@media(max-height:740px)]:my-1.5 [@media(max-height:740px)]:py-1.5" aria-labelledby="local-folder-sync-title">
+          <div className="min-w-48 flex-1">
+            <h3 id="local-folder-sync-title" className="text-ui font-semibold">本地文件夹自动同步</h3>
+            {sync.supported && !sync.folderName && !sync.pending && <p className="mt-1 text-meta text-(--text-secondary)">关联后，编辑内容会自动写入同一份备份文件。</p>}
+          </div>
           <FolderControls sync={sync} disabled={busy || sync.syncing || !!file} run={run} onComplete={action => {
             setStatus(action === 'restore' ? '工作区已恢复。' : '文件夹中的备份已替换。');
             void refreshHealth();
           }} />
           {sync.error && <p role="alert" className="mt-3 text-ui text-(--accent-danger)">{sync.error}</p>}
         </section>
-        <dl aria-busy={!health} className="mb-4 grid grid-cols-3 divide-x divide-(--border-chrome) text-center tabular-nums">
+        <dl aria-busy={!health} className="mb-3 [@media(max-height:740px)]:mb-1.5 grid grid-cols-3 divide-x divide-(--border-chrome) text-center tabular-nums">
           {[
             ['看板', health?.boardCount ?? '—'],
             ['卡片', health?.cardCount ?? '—'],
-            [
-              health ? '附件 · ' + formatBytes(health.attachments.deduplicatedBytes) : '附件',
-              health?.attachments.uniqueAssetCount ?? '—',
-            ],
-          ].map(([label, value]) => <div key={label} className="flex flex-col-reverse items-center gap-0.5 px-1">
+            ['附件', health?.attachments.uniqueAssetCount ?? '—'],
+          ].map(([label, value]) => <div key={label} className="flex flex-row-reverse items-baseline justify-center gap-2 px-1">
             <dt className="text-meta text-(--text-muted)">{label}</dt>
             <dd className="text-panel font-semibold">{value}</dd>
           </div>)}
@@ -206,7 +209,7 @@ export function BackupModal({ onClose }: { onClose: () => void }) {
         <section
           aria-labelledby="storage-usage-title"
           data-testid="storage-usage-section"
-          className="mb-4 rounded-lg border border-(--border-chrome) bg-(--bg-column-slot) p-3.5"
+          className="mb-3 [@media(max-height:740px)]:mb-1.5 rounded-lg border border-(--border-chrome) bg-(--bg-column-slot) px-3 py-2.5 [@media(max-height:740px)]:py-1.5"
         >
           <div className="flex items-baseline justify-between gap-2">
             <h3 id="storage-usage-title" className="text-ui font-semibold">空间占用估算</h3>
@@ -214,7 +217,7 @@ export function BackupModal({ onClose }: { onClose: () => void }) {
               {health ? `工作区约 ${formatBytes(health.workspaceEstimatedBytes)}` : '读取中…'}
             </span>
           </div>
-          <dl className="mt-2.5 space-y-1.5 text-meta tabular-nums">
+          <dl className="mt-2 space-y-1 text-meta tabular-nums">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <dt className="text-(--text-muted)">去重附件占用</dt>
               <dd className="text-(--text-primary)" data-testid="attachment-usage-value">
@@ -252,10 +255,10 @@ export function BackupModal({ onClose }: { onClose: () => void }) {
         <section
           aria-labelledby="backup-health-title"
           data-testid="backup-health-section"
-          className="mb-4 rounded-lg border border-(--border-chrome) bg-(--bg-column-slot) p-3.5"
+          className="rounded-lg border border-(--border-chrome) bg-(--bg-column-slot) px-3 py-2.5 [@media(max-height:740px)]:py-1.5"
         >
           <h3 id="backup-health-title" className="text-ui font-semibold">保存与备份记录</h3>
-          <dl className="mt-2.5 space-y-2 text-meta tabular-nums">
+          <dl className="mt-2 space-y-1.5 text-meta tabular-nums">
             <div className="flex flex-wrap items-baseline justify-between gap-2" data-testid="browser-save-status">
               <dt className="text-(--text-muted)">浏览器本地保存</dt>
               <dd className={health?.browserSave.status === 'error' ? 'text-(--accent-danger)' : 'text-(--text-primary)'}>
@@ -267,7 +270,7 @@ export function BackupModal({ onClose }: { onClose: () => void }) {
             <p className="text-meta text-(--text-muted)">
               清除网站数据会移除浏览器内的内容，请另存一份备份。
             </p>
-            <div className="flex flex-wrap items-baseline justify-between gap-2 border-t border-(--border-chrome) pt-2" data-testid="external-backup-status">
+            <div className="flex flex-wrap items-baseline justify-between gap-2" data-testid="external-backup-status">
               <dt className="text-(--text-muted)">最近成功外部备份</dt>
               <dd className={external?.status === 'never' ? 'font-medium text-(--accent-danger)' : 'font-medium text-(--text-primary)'}>
                 {!external ? '—'
@@ -283,7 +286,7 @@ export function BackupModal({ onClose }: { onClose: () => void }) {
               </dd>
             </div>
             {health?.unconfirmedDownload.lastInitiatedAt !== null && health?.unconfirmedDownload.lastInitiatedAt !== undefined && (
-              <div className="flex flex-wrap items-baseline justify-between gap-2 border-t border-(--border-chrome) pt-2" data-testid="unconfirmed-download-status">
+              <div className="flex flex-wrap items-baseline justify-between gap-2" data-testid="unconfirmed-download-status">
                 <dt className="text-(--text-muted)">最近发起浏览器下载</dt>
                 <dd className="text-(--text-secondary)">
                   {formatTimestamp(health.unconfirmedDownload.lastInitiatedAt)}（未确认落盘）
@@ -355,7 +358,7 @@ function FolderControls({ sync, disabled, run, onComplete }: {
       setConfirmation(null);
       if (completed) onComplete(action);
     };
-    return <fieldset disabled={disabled} className="mt-3 space-y-2">
+    return <fieldset disabled={disabled} className="w-full min-w-0 space-y-2">
       <legend className="break-all text-ui font-medium">{pending.folderName} / {SYNC_FILE_NAME}</legend>
       <p className="text-meta text-(--text-secondary) tabular-nums">
         文件修改时间 {formatTimestamp(pending.modifiedAt)} · {pending.boardCount} 个看板 · {pending.cardCount} 张卡片
@@ -381,7 +384,7 @@ function FolderControls({ sync, disabled, run, onComplete }: {
   const candidate = sync.candidateName;
   const connected = sync.status === 'connected';
   const folder = candidate ?? sync.folderName;
-  return <fieldset disabled={disabled} className="mt-3">
+  return <fieldset disabled={disabled} className="min-w-0 max-w-full">
     {folder && <p className="mb-1 break-words text-ui">{candidate ? '所选文件夹' : '已关联'}：{folder}</p>}
     {connected && !candidate && <p className="mb-2 text-meta text-(--text-muted) tabular-nums">
       {sync.syncing ? '正在同步…' : sync.lastSyncedAt ? '最近同步 ' + formatTimestamp(sync.lastSyncedAt) : '尚未同步'}
@@ -398,7 +401,7 @@ function FolderControls({ sync, disabled, run, onComplete }: {
       {candidate ?
         <button type="button" className={control} onClick={() => void run(cancelLocalFolderChoice)}>取消</button>
         : <>
-          <button type="button" className={control} onClick={() => void run(connectLocalFolder)}>
+          <button type="button" className={folder ? control : control + ' w-36 px-2'} onClick={() => void run(connectLocalFolder)}>
             <FolderOpen size={15} />{folder ? '更换文件夹' : '关联本地文件夹'}
           </button>
           {folder && <button type="button" className={control} onClick={() => void run(disconnectLocalFolder)}><Unlink size={15} />断开关联</button>}

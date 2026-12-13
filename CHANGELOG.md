@@ -5,6 +5,8 @@ All notable changes to Paulnote are curated here by release.<br>
 
 ## [Unreleased]
 
+- 备份操作、空间占用和保存记录在桌面端同屏显示。View backup actions, storage usage and save history together on desktop.
+
 - 备份、恢复和文档导入分栏显示，「备份到本机」自动选择保存方式。切换导入目标或导出格式时操作按钮保持原位。Backup, restore and import have separate tabs. One local backup action opens the save dialog or downloads the file. Import and export buttons stay in place.
 
 - 卡片和多选工具栏悬停 200 毫秒即可看到图标说明。Card and multi-selection tooltips now appear after 200 ms.

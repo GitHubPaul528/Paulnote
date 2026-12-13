@@ -214,6 +214,23 @@ it('deduplicates shared Blob usage, shows unknown quota instead of zero, and nev
   expect(await testIdText('external-backup-status')).toContain('从未完成外部备份');
   expect(await testIdText('unconfirmed-download-status')).toContain('未确认落盘');
 
+  for (const [width, height] of [[1280, 800], [1024, 720], [712, 768], [712, 680]]) {
+    await page.command('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+    const layout = await page.evaluate(() => {
+      const panel = document.querySelector('#panel-backup');
+      const last = panel.querySelector('[data-testid="unconfirmed-download-status"]');
+      const dialog = panel.closest('dialog');
+      return {
+        horizontal: panel.scrollWidth - panel.clientWidth,
+        vertical: panel.scrollHeight - panel.clientHeight,
+        outer: panel.parentElement.parentElement.scrollHeight - panel.parentElement.parentElement.clientHeight,
+        visible: last.getBoundingClientRect().bottom <= panel.getBoundingClientRect().bottom &&
+          dialog.getBoundingClientRect().bottom <= innerHeight,
+      };
+    });
+    expect(layout).toEqual({ horizontal: 0, vertical: 0, outer: 0, visible: true });
+  }
+
   // Initiating a browser download must still leave confirmed external backup as never backed up.
   const downloaded = await triggerBrowserDownload();
   expect(downloaded.app).toBe('paulnote');
@@ -226,7 +243,7 @@ it('confirms direct file export, preserves last confirmed time on cancel/deny/wr
   await openBackup();
   await expect.poll(() => testIdText('external-backup-status')).toContain('从未完成外部备份');
 
-  expect(await page.evaluate(() => [...document.querySelectorAll('#panel-backup > button')].map(b => b.textContent))).toEqual(['备份到本机']);
+  expect(await page.evaluate(() => [...document.querySelectorAll('#panel-backup [aria-label="手动备份"] button')].map(b => b.textContent))).toEqual(['备份到本机']);
   const before = await readdir(downloadDir);
   // Cancelled export before any backup keeps "从未完成外部备份".
   await page.evaluate(() => { window.healthFixture.saveMode = 'cancel'; });
