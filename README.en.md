@@ -14,16 +14,20 @@
 
 </div>
 
-## From a collection of links to a project board
+## Start a board or extend one
 
-Paulnote runs in your browser without an account or backend. Drag any of 12 card types onto an infinite canvas, connect related ideas with arrows and group cards in columns or nested boards.
+Paulnote runs in your browser without an account or backend. Open **Templates** in the bottom toolbar to preview 16 offline examples, from a Kyoto itinerary to a film storyboard. Create an independent board with the sample content or keep just the layout.
 
-| What you want to do | How to do it |
+To add to the current canvas, hover over any of the four quick layout icons. Click to insert below existing cards. Drag an arrow endpoint onto a card to attach it to the nearest edge.
+
+## Organize your work
+
+| Task | How to do it |
 | --- | --- |
 | Collect references | Paste a URL, color, table or checklist onto the canvas. If a link matches a saved card, jump to it or keep another copy. |
 | Turn notes into tasks | Right-click a note to convert it in place. Review potential losses before confirming. Connections stay attached and one undo restores the note. |
 | Tidy a board | Select several cards to arrange them in rows, columns or a grid. Copy compatible styles without copying the content. |
-| Plan your day | Press `⌘/Ctrl + K` to filter by tag, type or date. Open Today to check off overdue tasks and those due today or in the next seven days across boards. |
+| Plan your day | Press `⌘/Ctrl + K` to reopen a recent item or filter by scope, tag, type or date. Open Today to check off overdue tasks and those due today or in the next seven days across boards. |
 | Resume writing | Use the document outline to jump to a section. Reopen a long document on this device to pick up where you left off. |
 
 On a blank canvas, use `⌘/Ctrl + Shift + V` to paste plain text. With cards selected and a style copied using `⌘/Ctrl + Shift + C`, the same paste shortcut applies that style. Press `?` for shortcuts.
@@ -32,7 +36,9 @@ On a blank canvas, use `⌘/Ctrl + Shift + V` to paste plain text. With cards se
 
 Open Paulnote in Chrome or Edge on macOS or Windows and choose **Install Paulnote** in the address bar. After the first online load finishes caching, you can work offline. Preview updates before refreshing or reopen a deferred update from the toolbar.
 
-Boards and attachments live in this browser’s IndexedDB. Clearing site data can erase them. Open **Backup** to check attachment usage and the last confirmed external write. Export a `.paulnote.json` file and verify the download, or connect a local folder in a supported browser for automatic saves. A started download alone cannot confirm that the file reached disk.
+Boards and attachments live in this browser’s IndexedDB. Clearing site data can erase them. Open **Backup** to check attachment usage and the last confirmed external write. Use **Local backup** to save a `.paulnote.json` file and verify the download, or connect a local folder in a supported browser for automatic saves. A started download alone cannot confirm that the file reached disk.
+
+Use **Restore** for a workspace backup and **Import documents** for individual files.
 
 ### Online media
 

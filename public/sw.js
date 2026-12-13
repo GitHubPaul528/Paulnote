@@ -1,10 +1,10 @@
-const CACHE = 'paulnote-static-v16';
+const CACHE = 'paulnote-static-v17';
 // Refresh these highlights alongside the cache revision on every release.
 const RELEASE_NOTES = [
-  '粘贴内容可直接建卡，重复链接可定位原卡。右键转换卡片前可预览内容损失。',
-  '多选卡片可排成网格、复制样式，批量操作可一步撤销。',
-  '在搜索中查看跨看板待办，打开长文可从上次阅读位置继续。',
-  '备份面板显示附件占用和最近一次确认写入的外部备份。',
+  '16 套离线模板可先预览，再选择保留示例或仅保留布局。',
+  '四种快捷布局追加到已有内容下方。拖动连线端点可吸附在卡片四边。',
+  '从最近访问继续工作，切换搜索筛选时结果列表保持稳定。',
+  '本地备份、恢复备份和导入文档分开显示，更容易找到保存位置和记录。',
 ];
 const PUBLIC_FILES = ['manifest.webmanifest', 'hero.svg', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png'];
 

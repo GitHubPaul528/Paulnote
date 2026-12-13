@@ -5,25 +5,26 @@ All notable changes to Paulnote are curated here by release.<br>
 
 ## [Unreleased]
 
-- 16 套看板模板现含可编辑的完整案例，加入实拍参考、分镜草图、观察记录和预算明细，均可离线使用。All 16 board templates now include editable offline examples with reference photos, storyboards, field notes and itemized budgets.
+## [v0.6.0] - 2026-12-13
 
-- 影单模板从「生活」移至「学习」。Moved the movie list template from Life to Learning.
+> **版本亮点**　从 16 套可编辑的离线案例开始，或在当前看板下方追加一组空白卡片。再次打开搜索时，可以从最近访问的内容继续。
+>
+> **Release Highlights**　Start with one of 16 editable offline examples or append a quick layout below your work. Reopen search to pick up from recent visits.
 
-- 拖动连线端点并在卡片内松手，即可吸附到最近的边缘位置。移动或调整卡片大小后保留落点。Drop a connector endpoint anywhere on a card to pin it to the nearest edge, even as the card moves or resizes.
+### ✨ 新增 / Added
 
-- 在模板库预览示例或空白布局。首页和子看板可从底部工具栏将四种快捷布局追加到已有内容下方。Preview examples or blank layouts and append four quick layouts below existing cards on any board.
+- **看板模板库 / Board templates**　按生活、创作、学习、工作浏览或搜索。预览后可保留示例内容，也可仅保留布局。新看板独立可编辑，创建可一步撤销。Browse Life, Creative, Learning and Work, or search by keyword. Preview a template, then create an independent board with examples or just the layout. Undo creation in one step.
+- **边缘吸附 / Edge anchors**　拖动连线端点到卡片内松手，端点吸附到最近的边缘位置。移动或缩放卡片时保留落点。Drop an endpoint on a card to anchor it at the nearest point on its perimeter. The anchor follows the card as it moves or resizes.
 
-- 新增 16 套可离线搜索的看板模板。可打开独立副本或仅保留布局，创建后可一步撤销。Search 16 built-in board templates offline, open a separate copy or start with just the layout, and undo creation in one step.
+### 🛠 优化 / Improved
 
-- 备份操作、空间占用和保存记录在桌面端同屏显示。View backup actions, storage usage and save history together on desktop.
+- **快捷布局 / Quick layouts**　首页和子看板都能悬停预览四种布局，点击后追加到已有内容下方。Hover over the four layout icons on the home board or a nested board to preview them. Click to append below existing content.
+- **搜索 / Search**　显示最近访问，按范围、类型、日期和标签筛选，移除条件时保留关键词。卡片工具栏提示在悬停 200 毫秒后显示。Resume from recent visits and filter by scope, type, date or tag without losing the query. Card toolbar hints appear after 200 ms.
+- **备份 / Backups**　本地备份、恢复和文档导入分栏显示。桌面端可同时查看保存记录和空间占用。Backup, restore and document import have separate tabs. Desktop users can see save history and storage usage together.
 
-- 备份、恢复和文档导入分栏显示，「备份到本机」自动选择保存方式。切换导入目标或导出格式时操作按钮保持原位。Backup, restore and import have separate tabs. One local backup action opens the save dialog or downloads the file. Import and export buttons stay in place.
+### 🐛 修复 / Fixed
 
-- 卡片和多选工具栏悬停 200 毫秒即可看到图标说明。Card and multi-selection tooltips now appear after 200 ms.
-
-- 切换筛选菜单时，搜索弹窗与结果列表保持稳定。The search dialog and results stay in place as you switch filters.
-
-- **搜索 / Search**　从最近访问继续工作，按范围、类型、日期和标签筛选，单独移除条件也能保留关键词。Resume from recent visits and filter by scope, type, date or tag without losing your search text.
+- 切换筛选条件时搜索弹窗不再跳动。切换导入目标或导出格式时操作按钮保持原位。The search dialog stays in place when filters change. Import and export actions stay put when switching destinations or formats.
 
 ## [v0.5.0] - 2026-12-13
 
