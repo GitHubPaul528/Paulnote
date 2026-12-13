@@ -38,7 +38,7 @@ Open [Paulnote](https://paulnote.yisa.art/) in Chrome or Edge on macOS or Window
 
 Boards and attachments live in this browser’s IndexedDB. Clearing site data can erase them. Open **Backup** to check attachment usage and the last confirmed external write. Use **Local backup** to save a `.paulnote.json` file and verify the download, or connect a local folder in a supported browser for automatic saves. A started download alone cannot confirm that the file reached disk.
 
-Use **Restore** for a workspace backup and **Import documents** for individual files.
+Before restoring a backup with the new soft card colors, update Paulnote on the target device to v0.6.3 or later. Use **Restore** for a workspace backup and **Import documents** for individual files.
 
 ### Online media
 

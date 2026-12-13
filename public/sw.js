@@ -1,11 +1,9 @@
-const CACHE = 'paulnote-static-v19';
+const CACHE = 'paulnote-static-v20';
 // Refresh these highlights alongside the cache revision on every release.
 const RELEASE_NOTES = [
-  '四种快捷布局新增主题配色，悬停即可预览。已有卡片保持原样。',
-  '模板库按生活、创作、学习和工作分组展示。搜索和预览时弹窗大小保持不变。',
-  '16 张手账拼贴封面按模板用途设计，示例里的原图和内容保持不变。',
-  '官网现在展示「末班车之后」分镜看板。打开底部模板库，搜索「拍摄分镜」即可创建自己的副本。',
-  '更新了桌面安装、离线使用和备份说明。清除网站数据前，请先在「备份」中保存一份本机备份。',
+  '快捷布局里的分栏和笔记现在用同一色系，标题加粗，中心主题用反白突出。悬停在底部图标上即可预览。',
+  '模板库的 16 张拼贴封面按生活、创作、学习和工作分组展示。搜索或预览时，窗口大小保持不变。',
+  '已有卡片保持原样。在其他设备恢复含新浅色卡片的备份前，请先更新 Paulnote。',
 ];
 const PUBLIC_FILES = ['manifest.webmanifest', 'hero.jpg', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png'];
 

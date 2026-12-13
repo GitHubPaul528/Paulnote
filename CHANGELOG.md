@@ -5,6 +5,16 @@ All notable changes to Paulnote are curated here by release.<br>
 
 ## [Unreleased]
 
+## [v0.6.3] - 2026-12-13
+
+> **版本亮点**　四种快捷布局的悬停预览和新建卡片同步更新，已有卡片保持原样。
+>
+> **Release Highlights**　All four quick layouts now show the new styling on hover and on insertion. Existing cards stay unchanged.
+
+### 🛠 优化 / Improved
+
+- 中心主题用反白突出，分支标题可直接编辑。The central topic uses reversed text, and branch titles remain editable.
+- 在其他设备恢复含新增浅色卡片的备份前，请先更新至 v0.6.3 或更高版本。Update the receiving device to v0.6.3 or later before restoring backups with the new soft colors.
 - 快捷布局用同色系的分栏与浅色笔记搭配色条和加粗标题。Quick layouts pair each column with a softer shade of the same hue, accent strips and bold titles.
 
 ## [v0.6.2] - 2026-12-13
