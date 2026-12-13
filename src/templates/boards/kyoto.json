@@ -1,0 +1,135 @@
+{
+  "schemaVersion": 1,
+  "id": "kyoto",
+  "revision": 1,
+  "name": "旅行攻略",
+  "category": "生活",
+  "sort": 10,
+  "enabled": true,
+  "description": "两个早起的人，想看鸭川，也想留半天空白。",
+  "cover": "cover",
+  "board": {
+    "id": "kyoto",
+    "title": "京都慢行三日",
+    "icon": "folder",
+    "iconColor": "slate",
+    "viewport": {
+      "x": 0,
+      "y": 0,
+      "zoom": 0.88
+    }
+  },
+  "cards": [
+    {
+      "id": "c1",
+      "type": "image",
+      "boardId": "kyoto",
+      "columnId": null,
+      "order": 0,
+      "x": 48,
+      "y": 48,
+      "width": 552,
+      "zIndex": 1,
+      "assetId": "cover",
+      "caption": "示意图",
+      "naturalWidth": 960,
+      "naturalHeight": 640
+    },
+    {
+      "id": "c2",
+      "type": "note",
+      "boardId": "kyoto",
+      "columnId": null,
+      "order": 1,
+      "x": 624,
+      "y": 48,
+      "width": 264,
+      "zIndex": 2,
+      "html": "<p><strong>第一天 · 住处附近</strong><br>到店寄存行李，沿河步行去电车站。17:00 逛街区，晚到就直接吃饭。</p>"
+    },
+    {
+      "id": "c3",
+      "type": "note",
+      "boardId": "kyoto",
+      "columnId": null,
+      "order": 2,
+      "x": 912,
+      "y": 48,
+      "width": 264,
+      "zIndex": 3,
+      "html": "<p><strong>第二天 · 鸭川 → 午餐</strong><br>07:30 从河边石阶往南走半小时，12:00 在河岸与朋友碰面。</p>"
+    },
+    {
+      "id": "c4",
+      "type": "note",
+      "boardId": "kyoto",
+      "columnId": null,
+      "order": 3,
+      "x": 624,
+      "y": 272,
+      "width": 264,
+      "zIndex": 4,
+      "html": "<p><strong>第三天 · 独立书店</strong><br>10:00 开门后只逛一家。按回程车次倒推取行李时间。</p>"
+    },
+    {
+      "id": "c5",
+      "type": "note",
+      "boardId": "kyoto",
+      "columnId": null,
+      "order": 4,
+      "x": 912,
+      "y": 272,
+      "width": 264,
+      "zIndex": 5,
+      "html": "<p><strong>☂ 下雨的话</strong><br>把第二天晨行换成室内展览，午餐地点不变。前一晚先查是否要预约。</p>"
+    },
+    {
+      "id": "c6",
+      "type": "todo",
+      "boardId": "kyoto",
+      "columnId": null,
+      "order": 5,
+      "x": 48,
+      "y": 496,
+      "width": 552,
+      "zIndex": 6,
+      "title": "",
+      "items": [
+        {
+          "id": "t6-0",
+          "text": "确认入住和寄存时间",
+          "done": false
+        },
+        {
+          "id": "t6-1",
+          "text": "查展馆预约",
+          "done": false
+        },
+        {
+          "id": "t6-2",
+          "text": "把餐厅位置发给朋友",
+          "done": false
+        }
+      ]
+    },
+    {
+      "id": "c7",
+      "type": "note",
+      "boardId": "kyoto",
+      "columnId": null,
+      "order": 6,
+      "x": 624,
+      "y": 496,
+      "width": 552,
+      "zIndex": 7,
+      "html": "<p><strong>回来的路上记一笔</strong><br>留白的傍晚比多赶一个景点更值得。下次还住河边。</p>"
+    }
+  ],
+  "lines": [],
+  "assets": {
+    "cover": {
+      "file": "kyoto.jpg",
+      "alt": "清晨鸭川的石阶与单车，交代路线起点。"
+    }
+  }
+}

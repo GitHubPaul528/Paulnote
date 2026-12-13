@@ -10,7 +10,7 @@ export function BoardTemplateStrip({ boardId }: { boardId: BoardId }) {
     onPointerDown={event => event.stopPropagation()}>
     <span className="shrink-0">快速套用模板：</span>
     {BOARD_TEMPLATES.map(template =>
-      <button key={template.id} type="button" onClick={() => apply(template.id)}
+      <button key={'layout:'+template.id} type="button" onClick={() => apply(template.id)}
         className="shrink-0 rounded-(--radius-control) px-2 py-1 text-(--text-primary) hover:bg-(--bg-hover) focus-visible:outline-(--accent-primary)">
         {template.title}
       </button>)}

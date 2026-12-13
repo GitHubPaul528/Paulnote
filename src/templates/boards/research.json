@@ -1,0 +1,106 @@
+{
+  "schemaVersion": 1,
+  "id": "research",
+  "revision": 1,
+  "name": "文档研读",
+  "category": "学习",
+  "sort": 30,
+  "enabled": true,
+  "description": "看窗边停留人数多，能否断定读者偏爱采光？",
+  "cover": "cover",
+  "board": {
+    "id": "research",
+    "title": "街角书店观察报告",
+    "icon": "folder",
+    "iconColor": "slate",
+    "viewport": {
+      "x": 0,
+      "y": 0,
+      "zoom": 0.88
+    }
+  },
+  "cards": [
+    {
+      "id": "c1",
+      "type": "image",
+      "boardId": "research",
+      "columnId": null,
+      "order": 0,
+      "x": 624,
+      "y": 48,
+      "width": 552,
+      "zIndex": 1,
+      "assetId": "cover",
+      "caption": "示意图",
+      "naturalWidth": 960,
+      "naturalHeight": 640
+    },
+    {
+      "id": "c2",
+      "type": "note",
+      "boardId": "research",
+      "columnId": null,
+      "order": 1,
+      "x": 48,
+      "y": 48,
+      "width": 552,
+      "zIndex": 2,
+      "html": "<p><strong>读者真的更喜欢自然光吗？</strong><br>想区分喜欢坐在窗边，和窗边刚好座位更多。</p>"
+    },
+    {
+      "id": "c3",
+      "type": "note",
+      "boardId": "research",
+      "columnId": null,
+      "order": 2,
+      "x": 48,
+      "y": 272,
+      "width": 264,
+      "zIndex": 3,
+      "html": "<p><strong>第 2 页 · 观察范围</strong><br>周末下午的一次店内记录。</p>"
+    },
+    {
+      "id": "c4",
+      "type": "note",
+      "boardId": "research",
+      "columnId": null,
+      "order": 3,
+      "x": 336,
+      "y": 272,
+      "width": 264,
+      "zIndex": 4,
+      "html": "<p><strong>第 4 页 · 现场计数</strong><br>靠窗一侧停留的人更多，未登记两区的座位总数。</p>"
+    },
+    {
+      "id": "c5",
+      "type": "note",
+      "boardId": "research",
+      "columnId": null,
+      "order": 4,
+      "x": 48,
+      "y": 496,
+      "width": 552,
+      "zIndex": 5,
+      "html": "<p><strong>反例</strong><br>入口的高书架可能挡住了通往后排的路。下次先画出各区座位和动线。</p>"
+    },
+    {
+      "id": "c6",
+      "type": "note",
+      "boardId": "research",
+      "columnId": null,
+      "order": 5,
+      "x": 624,
+      "y": 496,
+      "width": 552,
+      "zIndex": 6,
+      "html": "<p><strong>可以写进报告的句子</strong><br>这次观察中靠窗区停留人数较多。现有记录还无法解释原因。</p>"
+    }
+  ],
+  "lines": [],
+  "assets": {
+    "cover": {
+      "file": "research.jpg",
+      "alt": "示意空间关系，明确不能充当调研原图。"
+    }
+  }
+}

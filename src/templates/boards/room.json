@@ -1,0 +1,94 @@
+{
+  "schemaVersion": 1,
+  "id": "room",
+  "revision": 1,
+  "name": "空间改造",
+  "category": "生活",
+  "sort": 80,
+  "enabled": true,
+  "description": "在小户型里安置一个不挡窗的阅读角。",
+  "cover": "cover",
+  "board": {
+    "id": "room",
+    "title": "窗边的一平方米",
+    "icon": "folder",
+    "iconColor": "slate",
+    "viewport": {
+      "x": 0,
+      "y": 0,
+      "zoom": 0.88
+    }
+  },
+  "cards": [
+    {
+      "id": "c1",
+      "type": "image",
+      "boardId": "room",
+      "columnId": null,
+      "order": 0,
+      "x": 48,
+      "y": 48,
+      "width": 552,
+      "zIndex": 1,
+      "assetId": "cover",
+      "caption": "示意图",
+      "naturalWidth": 960,
+      "naturalHeight": 640
+    },
+    {
+      "id": "c2",
+      "type": "note",
+      "boardId": "room",
+      "columnId": null,
+      "order": 1,
+      "x": 624,
+      "y": 48,
+      "width": 552,
+      "zIndex": 2,
+      "html": "<p><strong>窗边净空 110 × 95 厘米</strong><br>窗帘拉到底，过道还要能正常通过。</p>"
+    },
+    {
+      "id": "c3",
+      "type": "note",
+      "boardId": "room",
+      "columnId": null,
+      "order": 2,
+      "x": 624,
+      "y": 272,
+      "width": 264,
+      "zIndex": 3,
+      "html": "<p><strong>宽椅 ＋ 边几</strong><br>占宽 106 厘米。只剩 4 厘米，可能压住窗帘。</p>"
+    },
+    {
+      "id": "c4",
+      "type": "note",
+      "boardId": "room",
+      "columnId": null,
+      "order": 3,
+      "x": 912,
+      "y": 272,
+      "width": 264,
+      "zIndex": 4,
+      "html": "<p><strong>低椅 ＋ 边几</strong><br>占宽 90 厘米。留出 20 厘米，坐下看看膝盖会不会碰桌沿。</p>"
+    },
+    {
+      "id": "c5",
+      "type": "note",
+      "boardId": "room",
+      "columnId": null,
+      "order": 4,
+      "x": 48,
+      "y": 496,
+      "width": 1128,
+      "zIndex": 5,
+      "html": "<p>先用纸胶带在地上贴出两种轮廓。保留直径 28 厘米的旧边几，只借椅子来试。</p>"
+    }
+  ],
+  "lines": [],
+  "assets": {
+    "cover": {
+      "file": "room.jpg",
+      "alt": "窗边低椅和边几示意两件家具的比例。"
+    }
+  }
+}

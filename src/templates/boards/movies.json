@@ -1,0 +1,130 @@
+{
+  "schemaVersion": 1,
+  "id": "movies",
+  "revision": 2,
+  "name": "影单",
+  "category": "生活",
+  "sort": 110,
+  "enabled": true,
+  "description": "记住暂停的那一分钟，也记住散场后还留在心里的镜头。",
+  "cover": "cover",
+  "board": {
+    "id": "movies",
+    "title": "我的私人放映室",
+    "icon": "folder",
+    "iconColor": "slate",
+    "viewport": {
+      "x": 0,
+      "y": 0,
+      "zoom": 0.88
+    }
+  },
+  "cards": [
+    {
+      "id": "c1",
+      "type": "column",
+      "boardId": "movies",
+      "columnId": null,
+      "order": 0,
+      "x": 48,
+      "y": 48,
+      "width": 312,
+      "zIndex": 1,
+      "title": "想看",
+      "collapsed": false
+    },
+    {
+      "id": "c2",
+      "type": "note",
+      "boardId": "movies",
+      "columnId": "c1",
+      "order": 0,
+      "x": 0,
+      "y": 0,
+      "width": 288,
+      "zIndex": 2,
+      "html": "<p><strong>花样年华</strong><br>王家卫<br>留给一个想仔细看色彩和构图的晚上。</p>"
+    },
+    {
+      "id": "c3",
+      "type": "note",
+      "boardId": "movies",
+      "columnId": "c1",
+      "order": 1,
+      "x": 0,
+      "y": 0,
+      "width": 288,
+      "zIndex": 3,
+      "html": "<p><strong>帕特森</strong><br>吉姆·贾木许<br>周末找个安静的下午看。</p>"
+    },
+    {
+      "id": "c4",
+      "type": "column",
+      "boardId": "movies",
+      "columnId": null,
+      "order": 1,
+      "x": 384,
+      "y": 48,
+      "width": 312,
+      "zIndex": 4,
+      "title": "在看",
+      "collapsed": false
+    },
+    {
+      "id": "c5",
+      "type": "note",
+      "boardId": "movies",
+      "columnId": "c4",
+      "order": 0,
+      "x": 0,
+      "y": 0,
+      "width": 288,
+      "zIndex": 5,
+      "html": "<p><strong>布达佩斯大饭店</strong><br>韦斯·安德森 · 看到 42:16<br>下次留意画幅变化和叙事时间的关系。</p>"
+    },
+    {
+      "id": "c6",
+      "type": "column",
+      "boardId": "movies",
+      "columnId": null,
+      "order": 2,
+      "x": 720,
+      "y": 48,
+      "width": 312,
+      "zIndex": 6,
+      "title": "看完",
+      "collapsed": false
+    },
+    {
+      "id": "c7",
+      "type": "note",
+      "boardId": "movies",
+      "columnId": "c6",
+      "order": 0,
+      "x": 0,
+      "y": 0,
+      "width": 288,
+      "zIndex": 7,
+      "html": "<p><strong>完美的日子</strong><br>维姆·文德斯<br>想重看午休时仰望树冠的镜头。<br>观后感：同一棵树下的第二天<br>起初以为每天都一样，后来反而等着看今天的光线。散场后没有戴上耳机，走到路口才听见风吹树叶的声音。</p>"
+    },
+    {
+      "id": "c8",
+      "type": "note",
+      "boardId": "movies",
+      "columnId": "c6",
+      "order": 1,
+      "x": 0,
+      "y": 0,
+      "width": 288,
+      "zIndex": 8,
+      "html": "<p><strong>海街日记</strong><br>是枝裕和<br>记下梅子酒和那张餐桌。<br>观后感：多摆一副碗筷<br>最喜欢那些没有大事发生的饭桌场景。几个人慢慢知道彼此的口味，回家的感觉也就一点点长出来了。</p>"
+    }
+  ],
+  "lines": [],
+  "assets": {
+    "cover": {
+      "file": "movies.jpg",
+      "alt": "周五放映 · 灯暗下来的那一刻"
+    }
+  }
+}

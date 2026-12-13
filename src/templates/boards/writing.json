@@ -1,0 +1,118 @@
+{
+  "schemaVersion": 1,
+  "id": "writing",
+  "revision": 1,
+  "name": "写作选题",
+  "category": "创作",
+  "sort": 120,
+  "enabled": true,
+  "description": "第一炉面包还没出炉，谁已经开始了一天？",
+  "cover": "cover",
+  "board": {
+    "id": "writing",
+    "title": "凌晨四点的面包房",
+    "icon": "folder",
+    "iconColor": "slate",
+    "viewport": {
+      "x": 0,
+      "y": 0,
+      "zoom": 0.88
+    }
+  },
+  "cards": [
+    {
+      "id": "c1",
+      "type": "image",
+      "boardId": "writing",
+      "columnId": null,
+      "order": 0,
+      "x": 48,
+      "y": 48,
+      "width": 264,
+      "zIndex": 1,
+      "assetId": "cover",
+      "caption": "示意图",
+      "naturalWidth": 960,
+      "naturalHeight": 640
+    },
+    {
+      "id": "c2",
+      "type": "note",
+      "boardId": "writing",
+      "columnId": null,
+      "order": 1,
+      "x": 336,
+      "y": 48,
+      "width": 552,
+      "zIndex": 2,
+      "html": "<p><strong>凌晨四点的面包房</strong><br>上一班人的晚饭，为什么正好是下一班人的早餐？</p>"
+    },
+    {
+      "id": "c3",
+      "type": "note",
+      "boardId": "writing",
+      "columnId": null,
+      "order": 2,
+      "x": 912,
+      "y": 48,
+      "width": 264,
+      "zIndex": 3,
+      "html": "<p>夜班司机在换班前来。先问他第一次来买面包的那天。</p>"
+    },
+    {
+      "id": "c4",
+      "type": "note",
+      "boardId": "writing",
+      "columnId": null,
+      "order": 3,
+      "x": 336,
+      "y": 272,
+      "width": 552,
+      "zIndex": 4,
+      "html": "<p><strong>试写</strong><br>街灯还亮着。烤盘撞上案台，门口那辆出租车刚好熄了火。</p>"
+    },
+    {
+      "id": "c5",
+      "type": "note",
+      "boardId": "writing",
+      "columnId": null,
+      "order": 4,
+      "x": 912,
+      "y": 272,
+      "width": 264,
+      "zIndex": 5,
+      "html": "<p><strong>声音素材</strong><br>揉面、刮板、烤箱提示音。三次响声可以串起整个清晨。</p>"
+    },
+    {
+      "id": "c6",
+      "type": "note",
+      "boardId": "writing",
+      "columnId": null,
+      "order": 5,
+      "x": 48,
+      "y": 496,
+      "width": 552,
+      "zIndex": 6,
+      "html": "<p><strong>采访师傅</strong><br>第一炉几点开始？下雨天会少做几盘？哪些细节需要匿名？</p>"
+    },
+    {
+      "id": "c7",
+      "type": "note",
+      "boardId": "writing",
+      "columnId": null,
+      "order": 6,
+      "x": 624,
+      "y": 496,
+      "width": 552,
+      "zIndex": 7,
+      "html": "<p>读者来信里还有个问题，最后一炉卖不完怎么办？可以另写一篇。</p>"
+    }
+  ],
+  "lines": [],
+  "assets": {
+    "cover": {
+      "file": "writing.jpg",
+      "alt": "凌晨的工作台，追踪一块面团成为早餐的过程。"
+    }
+  }
+}

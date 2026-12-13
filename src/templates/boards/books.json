@@ -1,0 +1,130 @@
+{
+  "schemaVersion": 1,
+  "id": "books",
+  "revision": 2,
+  "name": "书单",
+  "category": "学习",
+  "sort": 100,
+  "enabled": true,
+  "description": "读到哪一页，写下了什么，都跟着这本书走。",
+  "cover": "cover",
+  "board": {
+    "id": "books",
+    "title": "沿着街道读城市",
+    "icon": "folder",
+    "iconColor": "slate",
+    "viewport": {
+      "x": 0,
+      "y": 0,
+      "zoom": 0.88
+    }
+  },
+  "cards": [
+    {
+      "id": "c1",
+      "type": "column",
+      "boardId": "books",
+      "columnId": null,
+      "order": 0,
+      "x": 48,
+      "y": 48,
+      "width": 312,
+      "zIndex": 1,
+      "title": "想读",
+      "collapsed": false
+    },
+    {
+      "id": "c2",
+      "type": "note",
+      "boardId": "books",
+      "columnId": "c1",
+      "order": 0,
+      "x": 0,
+      "y": 0,
+      "width": 288,
+      "zIndex": 2,
+      "html": "<p><strong>看不见的城市</strong><br>伊塔洛·卡尔维诺<br>挑一座城，试着画出它的样子。</p>"
+    },
+    {
+      "id": "c3",
+      "type": "note",
+      "boardId": "books",
+      "columnId": "c1",
+      "order": 1,
+      "x": 0,
+      "y": 0,
+      "width": 288,
+      "zIndex": 3,
+      "html": "<p><strong>东京八平米</strong><br>吉井忍<br>想知道一间小屋怎样延伸到街区。</p>"
+    },
+    {
+      "id": "c4",
+      "type": "column",
+      "boardId": "books",
+      "columnId": null,
+      "order": 1,
+      "x": 384,
+      "y": 48,
+      "width": 312,
+      "zIndex": 4,
+      "title": "在读",
+      "collapsed": false
+    },
+    {
+      "id": "c5",
+      "type": "note",
+      "boardId": "books",
+      "columnId": "c4",
+      "order": 0,
+      "x": 0,
+      "y": 0,
+      "width": 288,
+      "zIndex": 5,
+      "html": "<p><strong>美国大城市的死与生</strong><br>简·雅各布斯 · 第 48 页<br>本周观察店铺打烊前后的街道。<br>读后感：打烊以后，谁还在街上？<br>昨晚绕远走了一次。水果店收摊后，等公交的人还在，店门口的两把椅子却被收了进去。下次想坐下来数一数，同一处地方能让多少人愿意多停几分钟。</p>"
+    },
+    {
+      "id": "c6",
+      "type": "column",
+      "boardId": "books",
+      "columnId": null,
+      "order": 2,
+      "x": 720,
+      "y": 48,
+      "width": 312,
+      "zIndex": 6,
+      "title": "读完",
+      "collapsed": false
+    },
+    {
+      "id": "c7",
+      "type": "note",
+      "boardId": "books",
+      "columnId": "c6",
+      "order": 0,
+      "x": 0,
+      "y": 0,
+      "width": 288,
+      "zIndex": 7,
+      "html": "<p><strong>乡土中国</strong><br>费孝通<br>试着给自己的街区画一张关系图。<br>读后感：地图上没有的那条路<br>楼下的修车铺和菜场离我家一样远，可我只会把备用钥匙留给其中一家。画下这些熟悉程度不同的关系，才发现我心里的街区和地图长得完全不一样。</p>"
+    },
+    {
+      "id": "c8",
+      "type": "note",
+      "boardId": "books",
+      "columnId": "c6",
+      "order": 1,
+      "x": 0,
+      "y": 0,
+      "width": 288,
+      "zIndex": 8,
+      "html": "<p><strong>城南旧事</strong><br>林海音<br>从孩子的视角重看熟悉的街道。<br>读后感：胡同尽头的人<br>读完后最想记下的是上学路上的那家小店。记忆里的城市有时只剩几张脸，每张脸都能带我走回一整条街。</p>"
+    }
+  ],
+  "lines": [],
+  "assets": {
+    "cover": {
+      "file": "books.jpg",
+      "alt": "城市漫读 · 窗台上的三本书"
+    }
+  }
+}

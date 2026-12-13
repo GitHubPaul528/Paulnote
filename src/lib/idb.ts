@@ -87,16 +87,17 @@ export function referencedAssets(snapshot: Pick<WorkspaceSnapshot, 'cards'> & Pa
   return ids;
 }
 
-export async function persistSnapshot(snapshot: WorkspaceSnapshot, removed: Set<string>, archived: Map<string, StoredAsset>) {
+export async function persistSnapshot(snapshot: WorkspaceSnapshot, removed: Set<string>, archived: Map<string, StoredAsset>, additions: StoredAsset[] = []) {
   const live = referencedAssets(snapshot);
   const orphaned = [...removed].filter(id => !live.has(id));
   const restored = [...live].filter(id => archived.has(id));
-  const changesAssets = orphaned.length > 0 || restored.length > 0;
+  const changesAssets = additions.length > 0 || orphaned.length > 0 || restored.length > 0;
   const saved = await transaction(changesAssets ? ['workspace', 'assets'] : ['workspace'], 'readwrite', tx => {
     const deleted: StoredAsset[] = [];
     tx.objectStore('workspace').put(snapshot, 'snapshot');
     if (changesAssets) {
       const assets = tx.objectStore('assets');
+      for (const asset of additions) assets.add(asset);
       for (const id of restored) assets.put(archived.get(id));
       for (const id of orphaned) {
         const request = assets.get(id);

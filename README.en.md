@@ -40,7 +40,7 @@ Offline, you can still read saved titles and notes and play local files. When on
 
 ## Local development
 
-Use Node.js 20+ and Chrome for the browser tests.
+Use Node.js 20 or later. Production builds decode and validate template images, so both builds and browser tests require Chrome or Chromium. For a custom installation, set `CHROME_BIN` to the browser executable path.
 
 ```bash
 npm ci

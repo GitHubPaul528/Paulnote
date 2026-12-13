@@ -1,0 +1,227 @@
+{
+  "schemaVersion": 1,
+  "id": "week",
+  "revision": 1,
+  "name": "每周计划",
+  "category": "生活",
+  "sort": 50,
+  "enabled": true,
+  "description": "工作日只有两个晚上有空，周日要带一件作品回家。",
+  "cover": "cover",
+  "board": {
+    "id": "week",
+    "title": "给陶艺留两个晚上",
+    "icon": "folder",
+    "iconColor": "slate",
+    "viewport": {
+      "x": 0,
+      "y": 0,
+      "zoom": 0.78
+    }
+  },
+  "cards": [
+    {
+      "id": "c1",
+      "type": "column",
+      "boardId": "week",
+      "columnId": null,
+      "order": 0,
+      "x": 48,
+      "y": 48,
+      "width": 312,
+      "zIndex": 1,
+      "title": "待安排",
+      "collapsed": false
+    },
+    {
+      "id": "c2",
+      "type": "note",
+      "boardId": "week",
+      "columnId": "c1",
+      "order": 0,
+      "x": 0,
+      "y": 0,
+      "width": 288,
+      "zIndex": 2,
+      "html": "<p><strong>挑一只青釉杯</strong><br>周末前<br>带回一只握持舒服的成品。</p>"
+    },
+    {
+      "id": "c3",
+      "type": "todo",
+      "boardId": "week",
+      "columnId": "c1",
+      "order": 1,
+      "x": 0,
+      "y": 0,
+      "width": 288,
+      "zIndex": 3,
+      "title": "",
+      "items": [
+        {
+          "id": "t3-0",
+          "text": "试握杯把",
+          "done": false
+        },
+        {
+          "id": "t3-1",
+          "text": "检查杯底",
+          "done": false
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "type": "column",
+      "boardId": "week",
+      "columnId": null,
+      "order": 1,
+      "x": 384,
+      "y": 48,
+      "width": 312,
+      "zIndex": 4,
+      "title": "已排时间",
+      "collapsed": false
+    },
+    {
+      "id": "c5",
+      "type": "note",
+      "boardId": "week",
+      "columnId": "c4",
+      "order": 0,
+      "x": 0,
+      "y": 0,
+      "width": 288,
+      "zIndex": 5,
+      "html": "<p><strong>听老师反馈</strong><br>周四 19:00<br>只问一个最想改的动作。</p>"
+    },
+    {
+      "id": "c6",
+      "type": "todo",
+      "boardId": "week",
+      "columnId": "c4",
+      "order": 1,
+      "x": 0,
+      "y": 0,
+      "width": 288,
+      "zIndex": 6,
+      "title": "",
+      "items": [
+        {
+          "id": "t6-0",
+          "text": "带上杯口照片",
+          "done": true
+        },
+        {
+          "id": "t6-1",
+          "text": "记录建议",
+          "done": false
+        }
+      ]
+    },
+    {
+      "id": "c7",
+      "type": "column",
+      "boardId": "week",
+      "columnId": null,
+      "order": 2,
+      "x": 720,
+      "y": 48,
+      "width": 312,
+      "zIndex": 7,
+      "title": "已完成",
+      "collapsed": false
+    },
+    {
+      "id": "c8",
+      "type": "note",
+      "boardId": "week",
+      "columnId": "c7",
+      "order": 0,
+      "x": 0,
+      "y": 0,
+      "width": 288,
+      "zIndex": 8,
+      "html": "<p><strong>练习拉坯</strong><br>周二 20:00<br>拉坯两次，记录口沿变形。<br>55 分钟<br>每周复盘：这次先练稳定<br>第二次把动作放慢，杯口比第一次更均匀。下一次只改变手部支点。</p>"
+    },
+    {
+      "id": "c9",
+      "type": "todo",
+      "boardId": "week",
+      "columnId": "c7",
+      "order": 1,
+      "x": 0,
+      "y": 0,
+      "width": 288,
+      "zIndex": 9,
+      "title": "",
+      "items": [
+        {
+          "id": "t9-0",
+          "text": "完成练习",
+          "done": true
+        },
+        {
+          "id": "t9-1",
+          "text": "留两张对照照片",
+          "done": true
+        }
+      ]
+    },
+    {
+      "id": "c10",
+      "type": "column",
+      "boardId": "week",
+      "columnId": null,
+      "order": 3,
+      "x": 1056,
+      "y": 48,
+      "width": 312,
+      "zIndex": 10,
+      "title": "顺延",
+      "collapsed": false
+    },
+    {
+      "id": "c11",
+      "type": "note",
+      "boardId": "week",
+      "columnId": "c10",
+      "order": 0,
+      "x": 0,
+      "y": 0,
+      "width": 288,
+      "zIndex": 11,
+      "html": "<p><strong>成套茶具</strong><br>下周再评估<br>先挑一件器型练习。<br>每周复盘：为什么顺延<br>本周只有两个晚上，先把时间留给反馈。</p>"
+    },
+    {
+      "id": "c12",
+      "type": "todo",
+      "boardId": "week",
+      "columnId": "c10",
+      "order": 1,
+      "x": 0,
+      "y": 0,
+      "width": 288,
+      "zIndex": 12,
+      "title": "",
+      "items": [
+        {
+          "id": "t12-0",
+          "text": "确认工作室空位",
+          "done": false
+        },
+        {
+          "id": "t12-1",
+          "text": "决定是否继续",
+          "done": false
+        }
+      ]
+    }
+  ],
+  "lines": [],
+  "assets": {
+    "cover": {
+      "file": "week.jpg",
+      "alt": "不同完成度的陶杯让一周目标有可见的参照。"
+    }
+  }
+}

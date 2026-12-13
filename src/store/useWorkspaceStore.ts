@@ -1,3 +1,5 @@
+import type { ScenePlan } from '../lib/boardSnapshot';
+import { checkGraph } from '../lib/boardScenes';
 import { defaultSample } from '../lib/palette';
 import { create } from 'zustand';
 import type {
@@ -32,6 +34,8 @@ export interface WorkspaceState {
   // Navigation & Viewport
   navigateToBoard: (boardId: BoardId) => void;
   setViewport: (boardId: BoardId, viewport: Viewport) => void;
+
+  commitBoardScene: (plan: ScenePlan) => Promise<{ok:true; boardId:string} | {ok:false; error:string}>;
 
   // Card CRUD & Spatial Ops
   createCard: (type: CardType, opts: { boardId?: BoardId; columnId?: CardId | null; x?: number; y?: number; initialData?: Partial<Card> }) => CardId;
@@ -80,6 +84,7 @@ export interface WorkspaceState {
 }
 
 type Entities = Pick<WorkspaceState, 'boards' | 'cards' | 'lines'> & { trash?: TrashEntry[] };
+type HistoryFrame = Entities & { sceneNavigation?: { parent:string; child:string } };
 type Cards = Entities['cards'];
 
 function entities(state: Entities): Required<Entities> {
@@ -270,8 +275,8 @@ function cascade(state: Entities, ids: CardId[]): Entities {
 
 export function createWorkspaceStore(seedFactory: () => WorkspaceSnapshot = createSeed) {
   return create<WorkspaceState>((set, get) => {
-    const past: Entities[] = [];
-    const future: Entities[] = [];
+    const past: HistoryFrame[] = [];
+    const future: HistoryFrame[] = [];
     let group: string | undefined;
     let hydration: Promise<void> | undefined;
     let replacing = false;
@@ -303,12 +308,12 @@ export function createWorkspaceStore(seedFactory: () => WorkspaceSnapshot = crea
       if (version === revision) set({ saveStatus: 'saved' });
     }, () => set({ saveStatus: 'error' }));
 
-    function remember(frame: Entities) {
+    function remember(frame: HistoryFrame) {
       past.push(frame);
       if (past.length > 50) past.shift();
     }
 
-    function apply(next: Entities) {
+    function apply(next: Entities, destination?: string) {
       const state = get();
       const nextTrash = next.trash ?? state.trash;
       const fullNext = { boards: next.boards, cards: next.cards, lines: next.lines, trash: nextTrash };
@@ -318,7 +323,7 @@ export function createWorkspaceStore(seedFactory: () => WorkspaceSnapshot = crea
       }
       revision++;
       set({ ...fullNext, layoutVersion: state.layoutVersion + 1, saveStatus: 'saving',
-        activeBoardId: next.boards[state.activeBoardId] ? state.activeBoardId : 'home',
+        activeBoardId: destination ?? (next.boards[state.activeBoardId] ? state.activeBoardId : 'home'),
         selectedCardIds: state.selectedCardIds.filter(id => next.cards[id]),
         selectedLineId: state.selectedLineId && next.lines[state.selectedLineId] ? state.selectedLineId : null,
         connectingFromCardId: state.connectingFromCardId && next.cards[state.connectingFromCardId] ? state.connectingFromCardId : null });
@@ -672,6 +677,91 @@ function buildTrashEntry(state: Entities, after: Entities, validIds: CardId[]): 
     return {
       boards: {}, cards: {}, lines: {}, trash: [], activeBoardId: 'home', ...emptySelection,
       hydrated: false, saveStatus: 'idle', layoutVersion: 0,
+      async commitBoardScene(input) {
+        try {
+          const plan = structuredClone(input);
+          return await autosave.enqueue(async () => {
+            let total = 0;
+            for (const asset of plan.assets) {
+              total += asset.blob.size;
+              if (total > 12000000) throw Error('图片容量超限');
+              const header = new Uint8Array(await asset.blob.slice(0, 3).arrayBuffer());
+              if (header[0] !== 255 || header[1] !== 216 || header[2] !== 255) throw Error('图片数据损坏');
+              if (typeof createImageBitmap === 'function') {
+                const bitmap = await createImageBitmap(asset.blob);
+                const valid = bitmap.width === asset.width && bitmap.height === asset.height;
+                bitmap.close();
+                if (!valid) throw Error('图片尺寸不符');
+              }
+            }
+            const state = get();
+            const { board, entry, cards, lines, assets } = plan;
+            const parent = state.boards[entry.boardId];
+            if (!editable() || !parent || board.parentId !== parent.id || entry.type !== 'board'
+              || entry.targetBoardId !== board.id || entry.columnId !== null || board.icon.startsWith('asset:')) {
+              throw Error('父看板或入口无效');
+            }
+            backup.boardSchema.parse(board);
+            backup.cardSchema.parse(entry);
+            checkGraph(board.id, cards.map(c => backup.cardSchema.parse(c)), lines.map(l => backup.lineSchema.parse(l)));
+            const used = new Set<string>(['home','unsorted']);
+            for (const snapshot of [state, ...state.trash, ...past, ...future]) {
+              for (const collection of [snapshot.boards, snapshot.cards, snapshot.lines]) {
+                for (const id of Object.keys(collection)) used.add(id);
+              }
+              for (const card of Object.values(snapshot.cards)) {
+                if (card.type === 'todo') for (const item of card.items) used.add(item.id);
+              }
+            }
+            const required = new Set<string>();
+            const incoming = [board.id, entry.id, ...lines.map(l => l.id)];
+            for (const c of cards) {
+              incoming.push(c.id);
+              if (c.type === 'todo') incoming.push(...c.items.map(item => item.id));
+              if (c.type === 'image' && c.assetId) required.add(c.assetId);
+            }
+            for (const asset of assets) {
+              if (!required.delete(asset.id) || state.hasAssetReference(asset.id) || !asset.blob.size
+                || asset.blob.type !== 'image/jpeg' || asset.mimeType !== asset.blob.type
+                || !(asset.width > 0 && asset.height > 0)) throw Error('图片资源无效');
+              incoming.push(asset.id);
+            }
+            if (required.size) throw Error('缺失图片资源');
+            for (const id of incoming) {
+              if (used.has(id)) throw Error('标识冲突');
+              used.add(id);
+            }
+            const { x, y, zoom } = parent.viewport;
+            entry.x = (48 - x) / zoom;
+            entry.y = (48 - y) / zoom;
+            const siblings = Object.values(state.cards).filter(c => c.boardId === parent.id && !c.columnId);
+            let slot = 0;
+            while (siblings.some(c => c.x < entry.x + entry.width && c.x + c.width > entry.x
+              && c.y < entry.y + 160 && c.y + (c.minHeight ?? 160) > entry.y)) {
+              slot++;
+              entry.x = (48 - x) / zoom + (slot % 4) * (entry.width + 24);
+              entry.y = (48 - y) / zoom + Math.floor(slot / 4) * 184;
+            }
+            const next = entities(state);
+            next.boards = { ...state.boards, [board.id]: board };
+            next.cards = { ...state.cards, [entry.id]: entry };
+            next.lines = { ...state.lines };
+            for (const c of cards) next.cards[c.id] = c;
+            for (const l of lines) next.lines[l.id] = l;
+            replacing = true;
+            try {
+              await db.persistSnapshot({ ...next, schemaVersion: 1, updatedAt: Date.now() }, pendingRemovals, archived, assets);
+              pendingRemovals.clear();
+              persisted = ++revision;
+              remember({ ...entities(state), sceneNavigation: { parent: parent.id, child: board.id } });
+              future.length = 0;
+              group = undefined;
+              set({ ...next, ...emptySelection, activeBoardId: board.id, layoutVersion: state.layoutVersion + 1, saveStatus: 'saved' });
+              return { ok: true, boardId: board.id } as const;
+            } finally { replacing = false; }
+          });
+        } catch (error) { return { ok: false, error: String(error) }; }
+      },
       navigateToBoard(id) {
         if (Object.hasOwn(get().boards, id)) set({ activeBoardId: id, ...emptySelection });
       },
@@ -972,12 +1062,12 @@ function buildTrashEntry(state: Entities, after: Entities, validIds: CardId[]): 
         if (!editable()) return;
         const frame = past.pop();
         group = undefined;
-        if (frame) { future.push(entities(get())); apply(frame); }
+        if (frame) { future.push({ ...entities(get()), sceneNavigation: frame.sceneNavigation }); apply(frame, frame.sceneNavigation?.parent); }
       },
       redo() {
         if (!editable()) return;
         const frame = future.pop();
-        if (frame) { remember(entities(get())); apply(frame); }
+        if (frame) { remember({ ...entities(get()), sceneNavigation: frame.sceneNavigation }); apply(frame, frame.sceneNavigation?.child); }
       },
       async hydrateFromIDB() {
         if (get().hydrated) return;

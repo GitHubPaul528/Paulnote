@@ -1,0 +1,133 @@
+{
+  "schemaVersion": 1,
+  "id": "roadmap",
+  "revision": 1,
+  "name": "产品路线图",
+  "category": "工作",
+  "sort": 150,
+  "enabled": true,
+  "description": "收藏按钮已经够快，下一步该优化什么？",
+  "cover": "cover",
+  "board": {
+    "id": "roadmap",
+    "title": "让收藏的文章被读完",
+    "icon": "folder",
+    "iconColor": "slate",
+    "viewport": {
+      "x": 0,
+      "y": 0,
+      "zoom": 0.88
+    }
+  },
+  "cards": [
+    {
+      "id": "c1",
+      "type": "image",
+      "boardId": "roadmap",
+      "columnId": null,
+      "order": 0,
+      "x": 624,
+      "y": 48,
+      "width": 552,
+      "zIndex": 1,
+      "assetId": "cover",
+      "caption": "示意图",
+      "naturalWidth": 960,
+      "naturalHeight": 640
+    },
+    {
+      "id": "c2",
+      "type": "note",
+      "boardId": "roadmap",
+      "columnId": null,
+      "order": 1,
+      "x": 48,
+      "y": 48,
+      "width": 552,
+      "zIndex": 2,
+      "html": "<p><strong>让收藏的文章被读完</strong><br>午休时能快速选到一篇，第二次打开能接着读。</p>"
+    },
+    {
+      "id": "c3",
+      "type": "table",
+      "boardId": "roadmap",
+      "columnId": null,
+      "order": 2,
+      "x": 48,
+      "y": 272,
+      "width": 552,
+      "zIndex": 3,
+      "headers": [
+        "机会",
+        "证据",
+        "选择"
+      ],
+      "rows": [
+        [
+          {
+            "text": "记住段落"
+          },
+          {
+            "text": "4 人提到"
+          },
+          {
+            "text": "先验证"
+          }
+        ],
+        [
+          {
+            "text": "只推荐一篇"
+          },
+          {
+            "text": "选择困难"
+          },
+          {
+            "text": "试原型"
+          }
+        ],
+        [
+          {
+            "text": "跨设备接续"
+          },
+          {
+            "text": "仅 1 人提到"
+          },
+          {
+            "text": "先补访"
+          }
+        ]
+      ]
+    },
+    {
+      "id": "c4",
+      "type": "note",
+      "boardId": "roadmap",
+      "columnId": null,
+      "order": 3,
+      "x": 48,
+      "y": 496,
+      "width": 552,
+      "zIndex": 4,
+      "html": "<p><strong>怎么判断有用？</strong><br>让五个人隔天再次打开长文，至少四人不需要从头找段落。</p>"
+    },
+    {
+      "id": "c5",
+      "type": "note",
+      "boardId": "roadmap",
+      "columnId": null,
+      "order": 4,
+      "x": 624,
+      "y": 496,
+      "width": 552,
+      "zIndex": 5,
+      "html": "<p><strong>上轮短文筛选测试</strong><br>能找到短文的人从 2 人变成 4 人。保留入口，接下来观察能否读完。</p>"
+    }
+  ],
+  "lines": [],
+  "assets": {
+    "cover": {
+      "file": "roadmap.jpg",
+      "alt": "不同长度的彩色路径从一个起点分开，提示产品取舍。"
+    }
+  }
+}

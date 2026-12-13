@@ -1,0 +1,109 @@
+{
+  "schemaVersion": 1,
+  "id": "coast",
+  "revision": 1,
+  "name": "视觉灵感",
+  "category": "创作",
+  "sort": 20,
+  "enabled": true,
+  "description": "把海边的颜色变成能打样的咖啡包装。",
+  "cover": "cover",
+  "board": {
+    "id": "coast",
+    "title": "潮汐咖啡包装",
+    "icon": "folder",
+    "iconColor": "slate",
+    "viewport": {
+      "x": 0,
+      "y": 0,
+      "zoom": 0.78
+    }
+  },
+  "cards": [
+    {
+      "id": "c1",
+      "type": "image",
+      "boardId": "coast",
+      "columnId": null,
+      "order": 0,
+      "x": 48,
+      "y": 48,
+      "width": 840,
+      "zIndex": 1,
+      "assetId": "cover",
+      "caption": "示意图",
+      "naturalWidth": 960,
+      "naturalHeight": 640
+    },
+    {
+      "id": "c2",
+      "type": "color",
+      "boardId": "coast",
+      "columnId": null,
+      "order": 1,
+      "x": 912,
+      "y": 48,
+      "width": 264,
+      "zIndex": 2,
+      "hex": "#214AA6",
+      "name": "主色"
+    },
+    {
+      "id": "c3",
+      "type": "color",
+      "boardId": "coast",
+      "columnId": null,
+      "order": 2,
+      "x": 912,
+      "y": 272,
+      "width": 264,
+      "zIndex": 3,
+      "hex": "#E9D9B8",
+      "name": "纸张底色"
+    },
+    {
+      "id": "c4",
+      "type": "color",
+      "boardId": "coast",
+      "columnId": null,
+      "order": 3,
+      "x": 912,
+      "y": 496,
+      "width": 264,
+      "zIndex": 4,
+      "hex": "#CE5829",
+      "name": "点缀色"
+    },
+    {
+      "id": "c5",
+      "type": "note",
+      "boardId": "coast",
+      "columnId": null,
+      "order": 4,
+      "x": 48,
+      "y": 720,
+      "width": 552,
+      "zIndex": 5,
+      "html": "<p>把退潮留下的白线印在粗纹原纸上。深烘用蓝底，浅烘只留一个橙色圆点。</p>"
+    },
+    {
+      "id": "c6",
+      "type": "note",
+      "boardId": "coast",
+      "columnId": null,
+      "order": 5,
+      "x": 624,
+      "y": 720,
+      "width": 552,
+      "zIndex": 6,
+      "html": "<p>首样折痕处的浪线断了。下次打样把细线移出折边，退到两米外再看一次。</p>"
+    }
+  ],
+  "lines": [],
+  "assets": {
+    "cover": {
+      "file": "coast.jpg",
+      "alt": "两袋不同主色的样品帮助对照纸纹与印色。"
+    }
+  }
+}

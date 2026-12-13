@@ -1,0 +1,140 @@
+{
+  "schemaVersion": 1,
+  "id": "meeting",
+  "revision": 1,
+  "name": "会议纪要",
+  "category": "工作",
+  "sort": 60,
+  "enabled": true,
+  "description": "评审结束后，能马上分清定了什么和谁来跟。",
+  "cover": "cover",
+  "board": {
+    "id": "meeting",
+    "title": "阅读灯打样评审",
+    "icon": "folder",
+    "iconColor": "slate",
+    "viewport": {
+      "x": 0,
+      "y": 0,
+      "zoom": 0.88
+    }
+  },
+  "cards": [
+    {
+      "id": "c1",
+      "type": "image",
+      "boardId": "meeting",
+      "columnId": null,
+      "order": 0,
+      "x": 624,
+      "y": 48,
+      "width": 264,
+      "zIndex": 1,
+      "assetId": "cover",
+      "caption": "示意图",
+      "naturalWidth": 960,
+      "naturalHeight": 640
+    },
+    {
+      "id": "c2",
+      "type": "note",
+      "boardId": "meeting",
+      "columnId": null,
+      "order": 1,
+      "x": 48,
+      "y": 48,
+      "width": 552,
+      "zIndex": 2,
+      "html": "<p><strong>阅读灯评审 · 这次只改灯罩倾角</strong><br>向后靠时会直视光源。为判断改变是否有效，底座和开关暂时保持原样。</p>"
+    },
+    {
+      "id": "c3",
+      "type": "note",
+      "boardId": "meeting",
+      "columnId": null,
+      "order": 2,
+      "x": 48,
+      "y": 272,
+      "width": 552,
+      "zIndex": 3,
+      "html": "<p>还没定的是灯臂长度。等同机位样片回来再比，不把它写进这次打样要求。</p>"
+    },
+    {
+      "id": "c4",
+      "type": "table",
+      "boardId": "meeting",
+      "columnId": null,
+      "order": 3,
+      "x": 48,
+      "y": 496,
+      "width": 552,
+      "zIndex": 4,
+      "headers": [
+        "复测",
+        "保持不变"
+      ],
+      "rows": [
+        [
+          {
+            "text": "位置"
+          },
+          {
+            "text": "同一张桌子"
+          }
+        ],
+        [
+          {
+            "text": "光源"
+          },
+          {
+            "text": "每次一盏"
+          }
+        ],
+        [
+          {
+            "text": "参照"
+          },
+          {
+            "text": "同一页书"
+          }
+        ]
+      ]
+    },
+    {
+      "id": "c5",
+      "type": "todo",
+      "boardId": "meeting",
+      "columnId": null,
+      "order": 4,
+      "x": 624,
+      "y": 304,
+      "width": 264,
+      "zIndex": 5,
+      "title": "",
+      "items": [
+        {
+          "id": "t5-0",
+          "text": "周二交倾角图",
+          "done": false
+        },
+        {
+          "id": "t5-1",
+          "text": "周三补对照照片",
+          "done": false
+        },
+        {
+          "id": "t5-2",
+          "text": "下次试用比较开关位置",
+          "done": false
+        }
+      ]
+    }
+  ],
+  "lines": [],
+  "assets": {
+    "cover": {
+      "file": "meeting.jpg",
+      "alt": "对比同一台灯的两个灯罩角度，作为讨论对象。"
+    }
+  }
+}

@@ -5,6 +5,8 @@ All notable changes to Paulnote are curated here by release.<br>
 
 ## [Unreleased]
 
+- 新增 16 套可离线搜索的看板模板。可打开独立副本或仅保留布局，创建后可一步撤销。Search 16 built-in board templates offline, open a separate copy or start with just the layout, and undo creation in one step.
+
 - 备份操作、空间占用和保存记录在桌面端同屏显示。View backup actions, storage usage and save history together on desktop.
 
 - 备份、恢复和文档导入分栏显示，「备份到本机」自动选择保存方式。切换导入目标或导出格式时操作按钮保持原位。Backup, restore and import have separate tabs. One local backup action opens the save dialog or downloads the file. Import and export buttons stay in place.

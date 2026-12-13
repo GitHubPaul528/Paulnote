@@ -1,0 +1,106 @@
+{
+  "schemaVersion": 1,
+  "id": "shorts",
+  "revision": 1,
+  "name": "短视频选题",
+  "category": "创作",
+  "sort": 130,
+  "enabled": true,
+  "description": "只有一部手机和一扇窗，哪条选题值得先拍？",
+  "cover": "cover",
+  "board": {
+    "id": "shorts",
+    "title": "一束光，三种早餐照",
+    "icon": "folder",
+    "iconColor": "slate",
+    "viewport": {
+      "x": 0,
+      "y": 0,
+      "zoom": 0.88
+    }
+  },
+  "cards": [
+    {
+      "id": "c1",
+      "type": "image",
+      "boardId": "shorts",
+      "columnId": null,
+      "order": 0,
+      "x": 48,
+      "y": 48,
+      "width": 552,
+      "zIndex": 1,
+      "assetId": "cover",
+      "caption": "示意图",
+      "naturalWidth": 960,
+      "naturalHeight": 640
+    },
+    {
+      "id": "c2",
+      "type": "note",
+      "boardId": "shorts",
+      "columnId": null,
+      "order": 1,
+      "x": 624,
+      "y": 48,
+      "width": 264,
+      "zIndex": 2,
+      "html": "<p><strong>窗边早餐 · 竖屏 15 秒</strong><br>固定机位和曝光，前三秒直接给观众看变化。</p>"
+    },
+    {
+      "id": "c3",
+      "type": "note",
+      "boardId": "shorts",
+      "columnId": null,
+      "order": 2,
+      "x": 48,
+      "y": 496,
+      "width": 264,
+      "zIndex": 3,
+      "html": "<p><strong>阴天怎么拍吐司？</strong><br>阴天和晴天两张图同时推进画面。</p>"
+    },
+    {
+      "id": "c4",
+      "type": "note",
+      "boardId": "shorts",
+      "columnId": null,
+      "order": 3,
+      "x": 336,
+      "y": 496,
+      "width": 264,
+      "zIndex": 4,
+      "html": "<p><strong>咖啡杯上的影子</strong><br>从画面外抽走菜单，窗影落下来。</p>"
+    },
+    {
+      "id": "c5",
+      "type": "note",
+      "boardId": "shorts",
+      "columnId": null,
+      "order": 4,
+      "x": 624,
+      "y": 496,
+      "width": 264,
+      "zIndex": 5,
+      "html": "<p><strong>一张白纸能补多少光？</strong><br>先给草莓的切面，再把纸移到暗侧。</p>"
+    },
+    {
+      "id": "c6",
+      "type": "note",
+      "boardId": "shorts",
+      "columnId": null,
+      "order": 5,
+      "x": 48,
+      "y": 720,
+      "width": 840,
+      "zIndex": 6,
+      "html": "<p>上条片子 800 次播放、64 次收藏。评论最常问没有阳光怎么办。这次先拍吐司，结尾把白卡位置拍进去。</p>"
+    }
+  ],
+  "lines": [],
+  "assets": {
+    "cover": {
+      "file": "shorts.jpg",
+      "alt": "在同一份早餐上对比窗光方向，作为首帧参考。"
+    }
+  }
+}

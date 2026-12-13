@@ -1,0 +1,171 @@
+{
+  "schemaVersion": 1,
+  "id": "live",
+  "revision": 1,
+  "name": "直播带货策划",
+  "category": "工作",
+  "sort": 140,
+  "enabled": true,
+  "description": "一小时里，怎样让新手听懂两款茶的区别？",
+  "cover": "cover",
+  "board": {
+    "id": "live",
+    "title": "春茶试饮直播间",
+    "icon": "folder",
+    "iconColor": "slate",
+    "viewport": {
+      "x": 0,
+      "y": 0,
+      "zoom": 0.88
+    }
+  },
+  "cards": [
+    {
+      "id": "c1",
+      "type": "image",
+      "boardId": "live",
+      "columnId": null,
+      "order": 0,
+      "x": 912,
+      "y": 48,
+      "width": 264,
+      "zIndex": 1,
+      "assetId": "cover",
+      "caption": "示意图",
+      "naturalWidth": 960,
+      "naturalHeight": 640
+    },
+    {
+      "id": "c2",
+      "type": "table",
+      "boardId": "live",
+      "columnId": null,
+      "order": 1,
+      "x": 48,
+      "y": 48,
+      "width": 840,
+      "zIndex": 2,
+      "headers": [
+        "分钟",
+        "环节",
+        "主持",
+        "场控"
+      ],
+      "rows": [
+        [
+          {
+            "text": "00–05"
+          },
+          {
+            "text": "开场"
+          },
+          {
+            "text": "口味投票"
+          },
+          {
+            "text": "置顶选项"
+          }
+        ],
+        [
+          {
+            "text": "05–20"
+          },
+          {
+            "text": "试饮"
+          },
+          {
+            "text": "展示茶汤"
+          },
+          {
+            "text": "切侧机位"
+          }
+        ],
+        [
+          {
+            "text": "20–40"
+          },
+          {
+            "text": "对比"
+          },
+          {
+            "text": "同温冲泡"
+          },
+          {
+            "text": "核对库存"
+          }
+        ],
+        [
+          {
+            "text": "40–55"
+          },
+          {
+            "text": "答疑"
+          },
+          {
+            "text": "展示规格"
+          },
+          {
+            "text": "记录留言"
+          }
+        ],
+        [
+          {
+            "text": "55–60"
+          },
+          {
+            "text": "收尾"
+          },
+          {
+            "text": "复述发货"
+          },
+          {
+            "text": "交接客服"
+          }
+        ]
+      ]
+    },
+    {
+      "id": "c3",
+      "type": "note",
+      "boardId": "live",
+      "columnId": null,
+      "order": 2,
+      "x": 912,
+      "y": 272,
+      "width": 264,
+      "zIndex": 3,
+      "html": "<p><strong>开场先把两杯茶端进画面。</strong><br>今天想喝清爽一点的，还是浓一点的？左边还是右边？</p>"
+    },
+    {
+      "id": "c4",
+      "type": "note",
+      "boardId": "live",
+      "columnId": null,
+      "order": 3,
+      "x": 48,
+      "y": 496,
+      "width": 552,
+      "zIndex": 4,
+      "html": "<p>镜头起雾先切侧机位。某款缺货就撤链接，不临时承诺补货时间。</p>"
+    },
+    {
+      "id": "c5",
+      "type": "note",
+      "boardId": "live",
+      "columnId": null,
+      "order": 4,
+      "x": 624,
+      "y": 496,
+      "width": 552,
+      "zIndex": 5,
+      "html": "<p>下播后把未答问题交给客服。下次在杯垫上印左右标记，方便观众回答。</p>"
+    }
+  ],
+  "lines": [],
+  "assets": {
+    "cover": {
+      "file": "live.jpg",
+      "alt": "双茶样、试饮杯与直播机位，演示一眼能看懂的对比台。"
+    }
+  }
+}

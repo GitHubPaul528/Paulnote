@@ -1,0 +1,174 @@
+{
+  "schemaVersion": 1,
+  "id": "renovation",
+  "revision": 1,
+  "name": "装修计划",
+  "category": "生活",
+  "sort": 160,
+  "enabled": true,
+  "description": "从量房到入住，哪些决定必须在开工前做完？",
+  "cover": "cover",
+  "board": {
+    "id": "renovation",
+    "title": "两居室翻新手册",
+    "icon": "folder",
+    "iconColor": "slate",
+    "viewport": {
+      "x": 0,
+      "y": 0,
+      "zoom": 0.88
+    }
+  },
+  "cards": [
+    {
+      "id": "c1",
+      "type": "image",
+      "boardId": "renovation",
+      "columnId": null,
+      "order": 0,
+      "x": 48,
+      "y": 48,
+      "width": 264,
+      "zIndex": 1,
+      "assetId": "cover",
+      "caption": "示意图",
+      "naturalWidth": 960,
+      "naturalHeight": 640
+    },
+    {
+      "id": "c2",
+      "type": "table",
+      "boardId": "renovation",
+      "columnId": null,
+      "order": 1,
+      "x": 336,
+      "y": 48,
+      "width": 840,
+      "zIndex": 2,
+      "headers": [
+        "项目",
+        "报价（元）",
+        "实付（元）",
+        "备注"
+      ],
+      "rows": [
+        [
+          {
+            "text": "餐厅吊灯"
+          },
+          {
+            "text": "1200"
+          },
+          {
+            "text": "0"
+          },
+          {
+            "text": "试灯"
+          }
+        ],
+        [
+          {
+            "text": "玄关柜"
+          },
+          {
+            "text": "6200"
+          },
+          {
+            "text": "3100"
+          },
+          {
+            "text": "订金"
+          }
+        ],
+        [
+          {
+            "text": "主卧窗帘"
+          },
+          {
+            "text": "2000"
+          },
+          {
+            "text": "1600"
+          },
+          {
+            "text": "待复验"
+          }
+        ],
+        [
+          {
+            "text": "客厅地板"
+          },
+          {
+            "text": "9600"
+          },
+          {
+            "text": "9600"
+          },
+          {
+            "text": "已签收"
+          }
+        ]
+      ]
+    },
+    {
+      "id": "c3",
+      "type": "note",
+      "boardId": "renovation",
+      "columnId": null,
+      "order": 2,
+      "x": 48,
+      "y": 272,
+      "width": 264,
+      "zIndex": 3,
+      "html": "<p><strong>餐厅吊灯</strong><br>坐在餐椅上看样灯，眼睛不能直接看到发光面。</p>"
+    },
+    {
+      "id": "c4",
+      "type": "todo",
+      "boardId": "renovation",
+      "columnId": null,
+      "order": 3,
+      "x": 48,
+      "y": 496,
+      "width": 552,
+      "zIndex": 4,
+      "title": "",
+      "items": [
+        {
+          "id": "t4-0",
+          "text": "玄关柜开门试碰撞",
+          "done": false
+        },
+        {
+          "id": "t4-1",
+          "text": "周六复查窗帘中缝漏光",
+          "done": false
+        },
+        {
+          "id": "t4-2",
+          "text": "收好地板保修单",
+          "done": false
+        }
+      ]
+    },
+    {
+      "id": "c5",
+      "type": "note",
+      "boardId": "renovation",
+      "columnId": null,
+      "order": 4,
+      "x": 624,
+      "y": 496,
+      "width": 552,
+      "zIndex": 5,
+      "html": "<p>客厅门口收边已复验，余板两块放在储物间。票据与保修单放在资料夹 A。</p>"
+    }
+  ],
+  "lines": [],
+  "assets": {
+    "cover": {
+      "file": "renovation.jpg",
+      "alt": "平面图与材料小样对应到房间，帮助核对选材与预算。"
+    }
+  }
+}

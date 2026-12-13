@@ -1,0 +1,118 @@
+{
+  "schemaVersion": 1,
+  "id": "film",
+  "revision": 1,
+  "name": "拍摄分镜",
+  "category": "创作",
+  "sort": 70,
+  "enabled": true,
+  "description": "用四个镜头拍出一个人等车时的心情。",
+  "cover": "cover",
+  "board": {
+    "id": "film",
+    "title": "末班车之后",
+    "icon": "folder",
+    "iconColor": "slate",
+    "viewport": {
+      "x": 0,
+      "y": 0,
+      "zoom": 0.88
+    }
+  },
+  "cards": [
+    {
+      "id": "c1",
+      "type": "image",
+      "boardId": "film",
+      "columnId": null,
+      "order": 0,
+      "x": 48,
+      "y": 48,
+      "width": 552,
+      "zIndex": 1,
+      "assetId": "cover",
+      "caption": "示意图",
+      "naturalWidth": 960,
+      "naturalHeight": 640
+    },
+    {
+      "id": "c2",
+      "type": "note",
+      "boardId": "film",
+      "columnId": null,
+      "order": 1,
+      "x": 624,
+      "y": 48,
+      "width": 552,
+      "zIndex": 2,
+      "html": "<p><strong>末班车之后 · 15 秒</strong><br>观众只看见等车的人和地面的反光，始终不让车入画。</p>"
+    },
+    {
+      "id": "c3",
+      "type": "note",
+      "boardId": "film",
+      "columnId": null,
+      "order": 2,
+      "x": 48,
+      "y": 496,
+      "width": 264,
+      "zIndex": 3,
+      "html": "<p><strong>01　远景 · 3 秒</strong><br>空站牌靠右，雨棚亮起。</p>"
+    },
+    {
+      "id": "c4",
+      "type": "note",
+      "boardId": "film",
+      "columnId": null,
+      "order": 3,
+      "x": 336,
+      "y": 496,
+      "width": 264,
+      "zIndex": 4,
+      "html": "<p><strong>02　固定 · 3 秒</strong><br>透明伞从左入画，脚步停下。</p>"
+    },
+    {
+      "id": "c5",
+      "type": "note",
+      "boardId": "film",
+      "columnId": null,
+      "order": 4,
+      "x": 624,
+      "y": 496,
+      "width": 264,
+      "zIndex": 5,
+      "html": "<p><strong>03　侧面 · 5 秒</strong><br>听见车声，人往前一步，伞沿压低。</p>"
+    },
+    {
+      "id": "c6",
+      "type": "note",
+      "boardId": "film",
+      "columnId": null,
+      "order": 5,
+      "x": 912,
+      "y": 496,
+      "width": 264,
+      "zIndex": 6,
+      "html": "<p><strong>04　特写 · 4 秒</strong><br>红色尾灯在积水里散开。</p>"
+    },
+    {
+      "id": "c7",
+      "type": "note",
+      "boardId": "film",
+      "columnId": null,
+      "order": 6,
+      "x": 48,
+      "y": 720,
+      "width": 1128,
+      "zIndex": 7,
+      "html": "<p>声音　雨先于画面进入 → 脚步停 → 车声靠近但不减速 → 最后一秒只留雨声。</p>"
+    }
+  ],
+  "lines": [],
+  "assets": {
+    "cover": {
+      "file": "film.jpg",
+      "alt": "雨夜车站作为全片灯光和构图基准。"
+    }
+  }
+}

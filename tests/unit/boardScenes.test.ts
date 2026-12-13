@@ -1,0 +1,251 @@
+import 'fake-indexeddb/auto';
+import { expect, it, beforeEach } from 'vitest';
+import { catalog, coverURL, prepareBoardScene, exportBoardScene } from '../../src/lib/boardSnapshot';
+import { discoverScenes, discoverVerifiedScenes, parseScene } from '../../src/lib/boardScenes';
+import { createWorkspaceStore } from '../../src/store/useWorkspaceStore';
+import { createSeed } from '../../src/store/seed';
+import { readBackupData, replaceWorkspace, putAsset } from '../../src/lib/idb';
+
+const find = (id: string) => catalog.scenes.find((s) => s.id === id)!;
+let store: ReturnType<typeof createWorkspaceStore>;
+beforeEach(async () => {
+  await replaceWorkspace(createSeed(), []);
+  store = createWorkspaceStore();
+  await store.getState().hydrateFromIDB();
+});
+
+it('discovers independent files and isolates invalid entries', () => {
+  expect(catalog.errors).toEqual([]);
+  expect(catalog.scenes).toHaveLength(16);
+  expect(new Set(catalog.scenes.map((s) => s.category)).size).toBe(4);
+  expect(
+    catalog.scenes
+      .filter((s) => s.cards.some((c) => c.type === 'column'))
+      .map((s) => s.id)
+      .sort(),
+  ).toEqual(['books', 'movies', 'week']);
+  const s = find('writing');
+  const images = { 'writing.jpg': coverURL(s)! };
+  const extra = { ...s, id: 'extra', board: { ...s.board, id: 'extra' }, cards: [], sort: -1 };
+  const files = { 'writing.json': JSON.stringify(s), 'extra.json': JSON.stringify(extra), 'broken.json': '{' };
+  const result = discoverScenes(files, images);
+  expect(result.scenes.map((s) => s.id)).toEqual(['extra', 'writing']);
+  expect(result.errors[0]).toContain('broken.json');
+  expect(
+    discoverScenes({ ...files, 'extra.json': JSON.stringify({ ...extra, enabled: false }) }, images).scenes,
+  ).toEqual([s]);
+  expect(discoverScenes({ 'writing.json': files['writing.json'] }, images).scenes).toEqual([s]);
+  for (const patch of [
+    { schemaVersion: 2 },
+    { assets: { cover: { file: '../writing.jpg', alt: '' } } },
+    { assets: {} },
+    { cards: [s.cards[0], s.cards[0]] },
+    { cards: [{ ...s.cards[0], width: -1 }] },
+    { cards: [{ ...s.cards[1], html: '<img onerror="bad">' }] },
+    { cards: [{ ...s.cards[1], columnId: s.cards[1].id }] },
+    { cards: [{ ...s.cards[1], type: 'board', targetBoardId: s.id }] },
+    { cards: Array(501).fill(s.cards[0]) },
+    {
+      lines: [
+        { id: 'l', boardId: s.id, fromCardId: 'c1', toCardId: 'missing', style: 'straight', endMarker: 'arrow' },
+      ],
+    },
+  ]) {
+    expect(() => parseScene(JSON.stringify({ ...s, ...patch }), 'writing.json', images)).toThrow();
+  }
+  expect(() => parseScene(files['writing.json'], 'writing.json', {})).toThrow(/assets.cover.file/);
+});
+
+it('rolls back duplicate asset writes, invalid plans and stale parents without touching history', async () => {
+  const plan = await prepareBoardScene(find('kyoto'), 'copy', 'home');
+  const state = store.getState();
+  expect((await readBackupData()).assets).toEqual([]);
+  for (const invalid of [
+    { ...plan, assets: [] },
+    { ...plan, entry: { ...plan.entry, boardId: 'missing' } },
+    { ...plan, cards: [...plan.cards, plan.cards[0]] },
+  ]) {
+    expect((await state.commitBoardScene(invalid)).ok).toBe(false);
+  }
+  await putAsset(plan.assets[0]);
+  const before = await readBackupData();
+  expect((await state.commitBoardScene(plan)).ok).toBe(false);
+  expect(await readBackupData()).toEqual(before);
+  expect(store.getState()).toBe(state);
+  expect(state.canUndo()).toBe(false);
+});
+
+it('serializes writes and archives images across nested undo and redo', async () => {
+  const state = store.getState();
+  const parent = await prepareBoardScene(find('books'), 'copy', 'home');
+  const child = await prepareBoardScene(find('kyoto'), 'copy', parent.board.id);
+  expect(
+    (await Promise.all([state.commitBoardScene(parent), state.commitBoardScene(child)])).map((r) => r.ok),
+  ).toEqual([true, true]);
+  expect((await state.commitBoardScene(child)).ok).toBe(false);
+  expect((await readBackupData()).assets).toHaveLength(1);
+  state.undo();
+  expect(store.getState().activeBoardId).toBe(parent.board.id);
+  await state.exportBackupJSON();
+  expect((await readBackupData()).assets).toHaveLength(0);
+  state.redo();
+  await state.exportBackupJSON();
+  expect((await readBackupData()).assets[0].id).toBe(child.assets[0].id);
+  expect(store.getState().activeBoardId).toBe(child.board.id);
+});
+
+it('round trips a maintenance snapshot with local ids, geometry and line endpoints', async () => {
+  const s = structuredClone(find('week'));
+  s.lines.push({
+    id: 'line',
+    boardId: s.id,
+    fromCardId: 'c1',
+    toCardId: 'c2',
+    style: 'straight',
+    endMarker: 'arrow',
+    createdAt: 0,
+    updatedAt: 0,
+  });
+  const plan = await prepareBoardScene(s, 'copy', 'home');
+  expect((await store.getState().commitBoardScene(plan)).ok).toBe(true);
+  const { json, resources } = await exportBoardScene(store.getState(), plan.board.id, {
+    id: 'sample',
+    name: s.name,
+    sort: 1,
+    category: s.category,
+    revision: 2,
+  });
+  expect(resources).toEqual({});
+  expect(json).not.toMatch(/parentId|createdAt|updatedAt|history|trash/);
+  expect(json).not.toContain(plan.board.id);
+  const copy = await prepareBoardScene(parseScene(json, 'sample.json', {}), 'copy', 'home');
+  expect(copy.cards.map((c) => [c.type, c.x, c.y, c.width, c.order])).toEqual(
+    plan.cards.map((c) => [c.type, c.x, c.y, c.width, c.order]),
+  );
+  expect(copy.cards[1].columnId).toBe(copy.cards[0].id);
+  expect(copy.lines[0].toCardId).toBe(copy.cards[1].id);
+  expect(copy.lines[0].id).not.toBe(plan.lines[0].id);
+});
+
+it('exports only referenced image bytes and reopens a renamed revision without changing earlier copies', async () => {
+  const s = find('kyoto');
+  const plan = await prepareBoardScene(s, 'copy', 'home');
+  const state = store.getState();
+  expect((await state.commitBoardScene(plan)).ok).toBe(true);
+  const { json, resources } = await exportBoardScene(store.getState(), plan.board.id, {
+    id: 'travel',
+    name: s.name,
+    category: s.category,
+    revision: 2,
+    sort: 1,
+  });
+  expect(Object.keys(resources)).toEqual(['travel-image1.jpg']);
+  expect(json).not.toContain(plan.assets[0].id);
+  const urls = { 'travel-image1.jpg': coverURL(s)! };
+  const next = parseScene(json, 'travel.json', urls);
+  next.board.title = '新版';
+  const copy = await prepareBoardScene(next, 'copy', 'home', urls);
+  expect(copy.assets[0].id).not.toBe(plan.assets[0].id);
+  expect(copy.board.title).toBe('新版');
+  expect(store.getState().boards[plan.board.id].title).toBe(s.board.title);
+  expect(await resources['travel-image1.jpg'].arrayBuffer()).toEqual(await copy.assets[0].blob.arrayBuffer());
+});
+
+it.each(['c1', 'item1', 'line0', 'image1'])(
+  'reserves the board id %s across all exported entities',
+  async (id) => {
+    const scene = structuredClone(find('kyoto'));
+    const column = find('week').cards[0];
+    scene.cards.push({ ...column, boardId: scene.id, id: 'group' });
+    const todo = scene.cards.find((c) => c.type === 'todo')!;
+    todo.columnId = 'group';
+    todo.order = 0;
+    const photo = scene.cards.find((c) => c.type === 'image')!;
+    photo.labels = [{ id: 'label', text: '图', color: 'blue' }];
+    photo.annotations = [{ id: 'stroke', color: 'blue', width: 2, points: [{ x: 0, y: 0 }] }];
+    scene.lines.push({
+      id: 'link',
+      boardId: scene.id,
+      fromCardId: photo.id,
+      toCardId: todo.id,
+      style: 'straight',
+      endMarker: 'arrow',
+      createdAt: 0,
+      updatedAt: 0,
+    });
+    const plan = await prepareBoardScene(scene, 'copy', 'home');
+    expect((await store.getState().commitBoardScene(plan)).ok).toBe(true);
+    const metadata = { id, name: 'test', category: scene.category, revision: 1, sort: 1 };
+    const dump = () => exportBoardScene(store.getState(), plan.board.id, metadata);
+    const { json, resources } = await dump();
+    expect((await dump()).json).toBe(json);
+    expect(json).not.toMatch(/parentId|createdAt|updatedAt|history|trash|home/);
+    const identifiers = (cards: typeof plan.cards) =>
+      cards.flatMap((c) => [
+        c.id,
+        ...(c.labels ?? []).map((l) => l.id),
+        ...(c.type === 'todo' ? c.items : c.type === 'image' ? (c.annotations ?? []) : []).map((v) => v.id),
+      ]);
+    for (const old of [
+      plan.board.id,
+      plan.entry.id,
+      plan.lines[0].id,
+      plan.assets[0].id,
+      ...identifiers(plan.cards),
+    ]) {
+      expect(json).not.toContain(old);
+    }
+    const files = Object.keys(resources);
+    expect(files).toHaveLength(1);
+    const bytes = new Uint8Array(await resources[files[0]].arrayBuffer());
+    const urls = {
+      [files[0]]: 'data:image/jpeg;base64,' + btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join('')),
+    };
+    const parsed = parseScene(json, id + '.json', urls);
+    const local = [id, parsed.lines[0].id, ...Object.keys(parsed.assets), ...identifiers(parsed.cards)];
+    expect(new Set(local).size).toBe(local.length);
+    const copy = await prepareBoardScene(parsed, 'copy', 'home', urls);
+    const task = copy.cards.find((c) => c.type === 'todo')!;
+    const image = copy.cards.find((c) => c.type === 'image')!;
+    expect(task.columnId).toBe(copy.cards.find((c) => c.type === 'column')!.id);
+    expect(task.items.map((t) => t.text)).toEqual(todo.items.map((t) => t.text));
+    expect(copy.lines[0]).toMatchObject({ fromCardId: image.id, toCardId: task.id });
+    expect(image.assetId).toBe(copy.assets[0].id);
+    expect(image.labels?.[0].text).toBe('图');
+    expect(image.annotations?.[0].points).toEqual(photo.annotations[0].points);
+    expect((await store.getState().commitBoardScene(copy)).ok).toBe(true);
+  },
+);
+
+it('checks every reference to shared JPEG bytes and keeps healthy templates available', async () => {
+  const original = find('kyoto');
+  const card = original.cards.find((c) => c.type === 'image')!;
+  const other = {
+    ...original,
+    id: 'other',
+    board: { ...original.board, id: 'other' },
+    cards: [
+      { ...card, boardId: 'other' },
+      { ...card, boardId: 'other', id: 'extra', naturalHeight: 1 },
+    ],
+  };
+  let decodes = 0;
+  const result = await discoverVerifiedScenes(
+    {
+      'kyoto.json': JSON.stringify(original),
+      'other.json': JSON.stringify(other),
+      'bad.json': '{',
+      'large.json': ' '.repeat(2000001),
+    },
+    { 'kyoto.jpg': coverURL(original)! },
+    async () => {
+      decodes++;
+      return { width: card.naturalWidth, height: card.naturalHeight };
+    },
+  );
+  expect(decodes).toBe(1);
+  expect(result.scenes).toEqual([original]);
+  expect(result.errors.join('\n')).toMatch(/other\.json.*kyoto\.jpg.*cards\.1\.naturalWidth\/naturalHeight/);
+  expect(result.errors.join('\n')).toContain('bad.json');
+  expect(result.errors.join('\n')).toContain('large.json Error: JSON 超出容量');
+});

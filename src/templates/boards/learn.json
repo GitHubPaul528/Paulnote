@@ -1,0 +1,141 @@
+{
+  "schemaVersion": 1,
+  "id": "learn",
+  "revision": 1,
+  "name": "学习路线",
+  "category": "学习",
+  "sort": 90,
+  "enabled": true,
+  "description": "从认出一颗亮星到画下自己的观察记录。",
+  "cover": "cover",
+  "board": {
+    "id": "learn",
+    "title": "第一次观星",
+    "icon": "folder",
+    "iconColor": "slate",
+    "viewport": {
+      "x": 0,
+      "y": 0,
+      "zoom": 0.88
+    }
+  },
+  "cards": [
+    {
+      "id": "c1",
+      "type": "image",
+      "boardId": "learn",
+      "columnId": null,
+      "order": 0,
+      "x": 336,
+      "y": 48,
+      "width": 552,
+      "zIndex": 1,
+      "assetId": "cover",
+      "caption": "示意图",
+      "naturalWidth": 960,
+      "naturalHeight": 640
+    },
+    {
+      "id": "c2",
+      "type": "note",
+      "boardId": "learn",
+      "columnId": null,
+      "order": 1,
+      "x": 48,
+      "y": 48,
+      "width": 264,
+      "zIndex": 2,
+      "html": "<p>天刚黑时最亮的那一点，明天还能找到吗？</p>"
+    },
+    {
+      "id": "c3",
+      "type": "note",
+      "boardId": "learn",
+      "columnId": null,
+      "order": 2,
+      "x": 912,
+      "y": 48,
+      "width": 264,
+      "zIndex": 3,
+      "html": "<p>先不打开星图。对着屋顶和山脊缺口画下亮点位置。</p>"
+    },
+    {
+      "id": "c4",
+      "type": "note",
+      "boardId": "learn",
+      "columnId": null,
+      "order": 3,
+      "x": 48,
+      "y": 272,
+      "width": 264,
+      "zIndex": 4,
+      "html": "<p><strong>我的猜测</strong><br>它在屋顶偏右。也有可能是短暂经过的飞机。</p>"
+    },
+    {
+      "id": "c5",
+      "type": "note",
+      "boardId": "learn",
+      "columnId": null,
+      "order": 4,
+      "x": 912,
+      "y": 272,
+      "width": 264,
+      "zIndex": 5,
+      "html": "<p>再用相同地点和时刻的星图核对。阴天保留空白，别补猜星名。</p>"
+    },
+    {
+      "id": "c6",
+      "type": "table",
+      "boardId": "learn",
+      "columnId": null,
+      "order": 5,
+      "x": 48,
+      "y": 496,
+      "width": 1128,
+      "zIndex": 6,
+      "headers": [
+        "时间",
+        "参照物",
+        "观察",
+        "复核"
+      ],
+      "rows": [
+        [
+          {
+            "text": "首日 19:40"
+          },
+          {
+            "text": "屋脊"
+          },
+          {
+            "text": "偏右"
+          },
+          {
+            "text": "待核"
+          }
+        ],
+        [
+          {
+            "text": "次日 19:40"
+          },
+          {
+            "text": "屋脊"
+          },
+          {
+            "text": "阴天"
+          },
+          {
+            "text": "未观察"
+          }
+        ]
+      ]
+    }
+  ],
+  "lines": [],
+  "assets": {
+    "cover": {
+      "file": "learn.jpg",
+      "alt": "小型望远镜与地平线提示先建立方向参照。"
+    }
+  }
+}
