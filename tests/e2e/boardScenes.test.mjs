@@ -532,7 +532,12 @@ it('appends each shortcut below measured content without changing the old cards 
           const card = state().cards[el.dataset.cardId];
           if (card.type === 'column') {
             const child = Object.values(state().cards).find(c => c.columnId === card.id);
-            if (!card.textStyle?.bold || !child?.tint || child.tint === card.tint) throw Error('missing paired colors');
+            if (!card.textStyle?.bold || child?.tint !== card.tint + '-soft') throw Error('missing tonal inset');
+            const note = el.querySelector('[data-card-id="' + child.id + '"]');
+            const fill = getComputedStyle(note).backgroundColor;
+            const token = getComputedStyle(note).getPropertyValue('--tint-' + child.tint).trim();
+            const rgb = token.match(/[a-f0-9]{2}/gi)?.map(hex => parseInt(hex, 16));
+            if (!rgb || fill !== 'rgb(' + rgb.join(', ') + ')' || fill === getComputedStyle(el).backgroundColor) throw Error('missing soft fill');
           } else {
             if (!/data-(hl|color)=/.test(card.html)) throw Error('lost stored text style');
             const title = el.querySelector('span[style] strong');

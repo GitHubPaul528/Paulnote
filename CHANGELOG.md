@@ -5,7 +5,7 @@ All notable changes to Paulnote are curated here by release.<br>
 
 ## [Unreleased]
 
-- 快捷布局为分栏和笔记搭配底色，用色条和标题强调层次。Quick layouts pair column and note backgrounds with accent strips and formatted titles.
+- 快捷布局用同色系的分栏与浅色笔记搭配色条和加粗标题。Quick layouts pair each column with a softer shade of the same hue, accent strips and bold titles.
 
 ## [v0.6.2] - 2026-12-13
 

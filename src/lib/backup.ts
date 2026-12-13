@@ -1,5 +1,5 @@
 import { highlights, textColors, type Highlight, type TextColor } from './textPalette';
-import { accents } from './palette';
+import { accents, paperTints, softTints } from './palette';
 import DOMPurify from 'dompurify';
 import { z } from 'zod';
 import type { PaulnoteBackupFile, StoredAsset, WorkspaceSnapshot } from '../types/workspace';
@@ -20,7 +20,7 @@ export const boardSchema = z.object({
   viewport: z.object({ x: number, y: number, zoom: number.min(0.2).max(2) }),
   ...timestamps,
 });
-const tint = z.enum(['default', 'slate', 'blush', 'sand', 'sage', 'teal', 'sky', 'plum', 'mauve']).or(hexColor.transform(value => value as `#${string}`)).optional();
+const tint = z.enum(['default', ...paperTints, ...softTints]).or(hexColor.transform(value => value as `#${string}`)).optional();
 const cardLabel = z.object({ id, text: text.max(40), color: z.string().min(1).max(32) });
 const textStyle = z.object({
   bold: z.boolean().optional(),

@@ -1,6 +1,7 @@
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { applyBoardTemplate, BOARD_TEMPLATES } from '../../src/lib/boardTemplates';
+import { cardSchema } from '../../src/lib/backup';
 import { replaceWorkspace } from '../../src/lib/idb';
 import { createSeed } from '../../src/store/seed';
 import { createWorkspaceStore } from '../../src/store/useWorkspaceStore';
@@ -52,7 +53,7 @@ it.each(BOARD_TEMPLATES)('inserts $title on a populated home board in one undo s
       expect(c.textStyle?.bold).toBe(true);
       const children = cards.filter(n => n.columnId === c.id);
       expect(children).toMatchObject([{ type: 'note', html: '', tint: expect.any(String) }]);
-      expect(children[0].tint).not.toBe(c.tint);
+      expect(cardSchema.parse(children[0]).tint).toBe(c.tint + '-soft');
     }
   } else {
     expect(roots.map(c => c.type === 'note' && c.html.replace(/<[^>]*>/g, ''))).toEqual(layout.slots.map(s => s.title));

@@ -1,11 +1,11 @@
 import { isHex as isHexColor } from '../../lib/shades';
 import { contrastInk } from '../../lib/colorUtils';
 import { Pipette } from 'lucide-react';
-import { accents as stripPresets, samples, type Accent as StripPreset } from '../../lib/palette';
+import { accents as stripPresets, paperTints, softTints, samples, type Accent as StripPreset } from '../../lib/palette';
 import type { CardLabel, CardTint } from '../../types/workspace';
 
 export const clearedStrip = 'none';
-export const tintOrder = ['slate', 'blush', 'sand', 'sage', 'teal', 'sky', 'plum', 'mauve'] as const;
+export const tintOrder = paperTints;
 export const tintLabel: Record<typeof tintOrder[number], string> = {
   slate: '雾灰', blush: '樱粉', sand: '奶油黄', sage: '春芽绿', teal: '薄荷青',
   sky: '晴空蓝', plum: '薰衣草', mauve: '浅丁香',
@@ -30,7 +30,7 @@ export function accentValue(color: string | undefined): string | undefined {
 export function tintFill(tint: CardTint | undefined): string | undefined {
   if (!tint || tint === 'default') return undefined;
   if (isHexColor(tint)) return tint;
-  return tintOrder.some(key => key === tint) ? 'var(--tint-' + tint + ')' : undefined;
+  return tintOrder.some(key => key === tint) || softTints.some(key => key === tint) ? 'var(--tint-' + tint + ')' : undefined;
 }
 
 export function paperInk(tint: CardTint | undefined) {

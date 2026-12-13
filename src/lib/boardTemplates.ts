@@ -3,21 +3,21 @@ import type { BoardId, CardTint, CardTransactionOp, TextStyle } from '../types/w
 import { formatNoteText } from './textPalette';
 import type { Accent } from './palette';
 
-const pairs = {
-  sky:   { inset: 'plum',  strip: 'blue',  color: 'blue-3' },
-  sand:  { inset: 'blush', strip: 'amber', color: 'crimson' },
-  sage:  { inset: 'teal',  strip: 'sage',  color: 'muted' },
-  blush: { inset: 'mauve', strip: 'rose',  color: 'crimson-3' },
-  slate: { inset: 'sky',   strip: 'slate', color: 'muted' },
-  plum:  { inset: 'sky',   strip: 'plum',  color: 'blue-4' },
-  teal:  { inset: 'sage',  strip: 'teal',  color: 'blue-1' },
-} as const satisfies Partial<Record<CardTint, { inset: CardTint; strip: Accent; color: TextStyle['color'] }>>;
+const tones = {
+  sky:   { strip: 'blue',  color: 'blue-3' },
+  sand:  { strip: 'amber', color: undefined },
+  sage:  { strip: 'sage',  color: undefined },
+  blush: { strip: 'rose',  color: 'crimson-3' },
+  slate: { strip: 'slate', color: 'muted' },
+  plum:  { strip: 'plum',  color: 'blue-4' },
+  teal:  { strip: 'teal',  color: 'blue-1' },
+} as const satisfies Partial<Record<CardTint, { strip: Accent; color?: TextStyle['color'] }>>;
 
 type Layout = {
   id: string;
   title: string;
   columns: boolean;
-  slots: { title: string; tint: keyof typeof pairs; x: number; y: number }[];
+  slots: { title: string; tint: keyof typeof tones; x: number; y: number }[];
   edges: [number, number][];
 };
 
@@ -41,11 +41,11 @@ export const BOARD_TEMPLATES = [
 
 export type BoardTemplateId = (typeof BOARD_TEMPLATES)[number]['id'];
 
-export function layoutStyle(layout: BoardTemplateId, tint: keyof typeof pairs) {
-  const { inset, strip, color } = pairs[tint];
-  const hl = layout === 'map' && tint === 'sand' ? 'black'
-    : layout === 'kanban' && tint === 'sage' ? 'cyan' : undefined;
-  const textStyle: TextStyle = hl ? { bold: true, hl } : { bold: true, color };
+export function layoutStyle(layout: BoardTemplateId, tint: keyof typeof tones) {
+  const { strip, color } = tones[tint];
+  const inset = `${tint}-soft` as const;
+  const textStyle: TextStyle = layout === 'map' && tint === 'sand'
+    ? { bold: true, hl: 'black' } : { bold: true, color };
   return { inset, strip, textStyle };
 }
 

@@ -1,4 +1,8 @@
 /** Preset IDs are stored in backups. Keep the order consistent across pickers. */
+export const paperTints = ['slate', 'blush', 'sand', 'sage', 'teal', 'sky', 'plum', 'mauve'] as const;
+export type PaperTint = typeof paperTints[number];
+export const softTints = paperTints.map(tint => `${tint}-soft` as const);
+
 export const accents = ['slate', 'rose', 'amber', 'sage', 'teal', 'blue', 'plum', 'mauve'] as const;
 export type Accent = typeof accents[number];
 export const accentNames: Record<Accent, string> = {
