@@ -186,7 +186,7 @@ export function SearchModal({ recent, canvasRef, onClose, onUnsorted }: {
   const close = <button type="button" aria-label="关闭" onClick={onClose}
     className="cursor-pointer rounded-md border border-(--border-chrome) px-1.5 py-0.5 text-meta text-(--text-secondary) hover:bg-(--bg-hover)">Esc</button>;
   return <WorkspaceDialog title="搜索" customLayout anchored onClose={onClose}>
-    <div className="group/search flex max-h-[81dvh] min-h-0 flex-col">
+    <div className="flex h-[min(81dvh,29rem)] min-h-0 flex-col">
       {mode === 'today' ? <>
         <div className="flex items-center justify-between border-b border-(--border-chrome) p-4">
           <button data-search-tab="search" className="flex cursor-pointer items-center gap-2 text-(--text-secondary)" onClick={() => setMode('search')}>
@@ -194,7 +194,7 @@ export function SearchModal({ recent, canvasRef, onClose, onUnsorted }: {
           </button>
           <h2 className="font-semibold">今日待办</h2>{close}
         </div>
-        <div className="flex min-h-0 flex-col p-3"><TodayTasks groups={todayGroups} onToggleDone={toggleTaskDone} onJump={jumpToTask} /></div>
+        <div className="flex min-h-0 flex-1 flex-col p-3"><TodayTasks groups={todayGroups} onToggleDone={toggleTaskDone} onJump={jumpToTask} /></div>
       </> : <>
         <div className="flex shrink-0 items-center gap-3 px-5 pt-4 pb-3">
           <Search size={20} strokeWidth={1.8} aria-hidden="true" className="text-(--text-secondary)" />
@@ -226,7 +226,7 @@ export function SearchModal({ recent, canvasRef, onClose, onUnsorted }: {
             setOverdue(late);
             applyQuery(parsed.text);
           }}/>
-        <div className="flex max-h-[min(49dvh,21rem)] min-h-[min(30dvh,10rem)] flex-col group-has-[[data-filter][aria-expanded=true]]/search:h-[min(40dvh,17rem)]">
+        <div className="flex min-h-0 flex-1 flex-col">
           {results.length > 0 && <p className="px-5 pt-3 pb-1.5 text-meta text-(--text-secondary)" aria-live="polite">
             {idle ? (visits.length ? '最近访问' : '最近创建') : results.length + ' 个结果'}
           </p>}

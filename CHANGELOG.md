@@ -5,6 +5,8 @@ All notable changes to Paulnote are curated here by release.<br>
 
 ## [Unreleased]
 
+- 切换筛选菜单时，搜索弹窗与结果列表保持稳定。The search dialog and results stay in place as you switch filters.
+
 - **搜索 / Search**　从最近访问继续工作，按范围、类型、日期和标签筛选，单独移除条件也能保留关键词。Resume from recent visits and filter by scope, type, date or tag without losing your search text.
 
 ## [v0.5.0] - 2026-12-13

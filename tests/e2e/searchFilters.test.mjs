@@ -401,3 +401,37 @@ it('shows only unfinished overdue tasks from valid local dates', async () => {
   await expect.poll(options).toEqual([expect.stringContaining('采购')]);
   expect(await inputValue()).toBe('');
 });
+
+it('keeps dialog, footer and list geometry stable while switching filter menus', async () => {
+  await openSearch();
+  const geometry = () => page.evaluate(() => {
+    const dialog = document.querySelector('dialog[open]');
+    const list = dialog.querySelector('[role=listbox]');
+    const box = el => {
+      const { x, y, width, height } = el.getBoundingClientRect();
+      return [x, y, width, height];
+    };
+    return { dialog: box(dialog), footer: box(dialog.querySelector('footer')),
+      list: box(list), scroll: list.scrollTop, row: box(list.firstElementChild) };
+  });
+  for (const [width, height] of [[1280, 800], [360, 480]]) {
+    await page.command('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+    await page.evaluate(() => document.querySelector('[role=combobox]').focus());
+    await key('ArrowUp');
+    const initial = await geometry();
+    for (const group of ['类型', '日期', '标签', '范围', '类型']) {
+      await menu(group);
+      expect(await geometry()).toEqual(initial);
+    }
+    await key('Escape');
+    expect(await geometry()).toEqual(initial);
+    await page.evaluate(() => document.querySelector('[role=combobox]').focus());
+    await query('草图');
+    await expect.poll(options).toHaveLength(2);
+    expect((await geometry()).dialog).toEqual(initial.dialog);
+    await menu('日期');
+    expect((await geometry()).footer).toEqual(initial.footer);
+    await page.evaluate(() => document.querySelector('[role=combobox]').focus());
+    await query('');
+  }
+});

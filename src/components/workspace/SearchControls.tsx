@@ -67,7 +67,7 @@ export function SearchControls({ conditions, tags, local, overdue, tokens, apply
   const chips = [...(local ? [{ label: '当前看板', choose: choices.范围[0].choose }] : []),
     ...choices.类型.filter(c => c.selected), ...choices.日期.filter(c => c.selected),
     ...conditions.tags.map(tag => ({ label: '#' + tag, choose: () => apply(toggleTagToken(tokens, tag), local, overdue) }))];
-  return <div ref={root} className="relative shrink-0 border-b border-(--border-chrome) px-3 pb-2 sm:px-4"
+  return <div ref={root} className="relative shrink-0 select-none border-b border-(--border-chrome) px-3 pb-2 sm:px-4"
     onKeyDown={e => {
       if (e.key === 'Escape' && menu) {
         e.preventDefault();
