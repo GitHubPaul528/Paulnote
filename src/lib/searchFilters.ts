@@ -93,6 +93,10 @@ export function toggleDateToken(query: string, token: '今天' | '到期') {
   return (parts.includes(token) ? parts.filter(part => part !== token) : [...parts, token]).join(' ');
 }
 
+export function conditionTokens(query: string) {
+  return tokens(query).filter(part => !parseSearchQuery(part).text).join(' ');
+}
+
 export function clearSearchConditions(query: string) {
   return parseSearchQuery(query).text;
 }

@@ -22,8 +22,8 @@ import type { Card } from '../../types/workspace';
 export const control = 'dialog-action';
 export const primary = 'dialog-action dialog-primary';
 
-export function WorkspaceDialog({ title, icon: Icon, anchored, drawer, busy, children, onClose }: {
-  title: string; icon?: LucideIcon; anchored?: boolean; drawer?: boolean; busy?: boolean; children: ReactNode; onClose: () => void;
+export function WorkspaceDialog({ title, customLayout, icon: Icon, anchored, drawer, busy, children, onClose }: {
+  title: string; customLayout?: boolean; icon?: LucideIcon; anchored?: boolean; drawer?: boolean; busy?: boolean; children: ReactNode; onClose: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => {
@@ -46,12 +46,12 @@ export function WorkspaceDialog({ title, icon: Icon, anchored, drawer, busy, chi
       if (e.clientX < box.left || e.clientX >= box.right || e.clientY < box.top || e.clientY >= box.bottom) onClose();
     }}
     onKeyDown={e => e.stopPropagation()} onPaste={e => e.stopPropagation()}>
-    <header className="flex shrink-0 items-center gap-3 px-4 pt-4 pb-3 sm:px-6 sm:pt-5 sm:pb-4">
+    {!customLayout && <header className="flex shrink-0 items-center gap-3 px-4 pt-4 pb-3 sm:px-6 sm:pt-5 sm:pb-4">
       {Icon && <Icon size={20} strokeWidth={1.75} aria-hidden="true" className="text-(--text-secondary)" />}
       <h2 tabIndex={-1} className="min-w-0 flex-1 text-panel font-semibold outline-none">{title}</h2>
       <button type="button" aria-label="关闭" disabled={busy} onClick={onClose} className="dialog-close"><X size={18} /></button>
-    </header>
-    {drawer ? children : <div className="min-h-0 overflow-y-auto overscroll-contain px-4 pt-1 pb-5 sm:px-6 sm:pb-6">{children}</div>}
+    </header>}
+    {drawer || customLayout ? children : <div className="min-h-0 overflow-y-auto overscroll-contain px-4 pt-1 pb-5 sm:px-6 sm:pb-6">{children}</div>}
   </dialog>;
 }
 

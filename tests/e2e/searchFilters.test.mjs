@@ -89,7 +89,7 @@ beforeEach(async () => {
 afterEach(async () => { await page?.close(); });
 
 async function key(name, modifiers = 0) {
-  const codes = { Enter: 13, ArrowDown: 40, ArrowUp: 38, Backspace: 8, k: 75 };
+  const codes = { Escape: 27, Enter: 13, ArrowDown: 40, ArrowUp: 38, Backspace: 8, k: 75 };
   const params = { key: name, modifiers, windowsVirtualKeyCode: codes[name] };
   await page.command('Input.dispatchKeyEvent', { ...params, type: 'rawKeyDown' });
   await page.command('Input.dispatchKeyEvent', { ...params, type: 'keyUp' });
@@ -114,9 +114,17 @@ const fingerprint = () => page.evaluate(() => {
   const state = window.searchTestState();
   return JSON.stringify({ cards: state.cards, boards: state.boards, lines: state.lines, trash: state.trash });
 });
+async function menu(group) {
+  await page.evaluate(group => document.querySelector('[data-filter="' + group + '"]').click(), group);
+  await expect.poll(() => page.evaluate(group => !!document.querySelector('dialog [role=group][aria-label="' + group + '"]'), group)).toBe(true);
+}
 async function press(label) {
+  if (label !== '清空筛选') {
+    await menu(label.startsWith('#') ? '标签' : ['整个工作区','当前看板'].includes(label) ? '范围'
+      : ['今天创建','今天到期','已逾期'].includes(label) ? '日期' : '类型');
+  }
   const clicked = await page.evaluate(label => {
-    const button = [...document.querySelectorAll('dialog button')].find(el => el.textContent === label);
+    const button = [...document.querySelectorAll(label === '清空筛选' ? 'dialog button' : 'dialog [role=group] button')].find(el => el.textContent === label);
     button?.click();
     return Boolean(button);
   }, label);
@@ -176,8 +184,9 @@ it('filters the same name down to the tagged image created today, then restores 
   await expect.poll(() => page.evaluate(() => document.querySelector('[role=combobox]').value)).toBe('');
   await query('#灵感');
   await press('图片');
-  await press('今天');
-  await expect.poll(() => page.evaluate(() => document.querySelector('[role=combobox]').value)).toBe('#灵感 type:图片 今天');
+  await press('今天创建');
+  await expect.poll(() => page.evaluate(() => document.querySelector('[role=combobox]').value)).toBe('');
+  expect(await page.evaluate(() => [...document.querySelectorAll('[data-search-chip]')].map(el => el.textContent))).toEqual(['图片', '今天创建', '#灵感']);
   await expect.poll(options).toHaveLength(2);
   await press('清空筛选');
   await query('草图');
@@ -200,6 +209,7 @@ it('filters the same name down to the tagged image created today, then restores 
   expect(await page.evaluate(() => document.querySelector('[role=option] strong, [role=option] [data-hl]') !== null)).toBe(false);
 
   await page.command('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+  await menu('标签');
   const chip = await page.evaluate(() => {
     const dialog = document.querySelector('dialog').getBoundingClientRect();
     const button = [...document.querySelectorAll('[aria-label=标签] button')].find(el => el.textContent === '#灵感');
@@ -210,6 +220,7 @@ it('filters the same name down to the tagged image created today, then restores 
   });
   expect(chip.inside).toBe(true);
   expect(chip.transition).not.toBe('all');
+  await page.evaluate(() => document.querySelector('[role=combobox]').focus());
   for (const theme of ['light', 'warm', 'dark']) {
     await page.evaluate(mode => { document.documentElement.dataset.theme = mode; }, theme);
     await query('海岸线');
@@ -281,7 +292,7 @@ async function offlineSearch(withHexTag = false) {
   await openSearch();
 }
 const inputValue = () => page.evaluate(() => document.querySelector('[role=combobox]').value);
-const selectedTags = () => page.evaluate(() => [...document.querySelectorAll('[aria-label=标签] [aria-pressed=true]')].map(el => el.textContent));
+const selectedTags = () => page.evaluate(() => [...document.querySelectorAll('[data-search-chip^="#"]')].map(el => el.textContent));
 
 it('selects and removes complete labels without leaking fragments into text', async () => {
   await offlineSearch();
@@ -295,7 +306,7 @@ it('selects and removes complete labels without leaking fragments into text', as
   expect(await selectedTags()).toEqual([]);
   await press('#New York');
   await press('#A "B"');
-  await press('今天');
+  await press('今天创建');
   await press('图片');
   expect((await selectedTags()).sort()).toEqual(['#A "B"', '#New York']);
   expect(await options()).toHaveLength(1);
@@ -320,7 +331,7 @@ it('distinguishes a clicked HEX label from the color code', async () => {
   await expect.poll(activeRow).toContain('海湾蓝');
   await query('');
   await press('#436FCE');
-  expect(await inputValue()).toBe('#"436FCE"');
+  expect(await inputValue()).toBe('');
   expect(await options()).toHaveLength(1);
   expect(await activeRow()).toContain('观测');
   expect(await selectedTags()).toEqual(['#436FCE']);
@@ -352,4 +363,41 @@ it('keeps keyboard selection, input and close hit-testable at 360 by 480', async
   await key('Enter');
   await expect.poll(selectedIds).toEqual(['west-sketch']);
   expect(await page.evaluate(() => location.hash)).toBe('#board/west');
+});
+
+it('keeps incompatible date filters out of the picker and restores the search after Today', async () => {
+  await openSearch();
+  await press('表格');
+  await menu('日期');
+  expect(await page.evaluate(() => [...document.querySelectorAll('dialog [role=group] button:disabled')].map(b => b.textContent))).toEqual(['今天到期','已逾期']);
+  await key('Escape');
+  await expect.poll(() => page.evaluate(() => !!document.querySelector('dialog[open] [data-search-chip]') && !document.querySelector('dialog [role=group]'))).toBe(true);
+  await page.evaluate(() => document.querySelector('[aria-label=移除表格]').click());
+  await press('今天到期');
+  await menu('类型');
+  expect(await page.evaluate(() => [...document.querySelectorAll('dialog [role=group] button:enabled')].map(b => b.textContent))).toEqual(['待办']);
+  await page.evaluate(() => document.querySelector('[role=combobox]').focus());
+  await query('采购');
+  await page.evaluate(() => document.querySelector('[data-search-tab=today]').click());
+  await page.evaluate(() => document.querySelector('[data-search-tab=search]').click());
+  await expect.poll(activeRow).toContain('采购');
+  expect(await inputValue()).toBe('采购');
+  await key('Enter');
+  await expect.poll(selectedIds).toEqual(['due-todo']);
+  await openSearch();
+  await expect.poll(activeRow).toContain('采购');
+  expect(await page.evaluate(() => document.querySelector('dialog').innerText)).toContain('最近访问');
+});
+
+it('shows only unfinished overdue tasks from valid local dates', async () => {
+  const fixture = searchFixture();
+  const dueDate = dayKey(new Date(yesterday));
+  fixture.snapshot.cards['due-todo'].items.push({ id: 'late', text: '未完成', done: false, dueDate });
+  fixture.snapshot.cards['later-todo'].items.push({ id: 'finished', text: '完成', done: true, dueDate },
+    { id: 'invalid', text: '非法日期', done: false, dueDate: '2020-02-30' });
+  expect(await page.evaluate(data => window.searchTestState().importBackupJSON(JSON.stringify(data)), fixture)).toEqual({ ok: true });
+  await openSearch();
+  await press('已逾期');
+  await expect.poll(options).toEqual([expect.stringContaining('采购')]);
+  expect(await inputValue()).toBe('');
 });

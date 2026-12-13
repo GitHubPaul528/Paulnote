@@ -1517,6 +1517,11 @@ describe('Paulnote in Chrome', () => {
       expect(await metrics(selector)).toEqual(['14px', '22px', '400']);
     }
     await click('header [aria-label="搜索"]');
+    await expect.poll(() => find(dialog + ' [role=combobox]:focus')).toBe(true);
+    expect(await find(dialog + ' h2')).toBe(false);
+    await key('Escape');
+    await expect.poll(() => find(dialog)).toBe(false);
+    await click('header [aria-label="备份"]');
     await expect.poll(() => find(dialog + ' h2')).toBe(true);
     expect(await metrics(dialog + ' h2')).toEqual(['18px', '26px', '600']);
   });

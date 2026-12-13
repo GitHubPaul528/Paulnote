@@ -425,8 +425,9 @@ it('preserves search created-today and due-today semantics and keeps keyboard-se
   await key('k', 2);
   await expect.poll(() => page.evaluate(() => document.activeElement?.getAttribute('role'))).toBe('combobox');
 
+  await page.evaluate(() => document.querySelector('[data-filter=日期]').click());
   await page.evaluate(() => {
-    const btn = [...document.querySelectorAll('dialog button')].find(el => el.textContent === '今天');
+    const btn = [...document.querySelectorAll('dialog button')].find(el => el.textContent === '今天创建');
     btn?.click();
   });
   await expect.poll(() => page.evaluate(() =>
@@ -437,10 +438,11 @@ it('preserves search created-today and due-today semantics and keeps keyboard-se
     const clear = [...document.querySelectorAll('dialog button')].find(el => el.textContent === '清空筛选');
     clear?.click();
   });
-  await expect.poll(() => page.evaluate(() => document.querySelectorAll('dialog [role="option"]').length)).toBe(0);
+  await expect.poll(() => page.evaluate(() => document.querySelectorAll('dialog [data-search-chip]').length)).toBe(0);
 
+  await page.evaluate(() => document.querySelector('[data-filter=日期]').click());
   await page.evaluate(() => {
-    const due = [...document.querySelectorAll('dialog button')].find(el => el.textContent === '到期');
+    const due = [...document.querySelectorAll('dialog button')].find(el => el.textContent === '今天到期');
     due?.click();
   });
   await expect.poll(() => page.evaluate(() =>

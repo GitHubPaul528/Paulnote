@@ -109,8 +109,9 @@ async function clickResult(text) {
   }
 }
 async function scope(label) {
+  await page.evaluate(() => document.querySelector('[data-filter=范围]').click());
   await page.evaluate(label => {
-    const button = Array.from(document.querySelectorAll('dialog button')).find(el => el.textContent === label);
+    const button = Array.from(document.querySelectorAll('dialog [role=group] button')).find(el => el.textContent === label);
     button.click();
   }, label);
   await expect.poll(() => page.evaluate(() => document.activeElement?.getAttribute('role'))).toBe('combobox');
@@ -197,9 +198,10 @@ it('keeps keyboard selection usable through IME Enter, shrinking, clearing and a
   await key('Enter');
   expect(await page.evaluate(() => document.querySelector('dialog [role=status]')?.textContent)).toBe('未找到匹配内容');
   await query('');
+  const recent = await options();
+  expect(recent.length).toBeGreaterThan(0);
   await key('ArrowUp');
-  await key('Enter');
-  expect(await activeRow()).toBeNull();
+  await expect.poll(activeRow).toBe(recent.at(-1));
   await query('灯塔');
   await key('Enter');
   await expect.poll(selectedIds).toEqual(['legacy-link']);

@@ -1,14 +1,14 @@
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { Search } from 'lucide-react';
+import { useEffect, useLayoutEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { ArrowLeft, ListChecks, Search } from 'lucide-react';
 import type { CanvasRef } from '../../hooks/useCanvasViewport';
 import { subscribeLocalDayChange, todayDateString } from '../../lib/dueDate';
 import {
-  clearSearchConditions, hasSearchConditions, parseSearchQuery, searchFacets, filterSearchIndex,
-  toggleDateToken, toggleTagToken, toggleTypeToken,
+  conditionTokens, hasSearchConditions, parseSearchQuery, searchFacets, filterSearchIndex,
 } from '../../lib/searchFilters';
 import { deriveTodayTasks, toggleTodoItemById, type TodayTaskItem } from '../../lib/todayTasks';
 import { browseWorkspace, buildWorkspaceSearchIndex, searchWorkspace, type WorkspaceSearchResult } from '../../lib/workspaceSearch';
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
+import { SearchControls, typeIcons } from './SearchControls';
 import { TodayTasks } from './TodayTasks';
 import { WorkspaceDialog } from './WorkspaceCanvas';
 
@@ -46,8 +46,8 @@ function MarkedText({ text, marks }: { text: string; marks: Array<[number, numbe
   return nodes;
 }
 
-export function SearchModal({ canvasRef, onClose, onUnsorted }: {
-  canvasRef: CanvasRef; onClose: () => void; onUnsorted: (id: string) => void;
+export function SearchModal({ recent, canvasRef, onClose, onUnsorted }: {
+  recent: string[]; canvasRef: CanvasRef; onClose: () => void; onUnsorted: (id: string) => void;
 }) {
   const boards = useWorkspaceStore(s => s.boards);
   const cards = useWorkspaceStore(s => s.cards);
@@ -55,6 +55,8 @@ export function SearchModal({ canvasRef, onClose, onUnsorted }: {
   const [mode, setMode] = useState<'search' | 'today'>('search');
   const [today, setToday] = useState(() => todayDateString());
   const [query, setQuery] = useState('');
+  const [picked, setPicked] = useState('');
+  const [overdue, setOverdue] = useState(false);
   const [currentBoardOnly, setCurrentBoardOnly] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -68,18 +70,32 @@ export function SearchModal({ canvasRef, onClose, onUnsorted }: {
 
   const todayGroups = useMemo(() => deriveTodayTasks(boards, cards, today), [boards, cards, today]);
   const index = useMemo(() => buildWorkspaceSearchIndex(boards, cards), [boards, cards]);
-  const parsed = useMemo(() => parseSearchQuery(query), [query]);
+  const combined = picked + ' ' + query;
+  const parsed = useMemo(() => parseSearchQuery(combined), [combined]);
   const facets = useMemo(() => searchFacets(index), [index]);
   const filterNow = useMemo(() => new Date(), [today]);
-  const filtered = useMemo(() => filterSearchIndex(index, parsed.conditions, filterNow), [index, parsed, filterNow]);
+  const filtered = useMemo(() => {
+    const matches = filterSearchIndex(index, parsed.conditions, filterNow);
+    if (!overdue) return matches;
+    const ids = new Set(todayGroups.overdue.map(item => item.cardId));
+    return matches.filter(entry => entry.cardId && ids.has(entry.cardId));
+  }, [index, parsed, filterNow, overdue, todayGroups]);
   const scope = currentBoardOnly ? boardId : undefined;
+  const idle = !parsed.text && !hasSearchConditions(parsed.conditions) && !scope && !overdue;
+  const visits = useMemo(() => {
+    const entries = new Map(index.map(entry => [entry.cardId ? 'card:' + entry.cardId : 'board:' + entry.boardId, entry]));
+    return recent.flatMap(key => entries.get(key) ?? []);
+  }, [index, recent]);
   const results = useMemo(() => {
     if (parsed.text) return searchWorkspace(filtered, parsed.text, scope);
-    return hasSearchConditions(parsed.conditions) ? browseWorkspace(filtered, scope) : [];
-  }, [filtered, parsed, scope]);
+    if (!idle) return browseWorkspace(filtered, scope);
+    const initial = visits.length ? visits : [...index].sort((a,b) => b.facet.createdAt - a.facet.createdAt).slice(0, 6);
+    return browseWorkspace(initial).map((row, i) => ({
+      ...row, title: initial[i].title.text || initial[i].fields[0]?.text.slice(0, 72) || row.title,
+    }));
+  }, [filtered, parsed, scope, idle, visits, index]);
   const selectedIndex = Math.min(activeIndex, results.length - 1);
   const active = results[selectedIndex];
-  const filtering = hasSearchConditions(parsed.conditions);
 
   useEffect(() => {
     if (mode !== 'search') return;
@@ -137,12 +153,9 @@ export function SearchModal({ canvasRef, onClose, onUnsorted }: {
     openLocation(item.boardId, item.cardId);
   }
 
-  function switchMode(next: 'search' | 'today') {
-    setMode(next);
-    if (next === 'search') {
-      requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }));
-    }
-  }
+  useLayoutEffect(() => {
+    if (mode === 'search') inputRef.current?.focus({ preventScroll: true });
+  }, [mode]);
 
   function applyQuery(next: string) {
     retainSelection.current = false;
@@ -170,29 +183,25 @@ export function SearchModal({ canvasRef, onClose, onUnsorted }: {
     }
   }
 
-  const pressed = 'option-tab';
-  return <WorkspaceDialog title="搜索" anchored onClose={onClose}>
-    <div className="flex max-h-[calc(82dvh-6.5rem)] flex-col">
-      <div role="tablist" aria-label="面板视图" className="option-strip mb-3 w-fit shrink-0">
-        <button type="button" role="tab" data-search-tab="search" aria-selected={mode === 'search'}
-          aria-pressed={mode === 'search'} onClick={() => switchMode('search')} className="option-tab">
-          搜索
-        </button>
-        <button type="button" role="tab" data-search-tab="today" aria-selected={mode === 'today'}
-          aria-pressed={mode === 'today'} onClick={() => switchMode('today')} className="option-tab">
-          今日待办
-          {todayGroups.total > 0 && <span className="ml-1.5 text-meta tabular-nums opacity-75">{todayGroups.total}</span>}
-        </button>
-      </div>
-      {mode === 'today' ? (
-        <TodayTasks groups={todayGroups} onToggleDone={toggleTaskDone} onJump={jumpToTask} />
-      ) : <>
-        <div className="dialog-input flex min-h-11 shrink-0 items-center gap-2.5 bg-(--bg-chrome)">
-          <Search size={16} aria-hidden="true" className="text-(--text-secondary)" />
+  const close = <button type="button" aria-label="关闭" onClick={onClose}
+    className="cursor-pointer rounded-md border border-(--border-chrome) px-1.5 py-0.5 text-meta text-(--text-secondary) hover:bg-(--bg-hover)">Esc</button>;
+  return <WorkspaceDialog title="搜索" customLayout anchored onClose={onClose}>
+    <div className="group/search flex max-h-[81dvh] min-h-0 flex-col">
+      {mode === 'today' ? <>
+        <div className="flex items-center justify-between border-b border-(--border-chrome) p-4">
+          <button data-search-tab="search" className="flex cursor-pointer items-center gap-2 text-(--text-secondary)" onClick={() => setMode('search')}>
+            <ArrowLeft size={16}/>搜索
+          </button>
+          <h2 className="font-semibold">今日待办</h2>{close}
+        </div>
+        <div className="flex min-h-0 flex-col p-3"><TodayTasks groups={todayGroups} onToggleDone={toggleTaskDone} onJump={jumpToTask} /></div>
+      </> : <>
+        <div className="flex shrink-0 items-center gap-3 px-5 pt-4 pb-3">
+          <Search size={20} strokeWidth={1.8} aria-hidden="true" className="text-(--text-secondary)" />
           <input ref={inputRef} data-dialog-focus type="search" role="combobox" aria-label="搜索看板与卡片"
             aria-autocomplete="list" aria-controls={listId} aria-expanded={results.length > 0}
             aria-activedescendant={active ? listId + '-' + selectedIndex : undefined}
-            placeholder="搜索，或 #标签、type:图片、今天、到期" value={query} onChange={event => {
+            placeholder="搜索卡片、看板、标签…" value={query} onChange={event => {
               const next = event.target.value;
               const native = event.nativeEvent;
               const retain = composing.current || ('isComposing' in native && native.isComposing) || retainSelection.current;
@@ -207,53 +216,57 @@ export function SearchModal({ canvasRef, onClose, onUnsorted }: {
               retainSelection.current = true;
               setTimeout(() => { retainSelection.current = false; }, 0);
             }}
-            className="min-w-0 flex-1 bg-transparent text-ui outline-none" />
+            className="min-w-0 flex-1 bg-transparent text-[17px] leading-7 outline-none placeholder:text-(--text-muted)" />
+          {close}
         </div>
-        <div className="min-h-0 overflow-y-auto">
-          <div role="group" aria-label="搜索范围" className="option-strip mt-4 mb-1 w-fit">
-            {[false, true].map(local => {
-              const label = local ? '当前看板' : '整个工作区';
-              return <button key={label} type="button" aria-pressed={currentBoardOnly === local} onClick={() => {
-                setCurrentBoardOnly(local);
-                setActiveIndex(0);
-                inputRef.current?.focus();
-              }} className="option-tab">
-                {label}
-              </button>;
-            })}
-          </div>
-          <div role="group" aria-label="日期" className="option-strip mt-2 w-fit max-w-full flex-wrap">
-            {(['今天', '到期'] as const).map(token => <button key={token} type="button" className={pressed}
-              aria-pressed={token === '今天' ? parsed.conditions.createdToday : parsed.conditions.dueToday}
-              onClick={() => applyQuery(toggleDateToken(query, token))}>{token}</button>)}
-            {filtering && <button type="button" className={pressed} onClick={() => applyQuery(clearSearchConditions(query))}>清空筛选</button>}
-          </div>
-          {facets.types.length > 0 && <div role="group" aria-label="类型" className="option-strip mt-2 max-w-full flex-wrap">
-            {facets.types.map(label => <button key={label} type="button" className={pressed}
-              aria-pressed={parsed.conditions.types.includes(label)}
-              onClick={() => applyQuery(toggleTypeToken(query, label))}>{label}</button>)}
+        <SearchControls conditions={parsed.conditions} tokens={conditionTokens(combined)} tags={facets.tags}
+          local={currentBoardOnly} overdue={overdue} apply={(tokens, local, late) => {
+            setCurrentBoardOnly(local);
+            setPicked(tokens);
+            setOverdue(late);
+            applyQuery(parsed.text);
+          }}/>
+        <div className="flex max-h-[min(49dvh,21rem)] min-h-[min(30dvh,10rem)] flex-col group-has-[[data-filter][aria-expanded=true]]/search:h-[min(40dvh,17rem)]">
+          {results.length > 0 && <p className="px-5 pt-3 pb-1.5 text-meta text-(--text-secondary)" aria-live="polite">
+            {idle ? (visits.length ? '最近访问' : '最近创建') : results.length + ' 个结果'}
+          </p>}
+          {!results.length && <div className="m-auto text-center text-(--text-secondary)">
+            <p role="status">{idle ? '暂无卡片' : '未找到匹配内容'}</p>
+            {!idle && <button className="mt-2 cursor-pointer text-body text-(--accent-primary)" onClick={() => {
+              setPicked(''); setOverdue(false); setCurrentBoardOnly(false); applyQuery('');
+            }}>重新搜索</button>}
           </div>}
-          {facets.tags.length > 0 && <div role="group" aria-label="标签" className="option-strip mt-2 max-w-full flex-wrap">
-            {facets.tags.map(tag => <button key={tag} type="button" className={pressed}
-              aria-pressed={parsed.conditions.tags.some(item => item.toLocaleLowerCase() === tag.toLocaleLowerCase())}
-              onClick={() => applyQuery(toggleTagToken(query, tag))}>#{tag}</button>)}
-          </div>}
+          <ul id={listId} role="listbox" aria-label="搜索结果" hidden={!results.length}
+            className="min-h-0 space-y-0.5 overflow-y-auto overscroll-contain px-2 pb-2">
+            {results.map((result, i) => {
+              const Icon = typeIcons[result.cardId ? cards[result.cardId].type : 'board'];
+              return <li key={result.cardId ? 'card-' + result.cardId : 'board-' + result.boardId}
+                id={listId + '-' + i} role="option" aria-selected={selectedIndex === i}
+                ref={selectedIndex === i ? activeOption : undefined}
+                onPointerMove={e => { if (e.pointerType === 'mouse') setActiveIndex(i); }}
+                onMouseDown={e => e.preventDefault()} onClick={() => open(result)}
+                className="flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 aria-selected:bg-(--accent-primary-soft)">
+                <Icon size={17} strokeWidth={1.7} className="shrink-0 text-(--text-secondary)"/>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-3">
+                    <span className="truncate text-ui font-medium"><MarkedText text={result.title} marks={result.titleMarks} /></span>
+                    <span title={result.context} className="truncate text-meta text-(--text-secondary) sm:ml-auto sm:max-w-[48%] sm:shrink-0">{result.context}</span>
+                  </div>
+                  {result.snippet && <span className="mt-0.5 line-clamp-2 wrap-anywhere text-body text-(--text-secondary)"><MarkedText text={result.snippet} marks={result.marks} /></span>}
+                  {result.due && <span className="block truncate text-meta text-(--text-secondary)">{result.due}</span>}
+                </div>
+              </li>;
+          })}
+          </ul>
         </div>
-        {(parsed.text || filtering) && !results.length && <p role="status" className="py-8 text-center text-ui text-(--text-secondary)">未找到匹配内容</p>}
-        <ul id={listId} role="listbox" aria-label="搜索结果" hidden={!results.length}
-          className="mt-3 max-h-[clamp(5rem,44dvh-5.5rem,44dvh)] shrink-0 space-y-0.5 overflow-y-auto overscroll-contain">
-          {results.map((result, i) => <li key={result.cardId ? 'card-' + result.cardId : 'board-' + result.boardId}
-            id={listId + '-' + i} role="option" aria-selected={selectedIndex === i}
-            ref={selectedIndex === i ? activeOption : undefined}
-            onPointerMove={e => { if (e.pointerType === 'mouse') setActiveIndex(i); }}
-            onMouseDown={e => e.preventDefault()} onClick={() => open(result)}
-            className="cursor-pointer space-y-1 rounded-lg px-3 py-2.5 aria-selected:bg-(--accent-primary-soft)">
-            <span className="block truncate text-ui font-medium"><MarkedText text={result.title} marks={result.titleMarks} /></span>
-            {result.snippet && <span className="block wrap-anywhere text-body text-(--text-secondary)"><MarkedText text={result.snippet} marks={result.marks} /></span>}
-            {result.due && <span className="block text-meta text-(--text-secondary)">{result.due}</span>}
-            <span className="block wrap-anywhere text-meta text-(--text-secondary)">{result.context}</span>
-          </li>)}
-        </ul>
+        <footer className="flex shrink-0 items-center justify-between border-t border-(--border-chrome) px-4 py-2 text-meta text-(--text-secondary)">
+          <span className="whitespace-pre">↑ ↓  选择    ↵  打开</span>
+          <button data-search-tab="today" onClick={() => setMode('today')}
+            className="flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1.5 text-body font-medium text-(--text-primary) hover:bg-(--bg-hover)">
+            <ListChecks size={16}/>今日待办
+            {todayGroups.total > 0 && <span className="tabular-nums text-(--accent-primary)">{todayGroups.total}</span>}
+          </button>
+        </footer>
       </>}
     </div>
   </WorkspaceDialog>;

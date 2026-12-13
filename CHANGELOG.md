@@ -5,6 +5,8 @@ All notable changes to Paulnote are curated here by release.<br>
 
 ## [Unreleased]
 
+- **搜索 / Search**　从最近访问继续工作，按范围、类型、日期和标签筛选，单独移除条件也能保留关键词。Resume from recent visits and filter by scope, type, date or tag without losing your search text.
+
 ## [v0.5.0] - 2026-12-13
 
 > **版本亮点**　把资料粘贴到画布，原位转成清单，再从「今日待办」跟进各个看板的任务。备份面板现在会标明最近一次确认写入外部文件的时间。

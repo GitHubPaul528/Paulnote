@@ -33,6 +33,18 @@ function WorkspaceApp() {
   const failed = useWorkspaceStore(s => s.saveStatus === 'error');
   const [panel, setPanel] = useState<Panel | null>(null);
   const [unsorted, setUnsorted] = useState<{ open: boolean; cardId?: string }>({ open: false });
+  const recent = useRef<string[]>([]);
+  useEffect(() => {
+    if (!hydrated) return;
+    return useWorkspaceStore.subscribe((state, previous) => {
+      const id = state.selectedCardIds.length === 1 && state.selectedCardIds !== previous.selectedCardIds
+        ? state.selectedCardIds[0] : undefined;
+      const card = id && state.cards[id];
+      const key = card ? (card.type === 'board' ? 'board:' + card.targetBoardId : 'card:' + card.id)
+        : state.activeBoardId !== previous.activeBoardId ? 'board:' + state.activeBoardId : null;
+      if (key) recent.current = [key, ...recent.current.filter(item => item !== key)].slice(0, 8);
+    });
+  }, [hydrated]);
   const openSearch = useCallback(() => setPanel({ name: 'search' }), []);
   const openUnsorted = useCallback((cardId?: string) => {
     setPanel(null);
@@ -55,7 +67,7 @@ function WorkspaceApp() {
     <WorkspaceCanvas canvasRef={canvasRef} onOpenSearch={openSearch} onOpenBackup={() => setPanel({ name: 'backup' })}
       onOpenUnsorted={() => openUnsorted()} onOpenTrash={() => setPanel({ name: 'trash' })}
       unsortedOpen={unsorted.open} unsortedSelectedId={unsorted.cardId} onCloseUnsorted={closeUnsorted} />
-    {panel?.name === 'search' && <SearchModal canvasRef={canvasRef} onClose={close} onUnsorted={openUnsorted} />}
+    {panel?.name === 'search' && <SearchModal recent={recent.current} canvasRef={canvasRef} onClose={close} onUnsorted={openUnsorted} />}
     {panel?.name === 'backup' && <BackupModal onClose={close} />}
     {panel?.name === 'trash' && <TrashDrawer onClose={close} />}
     {!panel && <FolderSyncNotice onOpen={() => setPanel({ name: 'backup' })} />}
