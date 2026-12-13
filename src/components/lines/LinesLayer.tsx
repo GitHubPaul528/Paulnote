@@ -1,7 +1,7 @@
 import { isHex } from '../../lib/shades';
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { screenToWorld, type Point, type Rect } from '../../lib/geometry';
-import { buildLinePath, computeEdgeAnchors, resolveAnchorCardId } from '../../lib/lineRouting';
+import { buildLinePath, computeEdgeAnchors, routeConnector, resolveAnchorCardId } from '../../lib/lineRouting';
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
 import type { CardId } from '../../types/workspace';
 import { LineItem, SelectedLine } from './LineItem';
@@ -111,7 +111,7 @@ export function LinesLayer() {
     const from = rects.get(resolveAnchorCardId(line.fromCardId, cards));
     const to = rects.get(resolveAnchorCardId(line.toCardId, cards));
     if (!from || !to) return [];
-    const { start, end } = computeEdgeAnchors(from, to);
+    const { start, end } = routeConnector(line, cards, from, to);
     return [{ line, from, to, start, end }];
   });
   const world = svg.current?.parentElement;

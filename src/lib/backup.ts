@@ -59,7 +59,9 @@ export const cardSchema = z.discriminatedUnion('type', [
   z.object({ ...base, type: z.literal('media'), autoTitle: z.boolean().optional(), titleStyle: textStyle.optional(), mediaKind: z.enum(['audio', 'video']), url: text, assetId: id.optional(), title: text, caption: text.optional() }),
   z.object({ ...base, type: z.literal('sketch'), strokes: z.array(imageStroke), caption: text.optional(), transparent: z.boolean().optional() }),
 ]);
+const lineAnchor = z.object({ side: z.enum(['top', 'right', 'bottom', 'left']), ratio: number.min(0).max(1) });
 export const lineSchema = z.object({ id, boardId: id, fromCardId: id, toCardId: id, style: z.enum(['straight', 'curved']),
+  startAnchor: lineAnchor.optional(), endAnchor: lineAnchor.optional(),
   startMarker: z.enum(['none', 'arrow']).optional(), endMarker: z.enum(['none', 'arrow']),
   color: z.string().min(1).max(32).optional(), dashed: z.boolean().optional(), strokeWidth: number.positive().optional(),
   label: text.optional(), curveOffset: number.optional(), ...timestamps });

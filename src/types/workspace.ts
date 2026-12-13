@@ -204,7 +204,14 @@ export type Card =
 export type LineStyle = 'straight' | 'curved';
 export type LineEndMarker = 'none' | 'arrow';
 
+export interface LineAnchor {
+  side: 'top' | 'right' | 'bottom' | 'left';
+  ratio: number;
+}
+
 export interface ConnectorLine {
+  startAnchor?: LineAnchor;
+  endAnchor?: LineAnchor;
   id: LineId;
   boardId: BoardId;
   fromCardId: CardId;     // May reference a free card, Column, or card nested inside a Column
@@ -305,12 +312,12 @@ export type CardTransactionOp =
       fromCardId: CardId;
       toCardId: CardId;
       style?: LineStyle;
-      patch?: Partial<Pick<ConnectorLine, 'startMarker' | 'endMarker' | 'color' | 'dashed' | 'strokeWidth' | 'label' | 'curveOffset'>>;
+      patch?: Partial<Pick<ConnectorLine, 'startMarker' | 'endMarker' | 'color' | 'dashed' | 'strokeWidth' | 'label' | 'curveOffset' | 'startAnchor' | 'endAnchor'>>;
     }
   | {
       op: 'updateLine';
       lineId: LineId;
-      patch: Partial<Pick<ConnectorLine, 'fromCardId' | 'toCardId' | 'style' | 'startMarker' | 'endMarker' | 'color' | 'dashed' | 'strokeWidth' | 'label' | 'curveOffset'>>;
+      patch: Partial<Pick<ConnectorLine, 'fromCardId' | 'toCardId' | 'style' | 'startMarker' | 'endMarker' | 'color' | 'dashed' | 'strokeWidth' | 'label' | 'curveOffset' | 'startAnchor' | 'endAnchor'>>;
     }
   | {
       op: 'deleteLine';

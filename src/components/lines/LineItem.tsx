@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { createPortal } from 'react-dom';
 import type { Point, Rect } from '../../lib/geometry';
-import { buildLinePath, computeCurveOffsetFromPoint, computeEdgeAnchors, defaultCurveOffset } from '../../lib/lineRouting';
+import { buildLinePath, computeCurveOffsetFromPoint, computeEdgeAnchors, defaultCurveOffset, nearestAnchor, resolveAnchorCardId, routeConnector } from '../../lib/lineRouting';
 import { lineDasharray, LineToolbar, resolveLineColor, resolveLineMarkers, resolveLineStrokeWidth } from './LineToolbar';
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
 import type { ConnectorLine } from '../../types/workspace';
@@ -69,6 +69,7 @@ export function SelectedLine({ line, from, to, start, end, world, markerId, zoom
   const gesture = useRef<{ handle: Handle; pointerId: number; down: Point } | null>(null);
   const frame = useRef<number | null>(null);
   const latest = useRef<Point | null>(null);
+  const [target, setTarget] = useState<ReturnType<typeof findTarget>>(undefined);
   const [active, setActive] = useState<Handle | null>(null);
   const [point, setPoint] = useState<Point | null>(null);
 
@@ -79,6 +80,27 @@ export function SelectedLine({ line, from, to, start, end, world, markerId, zoom
   function worldPoint(event: HandleEvent) {
     const origin = world.getBoundingClientRect();
     return { x: (event.clientX - origin.left) / zoom, y: (event.clientY - origin.top) / zoom };
+  }
+
+  function findTarget(pointer: Point, handle: Handle) {
+    if (handle === 'midpoint') return;
+    const origin = world.getBoundingClientRect();
+    const x = origin.left + pointer.x * zoom;
+    const y = origin.top + pointer.y * zoom;
+    const cards = useWorkspaceStore.getState().cards;
+    const other = handle === 'start' ? line.toCardId : line.fromCardId;
+    const current = handle === 'start' ? line.fromCardId : line.toCardId;
+    const hit = document.elementsFromPoint(x, y).find(el => !el.closest('svg[aria-label="连线"]'));
+    if (!hit || !world.contains(hit)) return;
+    const card = hit.closest<HTMLElement>('[data-card-id]');
+    const visible = card?.dataset.cardId;
+    if (!card || !visible || visible === resolveAnchorCardId(other, cards)) return;
+    const id = visible === resolveAnchorCardId(current, cards) ? current : visible;
+    if (visible !== id) return;
+    const bounds = card.getBoundingClientRect();
+    const rect = { x: (bounds.left - origin.left) / zoom, y: (bounds.top - origin.top) / zoom,
+      width: bounds.width / zoom, height: bounds.height / zoom };
+    return { id, rect, anchor: nearestAnchor(rect, pointer) };
   }
 
   function begin(event: HandleEvent, handle: Handle) {
@@ -96,7 +118,10 @@ export function SelectedLine({ line, from, to, start, end, world, markerId, zoom
     if (frame.current !== null) return;
     frame.current = requestAnimationFrame(() => {
       frame.current = null;
-      setPoint(latest.current);
+      if (latest.current && gesture.current) {
+        setPoint(latest.current);
+        setTarget(findTarget(latest.current, gesture.current.handle));
+      }
     });
   }
 
@@ -107,6 +132,7 @@ export function SelectedLine({ line, from, to, start, end, world, markerId, zoom
     gesture.current = null;
     setActive(null);
     setPoint(null);
+    setTarget(undefined);
   }
 
   function finish(event: HandleEvent) {
@@ -121,31 +147,35 @@ export function SelectedLine({ line, from, to, start, end, world, markerId, zoom
       }
       return;
     }
-    // Capture keeps events on the handle. Hit-test underneath the SVG at release.
-    const svg = event.currentTarget.ownerSVGElement;
-    const hit = document.elementsFromPoint(event.clientX, event.clientY).find(el => !svg?.contains(el));
-    const id = hit && world.contains(hit) ? hit.closest<HTMLElement>('[data-card-id]')?.dataset.cardId : undefined;
-    if (id && id !== line.fromCardId && id !== line.toCardId) {
-      updateLine(line.id, drag.handle === 'start' ? { fromCardId: id } : { toCardId: id });
-    }
+    // Pointerup may arrive before the last scheduled preview frame.
+    const drop = findTarget(worldPoint(event), drag.handle);
+    if (!drop) return;
+    updateLine(line.id, drag.handle === 'start'
+      ? { fromCardId: drop.id, startAnchor: drop.anchor }
+      : { toCardId: drop.id, endAnchor: drop.anchor });
   }
 
-  let fromCenter = center(from);
-  let toCenter = center(to);
+  let fromCenter = line.startAnchor ? start : center(from);
+  let toCenter = line.endAnchor ? end : center(to);
   let anchors = { start, end };
   let bend = { style: line.style, curveOffset: line.curveOffset };
   if (point && active === 'midpoint') {
     bend = computeCurveOffsetFromPoint(start, end, point);
   } else if (point && (active === 'start' || active === 'end')) {
-    const pointerRect = { ...point, width: 0, height: 0 };
-    if (active === 'start') {
-      fromCenter = point;
-      anchors = computeEdgeAnchors(pointerRect, to);
+    const movingStart = active === 'start';
+    const rect = target?.rect ?? { ...point, width: 0, height: 0 };
+    if (target) {
+      const preview = movingStart
+        ? { ...line, fromCardId: target.id, startAnchor: target.anchor }
+        : { ...line, toCardId: target.id, endAnchor: target.anchor };
+      anchors = routeConnector(preview, useWorkspaceStore.getState().cards,
+        movingStart ? rect : from, movingStart ? to : rect);
     } else {
-      toCenter = point;
-      anchors = computeEdgeAnchors(from, pointerRect);
+      anchors = movingStart ? computeEdgeAnchors(rect, to, undefined, line.endAnchor)
+        : computeEdgeAnchors(from, rect, line.startAnchor);
     }
-    bend = { style: 'straight', curveOffset: 0 };
+    if (movingStart) fromCenter = anchors.start;
+    else toCenter = anchors.end;
   }
   const path = buildLinePath(anchors.start, anchors.end, bend.style, bend.curveOffset);
   function handle(name: Handle, at: Point) {

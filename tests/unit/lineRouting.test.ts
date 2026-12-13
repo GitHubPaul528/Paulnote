@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildLinePath, computeCurveOffsetFromPoint, computeEdgeAnchors, resolveAnchorCardId } from '../../src/lib/lineRouting';
+import { nearestAnchor, buildLinePath, computeCurveOffsetFromPoint, computeEdgeAnchors, resolveAnchorCardId } from '../../src/lib/lineRouting';
 import type { Card, ColumnCard, NoteCard } from '../../src/types/workspace';
 
 const note: NoteCard = {
@@ -100,5 +100,21 @@ describe('buildLinePath', () => {
     expect(buildLinePath(start, start, 'curved', 50)).toEqual({
       d: 'M 0 0 Q 0 0 0 0', midpoint: start, tangentAngle: 0,
     });
+  });
+});
+
+describe('continuous card edge anchors', () => {
+  const box = { x: 20, y: 40, width: 200, height: 100 };
+  it.each([
+    [70, 45, 'top', 0.25], [170, 134, 'bottom', 0.75],
+    [23, 60, 'left', 0.2], [218, 120, 'right', 0.8],
+    [20, 40, 'top', 0], [220, 140, 'bottom', 1],
+  ] as const)('projects %i,%i to %s', (x,y,side,ratio) => {
+    expect(nearestAnchor(box, { x,y })).toEqual({ side,ratio });
+  });
+  it('keeps a pinned ratio after moving and resizing the target', () => {
+    const anchor = nearestAnchor(box, { x: 70, y: 45 });
+    expect(computeEdgeAnchors(box, { ...box, x: 300, width: 400 }, undefined, anchor).end)
+      .toEqual({ x: 400, y: 40 });
   });
 });

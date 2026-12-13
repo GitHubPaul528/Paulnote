@@ -64,7 +64,7 @@ export interface WorkspaceState {
   // Line Ops
   startConnecting: (fromCardId: CardId | null) => void;
   createLine: (fromCardId: CardId, toCardId: CardId, style?: LineStyle) => LineId | null;
-  updateLine: (lineId: LineId, patch: Partial<Pick<ConnectorLine, 'fromCardId' | 'toCardId' | 'style' | 'startMarker' | 'endMarker' | 'color' | 'dashed' | 'strokeWidth' | 'label' | 'curveOffset'>>) => void;
+  updateLine: (lineId: LineId, patch: Partial<Pick<ConnectorLine, 'fromCardId' | 'toCardId' | 'style' | 'startMarker' | 'endMarker' | 'color' | 'dashed' | 'strokeWidth' | 'label' | 'curveOffset' | 'startAnchor' | 'endAnchor'>>) => void;
   deleteLine: (lineId: LineId) => void;
 
   // Selection & History

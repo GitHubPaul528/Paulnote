@@ -1,4 +1,4 @@
-import type { Card, CardId, LineStyle } from '../types/workspace';
+import type { Card, CardId, ConnectorLine, LineAnchor, LineStyle } from '../types/workspace';
 import type { Point, Rect } from './geometry';
 
 export function resolveAnchorCardId(cardId: CardId, cards: Record<CardId, Card>): CardId {
@@ -15,7 +15,29 @@ function facingEdge(rect: Rect, dx: number, dy: number, horizontal: boolean): Po
     : { x, y: y + Math.sign(dy) * rect.height / 2 };
 }
 
-export function computeEdgeAnchors(fromRect: Rect, toRect: Rect) {
+export function nearestAnchor(rect: Rect, point: Point): LineAnchor {
+  const x = Math.max(0, Math.min(rect.width, point.x - rect.x));
+  const y = Math.max(0, Math.min(rect.height, point.y - rect.y));
+  const nearest = Math.min(y, rect.height - y, x, rect.width - x);
+  if (nearest === y || nearest === rect.height - y) {
+    return { side: nearest === y ? 'top' : 'bottom', ratio: rect.width ? x / rect.width : 0 };
+  }
+  return { side: nearest === x ? 'left' : 'right', ratio: rect.height ? y / rect.height : 0 };
+}
+
+function edgePoint(rect: Rect, { side, ratio }: LineAnchor): Point {
+  const x = side === 'left' ? 0 : side === 'right' ? 1 : ratio;
+  const y = side === 'top' ? 0 : side === 'bottom' ? 1 : ratio;
+  return { x: rect.x + rect.width * x, y: rect.y + rect.height * y };
+}
+
+export function routeConnector(line: ConnectorLine, cards: Record<CardId, Card>, from: Rect, to: Rect) {
+  return computeEdgeAnchors(from, to,
+    resolveAnchorCardId(line.fromCardId, cards) === line.fromCardId ? line.startAnchor : undefined,
+    resolveAnchorCardId(line.toCardId, cards) === line.toCardId ? line.endAnchor : undefined);
+}
+
+export function computeEdgeAnchors(fromRect: Rect, toRect: Rect, start?: LineAnchor, end?: LineAnchor) {
   const dx = toRect.x - fromRect.x + (toRect.width - fromRect.width) / 2;
   const dy = toRect.y - fromRect.y + (toRect.height - fromRect.height) / 2;
   // Prefer the axis with the most clearance between the two facing edges.
@@ -24,8 +46,8 @@ export function computeEdgeAnchors(fromRect: Rect, toRect: Rect) {
   const horizontal = dy === 0 || (dx !== 0 && gapX >= gapY);
   const directionX = dx === 0 && dy === 0 ? 1 : dx;
   return {
-    start: facingEdge(fromRect, directionX, dy, horizontal),
-    end: facingEdge(toRect, -directionX, -dy, horizontal),
+    start: start ? edgePoint(fromRect, start) : facingEdge(fromRect, directionX, dy, horizontal),
+    end: end ? edgePoint(toRect, end) : facingEdge(toRect, -directionX, -dy, horizontal),
   };
 }
 

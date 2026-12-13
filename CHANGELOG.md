@@ -5,6 +5,8 @@ All notable changes to Paulnote are curated here by release.<br>
 
 ## [Unreleased]
 
+- 拖动连线端点并在卡片内松手，即可吸附到最近的边缘位置。移动或调整卡片大小后保留落点。Drop a connector endpoint anywhere on a card to pin it to the nearest edge, even as the card moves or resizes.
+
 - 在模板库预览示例或空白布局。首页和子看板可从底部工具栏将四种快捷布局追加到已有内容下方。Preview examples or blank layouts and append four quick layouts below existing cards on any board.
 
 - 新增 16 套可离线搜索的看板模板。可打开独立副本或仅保留布局，创建后可一步撤销。Search 16 built-in board templates offline, open a separate copy or start with just the layout, and undo creation in one step.

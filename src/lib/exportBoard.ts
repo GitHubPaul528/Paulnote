@@ -9,7 +9,7 @@ import { resolveBoardColorStyle } from './boardIcons';
 import { contrastInk, formatRgb, normalizeHex } from './colorUtils';
 import type { Point, Rect } from './geometry';
 import { getAsset } from './idb';
-import { buildLinePath, computeEdgeAnchors, defaultCurveOffset, resolveAnchorCardId } from './lineRouting';
+import { buildLinePath, routeConnector, defaultCurveOffset, resolveAnchorCardId } from './lineRouting';
 import { mediaLabel, resolveMediaLink } from './mediaEmbed';
 
 type Entities = Pick<WorkspaceSnapshot, 'boards' | 'cards' | 'lines'>;
@@ -654,7 +654,7 @@ export async function exportBoardToPng(boardId: BoardId, entities: Entities, { s
     const from = rects.get(resolveAnchorCardId(line.fromCardId, entities.cards));
     const to = rects.get(resolveAnchorCardId(line.toCardId, entities.cards));
     if (!from || !to) continue;
-    const { start, end } = computeEdgeAnchors(from, to);
+    const { start, end } = routeConnector(line, entities.cards, from, to);
     const { d, midpoint } = buildLinePath(start, end, line.style, line.curveOffset);
     // A quadratic stays inside the hull of its endpoints and control point.
     bounds.push({ x: 2 * midpoint.x - (start.x + end.x) / 2, y: 2 * midpoint.y - (start.y + end.y) / 2, width: 0, height: 0 });
