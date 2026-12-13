@@ -6,6 +6,11 @@ import { createWorkspaceStore } from '../../src/store/useWorkspaceStore';
 import { createSeed } from '../../src/store/seed';
 import { readBackupData, replaceWorkspace, putAsset } from '../../src/lib/idb';
 
+const images = Object.fromEntries(
+  Object.entries(
+    import.meta.glob<string>('../../src/templates/assets/*.jpg', { eager: true, import: 'default', query: '?scene' }),
+  ).map(([file, url]) => [file.split('/').pop()!, url]),
+);
 const find = (id: string) => catalog.scenes.find((s) => s.id === id)!;
 let store: ReturnType<typeof createWorkspaceStore>;
 beforeEach(async () => {
@@ -26,11 +31,6 @@ it('discovers independent files and isolates invalid entries', () => {
   ).toEqual(['books', 'movies', 'week']);
   const s = find('writing');
   const note = s.cards.find((card) => card.type === 'note')!;
-  const images = Object.fromEntries(
-    Object.entries(
-      import.meta.glob<string>('../../src/templates/assets/*.jpg', { eager: true, import: 'default', query: '?scene' }),
-    ).map(([file, url]) => [file.split('/').pop()!, url]),
-  );
   const extra = { ...s, id: 'extra', board: { ...s.board, id: 'extra' }, cards: [], sort: -1 };
   const files = { 'writing.json': JSON.stringify(s), 'extra.json': JSON.stringify(extra), 'broken.json': '{' };
   const result = discoverScenes(files, images);
@@ -59,6 +59,25 @@ it('discovers independent files and isolates invalid entries', () => {
     expect(() => parseScene(JSON.stringify({ ...s, ...patch }), 'writing.json', images)).toThrow();
   }
   expect(() => parseScene(files['writing.json'], 'writing.json', {})).toThrow(/assets.cover.file/);
+});
+
+it('keeps every gallery cover separate from the board image assets', async () => {
+  const covers = new Set<string>();
+  for (const scene of catalog.scenes) {
+    const cover = coverURL(scene);
+    expect(cover).toMatch(/^data:image\/jpeg;base64,/);
+    covers.add(cover!);
+    const files = new Set<string>();
+    for (const card of scene.cards) {
+      if (card.type !== 'image' || !card.assetId) continue;
+      const file = scene.assets[card.assetId].file;
+      expect(images[file]).not.toBe(cover);
+      files.add(file);
+    }
+    const plan = await prepareBoardScene(scene, 'copy', 'home');
+    expect(plan.assets).toHaveLength(files.size);
+  }
+  expect(covers.size).toBe(catalog.scenes.length);
 });
 
 it('rolls back duplicate asset writes, invalid plans and stale parents without touching history', async () => {
@@ -146,7 +165,7 @@ it('exports only referenced image bytes and reopens a renamed revision without c
   });
   expect(Object.keys(resources)).toEqual(['travel-image1.jpg']);
   expect(json).not.toContain(plan.assets[0].id);
-  const urls = { 'travel-image1.jpg': coverURL(s)! };
+  const urls = { 'travel-image1.jpg': images['kyoto.jpg'] };
   const next = parseScene(json, 'travel.json', urls);
   next.board.title = '新版';
   const copy = await prepareBoardScene(next, 'copy', 'home', urls);
@@ -242,13 +261,13 @@ it('checks every reference to shared JPEG bytes and keeps healthy templates avai
       'bad.json': '{',
       'large.json': ' '.repeat(2000001),
     },
-    { 'kyoto.jpg': coverURL(original)! },
+    images,
     async () => {
       decodes++;
       return { width: card.naturalWidth, height: card.naturalHeight };
     },
   );
-  expect(decodes).toBe(1);
+  expect(decodes).toBe(2); // One gallery cover and one shared board photo.
   expect(result.scenes).toEqual([original]);
   expect(result.errors.join('\n')).toMatch(/other\.json.*kyoto\.jpg.*cards\.1\.naturalWidth\/naturalHeight/);
   expect(result.errors.join('\n')).toContain('bad.json');

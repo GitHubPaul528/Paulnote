@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
   "id": "meeting",
-  "revision": 2,
+  "revision": 3,
   "name": "会议纪要",
   "category": "工作",
   "sort": 60,
   "enabled": true,
   "description": "灯罩往下收多少，才能兼顾小个子读者和书页外沿？把分歧留在记录里，让打样师傅只改一处。",
-  "cover": "cover",
+  "cover": "gallery",
   "board": {
     "id": "meeting",
     "title": "阅读灯打样评审",
@@ -224,6 +224,10 @@
     "cover": {
       "file": "meeting.jpg",
       "alt": "外形参考示意 · 样号和实测记录以左侧表格为准"
+    },
+    "gallery": {
+      "file": "gallery-meeting.jpg",
+      "alt": "会议纪要 · 手账拼贴封面"
     }
   }
 }

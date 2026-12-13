@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
   "id": "film",
-  "revision": 2,
+  "revision": 3,
   "name": "拍摄分镜",
   "category": "创作",
   "sort": 70,
   "enabled": true,
   "description": "一个没赶上末班车的人，把雨里的红手套挪进了站牌下。四个镜头，十五秒，不用台词。",
-  "cover": "cover",
+  "cover": "gallery",
   "board": {
     "id": "film",
     "title": "末班车之后",
@@ -247,6 +247,10 @@
     "film-study": {
       "file": "film-study.jpg",
       "alt": "分镜概念图 · 从左上顺读，红色只留给尾灯和手套"
+    },
+    "gallery": {
+      "file": "gallery-film.jpg",
+      "alt": "拍摄分镜 · 手账拼贴封面"
     }
   }
 }

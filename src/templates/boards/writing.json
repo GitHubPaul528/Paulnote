@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
   "id": "writing",
-  "revision": 2,
+  "revision": 3,
   "name": "写作选题",
   "category": "创作",
   "sort": 120,
   "enabled": true,
   "description": "社区周刊人物稿｜第一位顾客到来之前，店里已经过了多久？用两个人的时间表写一家面包房。",
-  "cover": "cover",
+  "cover": "gallery",
   "board": {
     "id": "writing",
     "title": "凌晨四点的面包房",
@@ -260,6 +260,10 @@
     "dough": {
       "file": "dough.jpg",
       "alt": "面团实拍参考 · 正式刊发前换成自摄照片"
+    },
+    "gallery": {
+      "file": "gallery-writing.jpg",
+      "alt": "写作选题 · 手账拼贴封面"
     }
   }
 }

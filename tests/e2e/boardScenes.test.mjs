@@ -402,6 +402,8 @@ it('isolates undecodable and wrong-size JPEGs in development and rejects both du
     await writeFile(join(root, 'index.html'), '<!doctype html>');
     await copyFile('src/templates/assets/film-study.jpg', join(dir, 'assets', 'film-study.jpg'));
     for (const [key, data] of Object.entries(fixtures)) {
+      const cover = 'gallery-' + key + '.jpg';
+      await copyFile('src/templates/assets/' + cover, join(dir, 'assets', cover));
       await copyFile('src/templates/boards/' + key + '.json', join(dir, 'boards', key + '.json'));
       await writeFile(join(dir, 'assets', key + '.jpg'), Buffer.from(data.split(',')[1], 'base64'));
     }

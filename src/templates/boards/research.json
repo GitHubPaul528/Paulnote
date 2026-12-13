@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
   "id": "research",
-  "revision": 2,
+  "revision": 3,
   "name": "文档研读",
   "category": "学习",
   "sort": 30,
   "enabled": true,
   "description": "我在核对一篇书店观察报告。先把事实、推断和反例分开，再决定要不要把桌子搬到窗边。",
-  "cover": "cover",
+  "cover": "gallery",
   "board": {
     "id": "research",
     "title": "街角书店观察报告",
@@ -286,6 +286,10 @@
     "cover": {
       "file": "research.jpg",
       "alt": "空间示意 · 靠窗长桌与书架旁座席"
+    },
+    "gallery": {
+      "file": "gallery-research.jpg",
+      "alt": "文档研读 · 手账拼贴封面"
     }
   }
 }

@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
   "id": "live",
-  "revision": 2,
+  "revision": 3,
   "name": "直播带货策划",
   "category": "工作",
   "sort": 140,
   "enabled": true,
   "description": "21:00 开播，两款春茶，四十分钟。主播只管说清区别，场控按分钟切机位、核对链接和库存。",
-  "cover": "cover",
+  "cover": "gallery",
   "board": {
     "id": "live",
     "title": "春茶试饮直播间",
@@ -348,6 +348,10 @@
     "tea": {
       "file": "tea.jpg",
       "alt": "干茶实拍参考 · 上播需换当批茶样"
+    },
+    "gallery": {
+      "file": "gallery-live.jpg",
+      "alt": "直播带货策划 · 手账拼贴封面"
     }
   }
 }

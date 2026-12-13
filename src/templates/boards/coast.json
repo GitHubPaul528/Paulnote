@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
   "id": "coast",
-  "revision": 2,
+  "revision": 3,
   "name": "视觉灵感",
   "category": "创作",
   "sort": 20,
   "enabled": true,
   "description": "两款豆子共用一张刀版。把潮水退去的白线变成货架上可辨认的轮廓。",
-  "cover": "cover",
+  "cover": "gallery",
   "board": {
     "id": "coast",
     "title": "潮汐咖啡包装",
@@ -238,6 +238,10 @@
     "wave": {
       "file": "wave.jpg",
       "alt": "海岸实拍参考 · 取泡沫边缘，舍掉碎浪"
+    },
+    "gallery": {
+      "file": "gallery-coast.jpg",
+      "alt": "视觉灵感 · 手账拼贴封面"
     }
   }
 }

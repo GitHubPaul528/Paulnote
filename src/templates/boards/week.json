@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
   "id": "week",
-  "revision": 2,
+  "revision": 3,
   "name": "每周计划",
   "category": "生活",
   "sort": 50,
   "enabled": true,
   "description": "周二练手，周四取件。把上月烧好的杯子送给姐姐，把这周刚做的留在工作室。",
-  "cover": "cover",
+  "cover": "gallery",
   "board": {
     "id": "week",
     "title": "给陶艺留两个晚上",
@@ -286,9 +286,9 @@
   ],
   "lines": [],
   "assets": {
-    "cover": {
-      "file": "week.jpg",
-      "alt": "陶轮上手掌收拢湿泥的黑白实拍"
+    "gallery": {
+      "file": "gallery-week.jpg",
+      "alt": "每周计划 · 手账拼贴封面"
     }
   }
 }

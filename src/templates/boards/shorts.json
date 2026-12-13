@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
   "id": "shorts",
-  "revision": 2,
+  "revision": 3,
   "name": "短视频选题",
   "category": "创作",
   "sort": 130,
   "enabled": true,
   "description": "窗边早餐拍摄实验｜把补光前后放进同一条 15 秒视频，试三个开头。",
-  "cover": "cover",
+  "cover": "gallery",
   "board": {
     "id": "shorts",
     "title": "一束光，三种早餐照",
@@ -241,6 +241,10 @@
     "shorts-study": {
       "file": "shorts-study.jpg",
       "alt": "光线概念对照 · 左侧直拍，右侧白纸补光。正式成片用同机位实拍。"
+    },
+    "gallery": {
+      "file": "gallery-shorts.jpg",
+      "alt": "短视频选题 · 手账拼贴封面"
     }
   }
 }

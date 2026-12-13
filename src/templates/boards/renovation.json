@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
   "id": "renovation",
-  "revision": 2,
+  "revision": 3,
   "name": "装修计划",
   "category": "生活",
   "sort": 160,
   "enabled": true,
   "description": "两居室局部翻新｜每次付尾款前，把原报价、变更理由和复验记录放在一起。",
-  "cover": "cover",
+  "cover": "gallery",
   "board": {
     "id": "renovation",
     "title": "两居室翻新手册",
@@ -367,6 +367,10 @@
     "floor": {
       "file": "floor.jpg",
       "alt": "拼接方式参考 · 非现场凭证"
+    },
+    "gallery": {
+      "file": "gallery-renovation.jpg",
+      "alt": "装修计划 · 手账拼贴封面"
     }
   }
 }

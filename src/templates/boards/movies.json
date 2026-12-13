@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
   "id": "movies",
-  "revision": 3,
+  "revision": 4,
   "name": "影单",
   "category": "学习",
   "sort": 110,
   "enabled": true,
   "description": "私人放映室｜一组关于重复、日常和城市声音的双片展。每张卡只跟一部电影走。",
-  "cover": "cover",
+  "cover": "gallery",
   "board": {
     "id": "movies",
     "title": "私人放映室 · 日常的回声",
@@ -197,9 +197,9 @@
   ],
   "lines": [],
   "assets": {
-    "cover": {
-      "file": "movies.jpg",
-      "alt": "周五放映 · 灯暗下来的那一刻"
+    "gallery": {
+      "file": "gallery-movies.jpg",
+      "alt": "影单 · 手账拼贴封面"
     }
   }
 }

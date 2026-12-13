@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
   "id": "learn",
-  "revision": 2,
+  "revision": 3,
   "name": "学习路线",
   "category": "学习",
   "sort": 90,
   "enabled": true,
   "description": "冬天第一次认猎户座。我想离开常去的露台，换一个地方也能不用手机指出腰带三星。",
-  "cover": "cover",
+  "cover": "gallery",
   "board": {
     "id": "learn",
     "title": "第一次观星",
@@ -391,10 +391,6 @@
   ],
   "lines": [],
   "assets": {
-    "cover": {
-      "file": "learn.jpg",
-      "alt": "小型望远镜与地平线提示先建立方向参照。"
-    },
     "stars": {
       "file": "stars.jpg",
       "alt": "猎户座实拍 · 放大后从画面中间找三颗近乎成线的星"
@@ -402,6 +398,10 @@
     "orion": {
       "file": "orion.jpg",
       "alt": "金色标出腰带三星，蓝色标出外围四角"
+    },
+    "gallery": {
+      "file": "gallery-learn.jpg",
+      "alt": "学习路线 · 手账拼贴封面"
     }
   }
 }

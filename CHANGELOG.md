@@ -5,7 +5,20 @@ All notable changes to Paulnote are curated here by release.<br>
 
 ## [Unreleased]
 
-- 官网与双语指南使用同一张分镜看板实景截图，说明桌面安装、离线缓存、本机备份及外部媒体访问条件。The website and both guides now share a storyboard screenshot and clarify installation, offline caching, local backups and external media connections.
+## [v0.6.1] - 2026-12-13
+
+> **版本亮点**　16 套模板换上按用途设计的手账拼贴封面。旅行攻略用地图和行李箱来辨认，打开示例仍能看到京都鸭川的实景。
+>
+> **Release Highlights**　All 16 templates have new collage covers. Look for the map and suitcase to plan a trip, then open the example to see the original Kyoto river photo.
+
+### 🛠 优化 / Improved
+
+- **模板库 / Template gallery**　封面独立于案例图片，创建看板不会把封面添加到附件。Gallery artwork stays separate from the example images and adds no attachments to new boards.
+- **官网与指南 / Website and guides**　官网与中英文指南采用同一张实机分镜看板截图，更新桌面安装和文档导入说明。The website and both guides share a screenshot of a real storyboard. The website now explains desktop installation and supported import formats.
+
+### 🐛 修复 / Fixed
+
+- 更正了离线使用、本地备份和外部媒体联网条件的描述。Clarified when offline use is available, how to back up local data and when media features may contact external sites.
 
 ## [v0.6.0] - 2026-12-13
 

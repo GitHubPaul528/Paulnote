@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
   "id": "roadmap",
-  "revision": 2,
+  "revision": 3,
   "name": "产品路线图",
   "category": "工作",
   "sort": 150,
   "enabled": true,
   "description": "我负责一款稍后读工具。团队只有两周时间，需要从续读、筛选和提醒中选出一件先做。",
-  "cover": "cover",
+  "cover": "gallery",
   "board": {
     "id": "roadmap",
     "title": "让收藏的文章被读完",
@@ -260,13 +260,13 @@
   ],
   "lines": [],
   "assets": {
-    "cover": {
-      "file": "roadmap.jpg",
-      "alt": "不同长度的彩色路径从一个起点分开，提示产品取舍。"
-    },
     "resume": {
       "file": "resume.jpg",
       "alt": "交互草图 · 列表显示进度，回到上次段落，读完可选记一句"
+    },
+    "gallery": {
+      "file": "gallery-roadmap.jpg",
+      "alt": "产品路线图 · 手账拼贴封面"
     }
   }
 }

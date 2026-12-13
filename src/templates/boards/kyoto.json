@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
   "id": "kyoto",
-  "revision": 2,
+  "revision": 3,
   "name": "旅行攻略",
   "category": "生活",
   "sort": 10,
   "enabled": true,
   "description": "两个人住在四条附近，早晨走鸭川，午后逛书店。三天只约一顿饭，遇雨也不赶路。",
-  "cover": "cover",
+  "cover": "gallery",
   "board": {
     "id": "kyoto",
     "title": "京都慢行三日",
@@ -267,6 +267,10 @@
     "cover": {
       "file": "kyoto.jpg",
       "alt": "鸭川实景 · 记住从桥面下到河岸的岔口"
+    },
+    "gallery": {
+      "file": "gallery-kyoto.jpg",
+      "alt": "旅行攻略 · 手账拼贴封面"
     }
   }
 }

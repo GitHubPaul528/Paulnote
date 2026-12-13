@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
   "id": "books",
-  "revision": 3,
+  "revision": 4,
   "name": "书单",
   "category": "学习",
   "sort": 100,
   "enabled": true,
   "description": "周末走读小组｜从街角、店门和陌生人的距离，读一座城市。",
-  "cover": "cover",
+  "cover": "gallery",
   "board": {
     "id": "books",
     "title": "沿着街道读城市",
@@ -197,9 +197,9 @@
   ],
   "lines": [],
   "assets": {
-    "cover": {
-      "file": "books.jpg",
-      "alt": "城市漫读 · 窗台上的三本书"
+    "gallery": {
+      "file": "gallery-books.jpg",
+      "alt": "书单 · 手账拼贴封面"
     }
   }
 }

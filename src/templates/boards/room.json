@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
   "id": "room",
-  "revision": 2,
+  "revision": 3,
   "name": "空间改造",
   "category": "生活",
   "sort": 80,
   "enabled": true,
   "description": "我想坐在窗边读两章书，同时还能拉窗帘、放下杯子。先把两把椅子的占地摆出来。",
-  "cover": "cover",
+  "cover": "gallery",
   "board": {
     "id": "room",
     "title": "窗边的一平方米",
@@ -223,6 +223,10 @@
     "room-study": {
       "file": "room-study.jpg",
       "alt": "摆放概念 · 左侧宽椅挤到帘边，右侧把边几换到左手"
+    },
+    "gallery": {
+      "file": "gallery-room.jpg",
+      "alt": "空间改造 · 手账拼贴封面"
     }
   }
 }

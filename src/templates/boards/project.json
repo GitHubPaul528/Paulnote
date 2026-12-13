@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
   "id": "project",
-  "revision": 2,
+  "revision": 3,
   "name": "项目启动",
   "category": "工作",
   "sort": 40,
   "enabled": true,
   "description": "一个小院、两天、四家独立出版摊位。我要在周五傍晚之前做出室内外选择。",
-  "cover": "cover",
+  "cover": "gallery",
   "board": {
     "id": "project",
     "title": "周末独立书展",
@@ -334,6 +334,10 @@
     "stall": {
       "file": "stall.jpg",
       "alt": "书摊实拍参考 · 只借鉴高低错落的陈列"
+    },
+    "gallery": {
+      "file": "gallery-project.jpg",
+      "alt": "项目启动 · 手账拼贴封面"
     }
   }
 }
