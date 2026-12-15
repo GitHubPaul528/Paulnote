@@ -6,7 +6,7 @@ const RELEASE_NOTES = [
   '画布和导出的 PNG 中，连线从卡片下方经过，避免遮住正文。',
   '从模板库新建看板时，入口会避开已有卡片和分栏。分栏内外的看板图标现在一样大。',
 ];
-const PUBLIC_FILES = ['manifest.webmanifest', 'hero.jpg', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png'];
+const PUBLIC_FILES = ['manifest.webmanifest', 'hero.svg', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 function scopeUrl() {
   return new URL(self.registration.scope);

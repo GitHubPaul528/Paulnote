@@ -1,39 +1,40 @@
 import { useState } from 'react';
 import {
-  CheckCircle2, Download, FolderSync, Grid2x2, Layers, Monitor, Search, PenTool, ShieldCheck, Sparkles,
+  CheckCircle2, Download, FolderSync, Grid2x2, History, Layers, Monitor, Search, PenTool, ShieldCheck, Sparkles,
 } from 'lucide-react';
 import { usePwaInstall } from '../../lib/pwa';
+import { RELEASE_HISTORY } from './changelog';
 
 const features = [
   {
     Icon: Grid2x2,
-    title: '16 套离线看板模板',
-    desc: '从旅行攻略到短片分镜，先预览，再选择保留示例内容或仅保留布局。每次创建都是独立看板。',
-  },
-  {
-    Icon: Layers,
-    title: '四种快捷布局',
-    desc: '悬停在底部工具栏预览布局，点击就能在现有内容下方追加卡片。首页和子看板都能用。',
+    title: '无限点阵画布',
+    desc: '自由排布笔记、链接、待办、表格、图片、长文、色卡与草图，用多层嵌套看板和分栏构建自己的工作区。',
   },
   {
     Icon: PenTool,
-    title: '在画布上串起想法',
-    desc: '把网址、表格和清单直接粘贴到画布。从卡片拖出箭头，在空白处新建并连接。移动卡片时，连线自动换边。',
+    title: '连线与画布整理',
+    desc: '从卡片拖出箭头即可连接或在空白处快速建卡，移动卡片时连线自动换边；支持多选对齐、样式复用与智能粘贴。',
   },
   {
     Icon: Search,
-    title: '跨看板查找和跟进',
-    desc: '从最近访问继续工作，按标签、类型或日期查找资料。在「今日待办」里集中勾选各看板的任务。',
+    title: '跨看板查找与跟进',
+    desc: '从最近访问继续工作，按标签、类型或日期快速筛选资料；在「今日待办」里集中跟进各看板到期任务。',
+  },
+  {
+    Icon: Layers,
+    title: '模板库与快捷布局',
+    desc: '内置多套离线看板模板与四种快捷布局，需要起手框架时可先预览再创建，也能在已有内容下方随时追加结构。',
   },
   {
     Icon: FolderSync,
-    title: '备份到本机',
-    desc: '看板和附件保存在当前浏览器中。清除网站数据前请先导出备份。支持的浏览器还可关联本地文件夹自动保存。',
+    title: '本机存储与备份',
+    desc: '看板和附件保存在当前浏览器中，清除网站数据前请先导出备份。支持的浏览器还可关联本地文件夹自动保存。',
   },
   {
     Icon: Sparkles,
     title: '导入文档，导出看板',
-    desc: '导入 Markdown 或 HTML 文档。单个看板可以导出为 Markdown、带附件的 ZIP 包或高清 PNG 图片。',
+    desc: '支持导入 Markdown 或 HTML 文档。单个看板可以导出为 Markdown、带附件的 ZIP 包或高清 PNG 图片。',
   },
 ] as const;
 
@@ -65,6 +66,12 @@ export function LandingPage() {
               本地存储 · 支持离线
             </span>
             <a
+              href="#changelog"
+              className="font-medium text-(--text-secondary) hover:text-(--text-primary) motion-safe:transition-[color] motion-safe:duration-150"
+            >
+              更新日志
+            </a>
+            <a
               href="https://github.com/GitHubPaul528/Paulnote"
               target="_blank"
               rel="noopener noreferrer"
@@ -91,7 +98,7 @@ export function LandingPage() {
           </h1>
 
           <p className="mt-5 text-[15.5px] leading-[1.7] text-(--text-secondary) sm:text-[17px]">
-            从 16 套模板开始，也可以自由排布笔记、图片、长文和待办。
+            在无限点阵画布上自由排布笔记、图片、表格、长文与待办，用连线和分栏理清思路。
             <br className="hidden sm:inline" />
             无需注册。首次联网加载并完成缓存后，即可离线工作。
           </p>
@@ -150,9 +157,10 @@ export function LandingPage() {
         <section className="mt-12 sm:mt-16" aria-label="产品界面预览">
           <div className="overflow-hidden rounded-2xl border border-(--border-card) bg-(--bg-card) shadow-(--shadow-popover)">
             <img
-              src="./hero.jpg"
-              width="1440" height="980"
-              alt="Paulnote 的《末班车之后》分镜看板，包含镜头图、声音表和拍摄清单"
+              src="./hero.svg"
+              width="1280"
+              height="720"
+              alt="Paulnote 桌面画布工作区界面预览"
               className="block h-auto w-full"
             />
           </div>
@@ -174,6 +182,74 @@ export function LandingPage() {
               </article>
             ))}
           </div>
+        </section>
+
+        {/* Release Changelog */}
+        <section
+          id="changelog"
+          className="mt-16 scroll-mt-20 sm:mt-20"
+          aria-labelledby="changelog-heading"
+        >
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2
+                id="changelog-heading"
+                className="inline-flex items-center gap-2 text-xl font-semibold tracking-[-0.02em] text-(--text-primary)"
+              >
+                <History size={18} strokeWidth={1.8} aria-hidden="true" />
+                更新日志
+              </h2>
+              <p className="mt-1 text-[13.5px] text-(--text-secondary)">
+                按每次 GitHub 发布提炼主要功能新增与体验演进
+              </p>
+            </div>
+            <a
+              href="https://github.com/GitHubPaul528/Paulnote/blob/main/CHANGELOG.md"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-xs font-medium text-(--accent-primary) hover:underline"
+            >
+              查看完整更新记录 →
+            </a>
+          </div>
+
+          <ol className="mt-6 space-y-3">
+            {RELEASE_HISTORY.map((release, index) => (
+              <li
+                key={release.version}
+                className="rounded-(--radius-control) border border-(--border-card) bg-(--bg-card) p-5 shadow-(--shadow-card)"
+              >
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <span
+                    className={`rounded-(--radius-control) px-2 py-0.5 text-xs font-semibold tabular-nums ${
+                      index === 0
+                        ? 'bg-(--accent-primary) text-(--bg-card)'
+                        : 'bg-(--bg-column-slot) text-(--text-primary)'
+                    }`}
+                  >
+                    {release.version}
+                  </span>
+                  <h3 className="text-[15px] font-semibold text-(--text-primary)">
+                    {release.title}
+                  </h3>
+                  <time
+                    dateTime={release.date}
+                    className="ml-auto text-xs tabular-nums text-(--text-muted)"
+                  >
+                    {release.date}
+                  </time>
+                </div>
+                <ul className="mt-3 space-y-1.5 text-[13.5px] leading-[1.6] text-(--text-secondary)">
+                  {release.highlights.map(item => (
+                    <li key={item} className="flex gap-2">
+                      <span aria-hidden="true" className="text-(--text-muted)">·</span>
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </li>
+            ))}
+          </ol>
         </section>
       </main>
 

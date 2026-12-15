@@ -1,0 +1,278 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" role="img" aria-label="Paulnote — Local-First Visual Canvas Workspace">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#E6EBF0"/>
+      <stop offset="50%" stop-color="#EEF0F3"/>
+      <stop offset="100%" stop-color="#E4E7EC"/>
+    </linearGradient>
+    <pattern id="dotGrid" width="18" height="18" patternUnits="userSpaceOnUse">
+      <circle cx="9" cy="9" r="1.15" fill="#C9CFD6"/>
+    </pattern>
+    <filter id="winShadow" x="-6%" y="-6%" width="112%" height="118%">
+      <feDropShadow dx="0" dy="18" stdDeviation="22" flood-color="#0F172A" flood-opacity="0.14"/>
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#0F172A" flood-opacity="0.06"/>
+    </filter>
+    <filter id="cardShadow" x="-10%" y="-10%" width="120%" height="128%">
+      <feDropShadow dx="0" dy="2" stdDeviation="4" flood-color="#0F172A" flood-opacity="0.06"/>
+    </filter>
+    <clipPath id="winClip">
+      <rect x="48" y="34" width="1184" height="652" rx="14"/>
+    </clipPath>
+    <marker id="arrowHead" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#64748B"/>
+    </marker>
+    <marker id="arrowRose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#E11D48"/>
+    </marker>
+  </defs>
+
+  <!-- Studio Backdrop -->
+  <rect width="1280" height="720" fill="url(#bgGrad)"/>
+
+  <!-- Floating macOS Window -->
+  <g filter="url(#winShadow)">
+    <rect x="48" y="34" width="1184" height="652" rx="14" fill="#FFFFFF"/>
+  </g>
+
+  <g clip-path="url(#winClip)" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Segoe UI', sans-serif">
+    <!-- Top Chrome Bar -->
+    <rect x="48" y="34" width="1184" height="44" fill="#FFFFFF"/>
+    <line x1="48" y1="78" x2="1232" y2="78" stroke="#E5E7EB" stroke-width="1"/>
+    <!-- Traffic Lights -->
+    <circle cx="72" cy="56" r="5.5" fill="#FF5F56"/>
+    <circle cx="90" cy="56" r="5.5" fill="#FFBD2E"/>
+    <circle cx="108" cy="56" r="5.5" fill="#27C93F"/>
+    <!-- Brand & Breadcrumb -->
+    <rect x="132" y="46" width="20" height="20" rx="5" fill="#1F2937"/>
+    <path d="M138 61V51h4.5c2 0 3.2 1 3.2 2.7 0 1.7-1.2 2.7-3.2 2.7H140v4.6z" fill="#FFFFFF"/>
+    <text x="160" y="60.5" font-size="13.5" font-weight="650" fill="#111827">Paulnote</text>
+    <text x="228" y="60.5" font-size="13" fill="#9CA3AF">/</text>
+    <text x="242" y="60.5" font-size="13" font-weight="500" fill="#374151">创意与知识工作台</text>
+
+    <!-- Top Right Controls -->
+    <rect x="952" y="45" width="72" height="22" rx="6" fill="#F3F4F6"/>
+    <text x="988" y="60" text-anchor="middle" font-size="11.5" fill="#6B7280">⌘K 搜索</text>
+    <rect x="1034" y="45" width="52" height="22" rx="6" fill="#FFFFFF" stroke="#E5E7EB"/>
+    <text x="1060" y="60" text-anchor="middle" font-size="11.5" fill="#4B5563">备份</text>
+    <rect x="1094" y="45" width="52" height="22" rx="6" fill="#FFFFFF" stroke="#E5E7EB"/>
+    <text x="1120" y="60" text-anchor="middle" font-size="11.5" fill="#4B5563">导出</text>
+    <rect x="1156" y="45" width="60" height="22" rx="11" fill="#F3F4F6"/>
+    <circle cx="1170" cy="56" r="6" fill="#FFFFFF" stroke="#D1D5DB"/>
+    <circle cx="1186" cy="56" r="4.5" fill="#F3ECE1"/>
+    <circle cx="1202" cy="56" r="4.5" fill="#1F2937"/>
+
+    <!-- Left Tool Rail -->
+    <rect x="48" y="78" width="62" height="608" fill="#F9FAFB"/>
+    <line x1="110" y1="78" x2="110" y2="686" stroke="#E5E7EB" stroke-width="1"/>
+
+    <!-- Rail Icons: Structure (Board, Column) -->
+    <g transform="translate(65, 94)">
+      <rect width="28" height="28" rx="7" fill="#4F7DF3"/>
+      <rect x="7" y="9" width="14" height="10" rx="2" fill="#FFFFFF"/>
+      <text x="14" y="41" text-anchor="middle" font-size="10" font-weight="500" fill="#1F2937">看板</text>
+    </g>
+    <g transform="translate(65, 148)">
+      <rect width="28" height="28" rx="7" fill="#FFFFFF" stroke="#D1D5DB"/>
+      <rect x="6" y="6" width="16" height="4" rx="1" fill="#1F2937"/>
+      <rect x="6" y="12.5" width="16" height="3.5" rx="1" fill="#9CA3AF"/>
+      <rect x="6" y="18" width="16" height="3.5" rx="1" fill="#9CA3AF"/>
+      <text x="14" y="41" text-anchor="middle" font-size="10" font-weight="500" fill="#1F2937">分栏</text>
+    </g>
+    <line x1="60" y1="202" x2="98" y2="202" stroke="#E5E7EB"/>
+
+    <!-- Rail Icons: Content -->
+    <g fill="none" stroke="#6B7280" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <!-- Note -->
+      <rect x="70" y="216" width="18" height="18" rx="3"/>
+      <line x1="74" y1="222" x2="84" y2="222"/>
+      <line x1="74" y1="227" x2="81" y2="227"/>
+      <!-- Todo -->
+      <rect x="70" y="264" width="18" height="18" rx="3"/>
+      <path d="M74 273l2.5 2.5 5.5-5.5"/>
+      <!-- Table -->
+      <rect x="70" y="312" width="18" height="18" rx="3"/>
+      <line x1="70" y1="318" x2="88" y2="318"/>
+      <line x1="79" y1="312" x2="79" y2="330"/>
+      <!-- Image -->
+      <rect x="70" y="360" width="18" height="18" rx="3"/>
+      <circle cx="75.5" cy="365.5" r="1.5" fill="#6B7280"/>
+      <path d="M71 375l5-5 4 4 3-3 4 4"/>
+      <!-- More -->
+      <circle cx="73" cy="415" r="1.4" fill="#6B7280"/>
+      <circle cx="79" cy="415" r="1.4" fill="#6B7280"/>
+      <circle cx="85" cy="415" r="1.4" fill="#6B7280"/>
+      <!-- Line & Draw -->
+      <line x1="60" y1="440" x2="98" y2="440" stroke="#E5E7EB" stroke-width="1"/>
+      <path d="M72 470L85 457M85 457h-7M85 457v7"/>
+      <path d="M72 517l3-1 9-9-2-2-9 9-1 3z"/>
+    </g>
+    <g text-anchor="middle" font-size="10" fill="#6B7280">
+      <text x="79" y="248">笔记</text>
+      <text x="79" y="296">待办</text>
+      <text x="79" y="344">表格</text>
+      <text x="79" y="392">图片</text>
+      <text x="79" y="431">更多</text>
+      <text x="79" y="485">连线</text>
+      <text x="79" y="534">涂鸦</text>
+      <text x="79" y="668">回收站</text>
+    </g>
+    <path d="M73 644h12M75 644v10a1.5 1.5 0 0 0 1.5 1.5h5a1.5 1.5 0 0 0 1.5-1.5v-10" fill="none" stroke="#9CA3AF" stroke-width="1.4" stroke-linecap="round"/>
+
+    <!-- Infinite Dot Grid Canvas -->
+    <rect x="110" y="78" width="1122" height="608" fill="#EDEFF1"/>
+    <rect x="110" y="78" width="1122" height="608" fill="url(#dotGrid)"/>
+
+    <!-- Unsorted Top-Right Pill -->
+    <g filter="url(#cardShadow)">
+      <rect x="1084" y="94" width="132" height="28" rx="14" fill="#FFFFFF" stroke="#E5E7EB"/>
+      <text x="1150" y="112" text-anchor="middle" font-size="11.5" fill="#4B5563">未整理（3 张卡片）</text>
+    </g>
+
+    <!-- Borderless Heading Card -->
+    <text x="152" y="130" font-size="24" font-weight="750" fill="#111827" letter-spacing="-0.02em">Paulnote · 纯本地视觉工作台</text>
+    <text x="152" y="152" font-size="12.5" fill="#6B7280">无限点阵画布 · 12 种卡片 · 零后端 · 断网可用 · 数据 100% 留在你自己的电脑里</text>
+
+    <!-- Column 1: Inspiration & Tasks -->
+    <g transform="translate(152, 180)" filter="url(#cardShadow)">
+      <rect width="268" height="446" rx="8" fill="#FFFFFF" stroke="#E2E5E9"/>
+      <text x="134" y="30" text-anchor="middle" font-size="14.5" font-weight="650" fill="#111827">产品灵感与清单</text>
+      <text x="134" y="47" text-anchor="middle" font-size="11.5" fill="#9CA3AF">3 张卡片</text>
+
+      <!-- Child Card 1: Note with top strip & labels -->
+      <g transform="translate(14, 64)">
+        <rect width="240" height="122" rx="6" fill="#FFFFFF" stroke="#E5E7EB"/>
+        <path d="M0 3a3 3 0 0 1 3-3h234a3 3 0 0 1 3 3v1H0z" fill="#E11D48"/>
+        <rect x="12" y="14" width="38" height="18" rx="9" fill="#FFE4E6"/>
+        <text x="31" y="26.5" text-anchor="middle" font-size="10.5" fill="#9F1239">重要</text>
+        <rect x="56" y="14" width="38" height="18" rx="9" fill="#DBEAFE"/>
+        <text x="75" y="26.5" text-anchor="middle" font-size="10.5" fill="#1E40AF">灵感</text>
+        <text x="12" y="54" font-size="13.5" font-weight="650" fill="#111827">极简克制的思考空间</text>
+        <text x="12" y="76" font-size="12" fill="#4B5563">把零散想法摊在无限画布上，按</text>
+        <text x="12" y="95" font-size="12" fill="#4B5563">空间关系自然归类与连线。</text>
+      </g>
+
+      <!-- Child Card 2: To-do with Due Date -->
+      <g transform="translate(14, 200)">
+        <rect width="240" height="126" rx="6" fill="#FFFFFF" stroke="#E5E7EB"/>
+        <text x="14" y="24" font-size="13" font-weight="650" fill="#111827">本周上线清单</text>
+        <!-- Item 1 checked -->
+        <rect x="14" y="38" width="14" height="14" rx="3" fill="#4F7DF3"/>
+        <path d="M17.5 45l2.2 2.2 4.3-4.6" fill="none" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round"/>
+        <text x="36" y="49.5" font-size="12" fill="#9CA3AF" text-decoration="line-through">18px 点阵磁吸与多选对齐</text>
+        <!-- Item 2 -->
+        <rect x="14" y="64" width="14" height="14" rx="3" fill="#FFFFFF" stroke="#D1D5DB"/>
+        <text x="36" y="75.5" font-size="12" fill="#1F2937">本地文件夹自动同步</text>
+        <rect x="176" y="63" width="48" height="17" rx="4" fill="#FEF3C7"/>
+        <text x="200" y="75" text-anchor="middle" font-size="10" fill="#B45309">今天</text>
+        <!-- Item 3 -->
+        <rect x="14" y="90" width="14" height="14" rx="3" fill="#FFFFFF" stroke="#D1D5DB"/>
+        <text x="36" y="101.5" font-size="12" fill="#1F2937">分享给 Mac / Win 朋友</text>
+      </g>
+
+      <!-- Child Card 3: Link Card -->
+      <g transform="translate(14, 340)">
+        <rect width="240" height="86" rx="6" fill="#FFFFFF" stroke="#E5E7EB"/>
+        <circle cx="22" cy="22" r="6" fill="#E5E7EB"/>
+        <text x="34" y="26" font-size="11" fill="#6B7280">github.com</text>
+        <text x="14" y="48" font-size="13" font-weight="600" fill="#B91C1C" text-decoration="underline">GitHubPaul528 / Paulnote</text>
+        <text x="14" y="69" font-size="11.5" fill="#6B7280">MIT 开源 · 打开即可安装桌面 App</text>
+      </g>
+    </g>
+
+    <!-- Middle Area: Nested Boards + Pantone Color Card + Document Card -->
+    <!-- Board 1 -->
+    <g transform="translate(490, 186)">
+      <rect width="66" height="66" rx="14" fill="#D97388" filter="url(#cardShadow)"/>
+      <path d="M23 41l2-7 13-13 5 5-13 13-7 2z" fill="#FFFFFF" opacity="0.92"/>
+      <text x="33" y="88" text-anchor="middle" font-size="13" font-weight="600" fill="#111827">写作灵感</text>
+      <text x="33" y="104" text-anchor="middle" font-size="11" fill="#6B7280">12 张卡片</text>
+    </g>
+
+    <!-- Board 2 -->
+    <g transform="translate(604, 186)">
+      <rect width="66" height="66" rx="14" fill="#82AE6C" filter="url(#cardShadow)"/>
+      <rect x="20" y="23" width="26" height="20" rx="4" fill="#FFFFFF" opacity="0.92"/>
+      <circle cx="33" cy="33" r="4" fill="#82AE6C"/>
+      <text x="33" y="88" text-anchor="middle" font-size="13" font-weight="600" fill="#111827">视觉情绪板</text>
+      <text x="33" y="104" text-anchor="middle" font-size="11" fill="#6B7280">24 张卡片</text>
+    </g>
+
+    <!-- Pantone Color Swatch Card -->
+    <g transform="translate(722, 180)" filter="url(#cardShadow)">
+      <rect width="176" height="176" rx="8" fill="#FFFFFF" stroke="#E2E5E9"/>
+      <path d="M0 8a8 8 0 0 1 8-8h160a8 8 0 0 1 8 8v106H0z" fill="#C5A87A"/>
+      <text x="88" y="64" text-anchor="middle" font-size="15" font-weight="650" fill="#1F2937" letter-spacing="0.04em">#C5A87A</text>
+      <text x="14" y="138" font-size="14" font-weight="650" fill="#111827">暖沙棕</text>
+      <text x="14" y="158" font-size="11.5" fill="#9CA3AF">rgb(197, 168, 122)</text>
+    </g>
+
+    <!-- Long-Form Document Card -->
+    <g transform="translate(490, 344)" filter="url(#cardShadow)">
+      <rect width="212" height="254" rx="8" fill="#FFFFFF" stroke="#E2E5E9"/>
+      <rect x="12" y="12" width="188" height="174" rx="5" fill="#F4F5F7"/>
+      <text x="24" y="38" font-size="12.5" font-weight="650" fill="#1F2937">## 为什么做 Paulnote</text>
+      <text x="24" y="62" font-size="11.5" fill="#4B5563">我喜欢 Milanote 的自由画布，</text>
+      <text x="24" y="81" font-size="11.5" fill="#4B5563">但希望数据 100% 留在自己</text>
+      <text x="24" y="100" font-size="11.5" fill="#4B5563">电脑里，无账号、零订阅，</text>
+      <text x="24" y="119" font-size="11.5" fill="#4B5563">打开浏览器即可离线使用。</text>
+      <text x="24" y="148" font-size="11" fill="#9CA3AF">双击进入沉浸式 Markdown 写作…</text>
+      <line x1="0" y1="198" x2="212" y2="198" stroke="#E5E7EB"/>
+      <text x="14" y="222" font-size="13.5" font-weight="650" fill="#111827">产品设计随笔</text>
+      <text x="14" y="240" font-size="11" fill="#9CA3AF">1,280 字 · 文档卡片</text>
+    </g>
+
+    <!-- Sketch Card + Freehand Red Draw Annotation -->
+    <g transform="translate(744, 396)" filter="url(#cardShadow)">
+      <rect width="256" height="202" rx="8" fill="#FFFFFF" stroke="#E2E5E9"/>
+      <path d="M36 128 C 68 58, 122 52, 152 106 S 208 134, 224 72" fill="none" stroke="#1F2937" stroke-width="3" stroke-linecap="round"/>
+      <path d="M72 146 Q 130 166, 194 134" fill="none" stroke="#4F7DF3" stroke-width="2.6" stroke-linecap="round"/>
+      <circle cx="152" cy="106" r="4.5" fill="#E11D48"/>
+      <line x1="0" y1="168" x2="256" y2="168" stroke="#E5E7EB"/>
+      <text x="14" y="189" font-size="11.5" fill="#6B7280">草图画板 · 双击弹出全屏大画板</text>
+    </g>
+
+    <!-- Table Card (Right) -->
+    <g transform="translate(948, 180)" filter="url(#cardShadow)">
+      <rect width="248" height="176" rx="8" fill="#FFFFFF" stroke="#E2E5E9"/>
+      <rect x="0" y="0" width="248" height="34" rx="8" fill="#F9FAFB"/>
+      <line x1="0" y1="34" x2="248" y2="34" stroke="#E5E7EB"/>
+      <line x1="112" y1="0" x2="112" y2="176" stroke="#E5E7EB"/>
+      <line x1="0" y1="80" x2="248" y2="80" stroke="#E5E7EB"/>
+      <line x1="0" y1="128" x2="248" y2="128" stroke="#E5E7EB"/>
+      <text x="14" y="22" font-size="11.5" font-weight="650" fill="#374151">能力维度</text>
+      <text x="126" y="22" font-size="11.5" font-weight="650" fill="#374151">Paulnote</text>
+      <text x="14" y="61" font-size="12" fill="#4B5563">数据归属</text>
+      <text x="126" y="61" font-size="12" font-weight="500" fill="#059669">100% 本地硬盘</text>
+      <text x="14" y="109" font-size="12" fill="#4B5563">离线可用</text>
+      <text x="126" y="109" font-size="12" font-weight="500" fill="#059669">PWA 秒开</text>
+      <text x="14" y="157" font-size="12" fill="#4B5563">费用订阅</text>
+      <text x="126" y="157" font-size="12" font-weight="500" fill="#059669">永久免费开源</text>
+    </g>
+
+    <!-- Connector Arrows -->
+    <path d="M 420 296 C 456 296, 456 226, 484 226" fill="none" stroke="#64748B" stroke-width="1.6" marker-end="url(#arrowHead)"/>
+    <path d="M 420 426 C 454 426, 456 462, 484 462" fill="none" stroke="#E11D48" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#arrowRose)"/>
+    <path d="M 672 222 C 696 222, 698 242, 716 242" fill="none" stroke="#64748B" stroke-width="1.5" marker-end="url(#arrowHead)"/>
+
+    <!-- Freehand Canvas Draw Annotation Circle -->
+    <path d="M 942 176 C 1020 162, 1188 164, 1204 202 C 1214 234, 1208 352, 1156 364 C 1084 378, 956 370, 938 336 C 926 304, 930 202, 952 178" fill="none" stroke="#EF4444" stroke-width="2.4" stroke-linecap="round" opacity="0.82"/>
+
+    <!-- Bottom Center Zoom Pill -->
+    <g filter="url(#cardShadow)">
+      <rect x="640" y="646" width="54" height="24" rx="12" fill="#FFFFFF" stroke="#E5E7EB"/>
+      <text x="667" y="662" text-anchor="middle" font-size="11" fill="#4B5563">100%</text>
+    </g>
+
+    <!-- Bottom-Right Minimap -->
+    <g transform="translate(1062, 574)" filter="url(#cardShadow)">
+      <rect width="152" height="94" rx="8" fill="#FFFFFF" stroke="#E5E7EB"/>
+      <rect x="10" y="16" width="32" height="58" rx="2" fill="#CBD5E1"/>
+      <rect x="50" y="16" width="24" height="22" rx="2" fill="#CBD5E1"/>
+      <rect x="50" y="44" width="24" height="30" rx="2" fill="#CBD5E1"/>
+      <rect x="82" y="16" width="22" height="24" rx="2" fill="#C5A87A" opacity="0.7"/>
+      <rect x="82" y="46" width="32" height="28" rx="2" fill="#CBD5E1"/>
+      <rect x="110" y="16" width="30" height="24" rx="2" fill="#CBD5E1"/>
+      <rect x="6" y="10" width="140" height="72" rx="3" fill="#4F7DF3" fill-opacity="0.08" stroke="#4F7DF3" stroke-width="1.2"/>
+    </g>
+  </g>
+</svg>

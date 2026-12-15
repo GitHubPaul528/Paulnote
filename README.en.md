@@ -10,17 +10,17 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 
-<img src="./public/hero.jpg" width="100%" alt="Paulnote storyboard with a shot list and sound cues" />
+<img src="./docs/assets/hero.svg" width="100%" alt="Paulnote Workspace Preview" />
 
 </div>
 
-## Start from a template or extend a board
+## Organize ideas on a local canvas
 
-Paulnote runs in your browser without an account or backend. Open **Templates** in the bottom toolbar to browse 16 offline examples grouped by Life, Creative, Learning and Work. Click a cover to preview it, then keep the example content or just the layout. The new board appears in open space on its parent board.
+Paulnote runs in your browser without an account or backend. Arrange notes, links, to-dos, tables, images, long documents, swatches and sketches on an infinite dot-grid canvas, structured with nested boards and columns.
 
-- **Add a layout** — Hover over the four quick layout icons to preview their arrangements and colors. Click to add cards below existing content.
 - **Connect cards** — Drag the arrow tool to another card or drop it on empty canvas and choose a card type. Undo once to remove the new card and connection together.
 - **Adjust a line** — Select a line and drag an endpoint to snap it along the edge at grid intervals. Drag the midpoint to adjust the curve. Endpoints switch sides as cards move.
+- **Templates & quick layouts** — When you want a starting structure, open **Templates** in the bottom toolbar to preview 16 offline board templates (keep examples or just the layout), or hover the four quick layout icons to append cards below existing content.
 
 ## Organize your work
 
