@@ -55,7 +55,7 @@ export function ColumnCard({ column, previewCards, renderChildCard, onDragStart,
       <div ref={tools.ref} data-card-toolbar className={'tool-popover absolute right-0 bottom-full z-20 flex items-center gap-0.5 p-0.5 ' +
         (selected || styleOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none group-hover/column:opacity-100 group-hover/column:pointer-events-auto focus-within:opacity-100 focus-within:pointer-events-auto')}>
         <CardStylePopover card={column} variant="icon" onOpenChange={setStyleOpen} />
-        <button type="button" aria-label="连接箭头" data-tooltip="连接箭头"
+        <button type="button" data-connect-from={column.id} aria-label="连接箭头" data-tooltip="连接箭头"
           onClick={e => { e.stopPropagation(); useWorkspaceStore.getState().startConnecting(column.id); }}
           className="grid size-6 cursor-pointer place-items-center rounded-[var(--radius-control)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)]">
           <CornerRightUp size={13} aria-hidden="true" />

@@ -107,7 +107,7 @@ export function CardFrame({ card, children, actions, onDragStart, dragging = fal
       onClick={() => { pasteStyleToSelection([card.id]); }}><PaintBucket size={14} /></button>}
     <button type="button" className={toolButton} aria-label="复制副本" data-tooltip="复制副本 (⌘D / Ctrl+D)"
       onClick={() => useWorkspaceStore.getState().duplicateCards([card.id])}><Copy size={14} /></button>
-    <button type="button" className={toolButton} aria-label="连接箭头" data-tooltip="连接箭头"
+    <button type="button" className={toolButton} data-connect-from={card.id} aria-label="连接箭头" data-tooltip="连接箭头"
       onClick={() => useWorkspaceStore.getState().startConnecting(card.id)}><CornerRightUp size={14} /></button>
     <button type="button" className={toolButton + ' hover:text-(--accent-danger) hover:bg-(--accent-danger)/10'} aria-label="删除" data-tooltip="移入回收站"
       onClick={() => useWorkspaceStore.getState().moveCardsToTrash([card.id])}><Trash2 size={14} /></button>

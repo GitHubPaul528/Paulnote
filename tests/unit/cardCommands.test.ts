@@ -5,6 +5,7 @@ import {
   commitCardsWithAssets,
   copySelectionCommand,
   createCardCommand,
+  createConnectedCard,
   deleteSelectionCommand,
   duplicateCardsCommand,
   isPlainPasteChord,
@@ -83,6 +84,35 @@ beforeEach(async () => {
 afterEach(() => {
   clearCardClipboard();
   vi.unstubAllGlobals();
+});
+
+it('creates every connected menu choice to the left in one undo and ignores cancelled or stale sources', () => {
+  const s = state();
+  const from = { x: 360, y: 90, width: 240, height: 54 };
+  const point = { x: 345, y: 105 };
+  const source = s.createCard('note', { x: from.x, y: from.y });
+  const before = state();
+  for (const type of ['note','todo','table','link','document','media','heading','color','sketch','column','board'] as const) {
+    s.startConnecting(source);
+    const result = createConnectedCard(type, source, from, point);
+    expect(result?.ok).toBe(true);
+    const [id] = state().selectedCardIds;
+    const card = state().cards[id];
+    expect(card.type).toBe(type);
+    expect(card.x + card.width).toBeLessThan(from.x);
+    expect(Object.values(state().lines)).toMatchObject([{ fromCardId: source, toCardId: id, endMarker: 'arrow' }]);
+    s.undo();
+    expect(state().boards).toEqual(before.boards);
+    expect(state().cards).toEqual(before.cards);
+    expect(state().lines).toEqual(before.lines);
+  }
+  s.startConnecting(null);
+  expect(createConnectedCard('note', source, from, point)).toBeUndefined();
+  s.startConnecting(source);
+  s.updateCard(source, { boardId: 'unsorted' });
+  expect(createConnectedCard('note', source, from, point)).toBeUndefined();
+  expect(Object.keys(state().cards)).toEqual([source]);
+  expect(state().lines).toEqual({});
 });
 
 it('round-trips all 12 card types and lock metadata in v1 backup and rejects invalid imports without overwriting', async () => {

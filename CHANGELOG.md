@@ -5,6 +5,9 @@ All notable changes to Paulnote are curated here by release.<br>
 
 ## [Unreleased]
 
+- 从卡片拖出箭头到空白处即可新建并连接，支持一次撤销。Drag an arrow onto empty canvas to create and connect a card in one undoable step.
+- 连线避开卡片正文，端点沿边按格吸附，移动卡片时自动换边。工具栏会让出拖动位置。Connectors pass behind card content, snap to edge slots and switch sides as cards move. The toolbar keeps drag handles clear.
+
 ## [v0.6.3] - 2026-12-13
 
 > **版本亮点**　四种快捷布局的悬停预览和新建卡片同步更新，已有卡片保持原样。

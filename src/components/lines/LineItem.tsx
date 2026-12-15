@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { createPortal } from 'react-dom';
 import type { Point, Rect } from '../../lib/geometry';
-import { buildLinePath, computeCurveOffsetFromPoint, computeEdgeAnchors, defaultCurveOffset, nearestAnchor, resolveAnchorCardId, routeConnector } from '../../lib/lineRouting';
+import { buildLinePath, computeCurveOffsetFromPoint, computeEdgeAnchors, defaultCurveOffset, facingSides, nearestAnchor, resolveAnchorCardId, routeConnector } from '../../lib/lineRouting';
 import { lineDasharray, LineToolbar, resolveLineColor, resolveLineMarkers, resolveLineStrokeWidth } from './LineToolbar';
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
 import type { ConnectorLine } from '../../types/workspace';
@@ -48,10 +48,6 @@ export function LineItem({ line, path, selected, markerId }: LineItemProps) {
 type Handle = 'start' | 'end' | 'midpoint';
 type HandleEvent = PointerEvent<SVGGElement>;
 
-function center(rect: Rect): Point {
-  return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
-}
-
 interface SelectedLineProps {
   line: ConnectorLine;
   from: Rect;
@@ -62,9 +58,11 @@ interface SelectedLineProps {
   markerId: string;
   zoom: number;
   zIndex: number;
+  rects: Map<string, Rect>;
+  clipPath: string;
 }
 
-export function SelectedLine({ line, from, to, start, end, world, markerId, zoom, zIndex }: SelectedLineProps) {
+export function SelectedLine({ line, from, to, start, end, world, markerId, zoom, zIndex, rects, clipPath }: SelectedLineProps) {
   const updateLine = useWorkspaceStore(state => state.updateLine);
   const gesture = useRef<{ handle: Handle; pointerId: number; down: Point } | null>(null);
   const frame = useRef<number | null>(null);
@@ -92,15 +90,25 @@ export function SelectedLine({ line, from, to, start, end, world, markerId, zoom
     const current = handle === 'start' ? line.fromCardId : line.toCardId;
     const hit = document.elementsFromPoint(x, y).find(el => !el.closest('svg[aria-label="连线"]'));
     if (!hit || !world.contains(hit)) return;
-    const card = hit.closest<HTMLElement>('[data-card-id]');
-    const visible = card?.dataset.cardId;
-    if (!card || !visible || visible === resolveAnchorCardId(other, cards)) return;
-    const id = visible === resolveAnchorCardId(current, cards) ? current : visible;
-    if (visible !== id) return;
-    const bounds = card.getBoundingClientRect();
-    const rect = { x: (bounds.left - origin.left) / zoom, y: (bounds.top - origin.top) / zoom,
-      width: bounds.width / zoom, height: bounds.height / zoom };
-    return { id, rect, anchor: nearestAnchor(rect, pointer) };
+    let id = hit.closest<HTMLElement>('[data-card-id]')?.dataset.cardId;
+    if (id === resolveAnchorCardId(other, cards)) return;
+    // Keep the edge magnetic just outside its painted boundary, even when zoomed out.
+    if (!id || cards[id]?.type === 'column') {
+      const column = id;
+      let distance = 9 / zoom;
+      for (const [candidate, r] of rects) {
+        if (column && cards[candidate]?.columnId !== column) continue;
+        if (candidate === resolveAnchorCardId(other, cards)) continue;
+        const gap = Math.hypot(Math.max(0, r.x - pointer.x, pointer.x - r.x - r.width),
+          Math.max(0, r.y - pointer.y, pointer.y - r.y - r.height));
+        if (gap < distance) { distance = gap; id = candidate; }
+      }
+    }
+    if (!id || (id !== current && id === resolveAnchorCardId(current, cards))) return;
+    const rect = rects.get(id);
+    if (!rect) return;
+    const sides = facingSides(rect, handle === 'start' ? to : from);
+    return { id, rect, anchor: nearestAnchor(rect, pointer, sides) };
   }
 
   function begin(event: HandleEvent, handle: Handle) {
@@ -139,7 +147,7 @@ export function SelectedLine({ line, from, to, start, end, world, markerId, zoom
     const drag = gesture.current;
     if (!drag || drag.pointerId !== event.pointerId) return;
     reset(event);
-    if (drag.down.x === event.clientX && drag.down.y === event.clientY) return;
+    if (Math.hypot(drag.down.x - event.clientX, drag.down.y - event.clientY) < 2) return;
     if (drag.handle === 'midpoint') {
       const bend = computeCurveOffsetFromPoint(start, end, worldPoint(event));
       if (bend.style !== line.style || bend.curveOffset !== line.curveOffset) {
@@ -150,13 +158,14 @@ export function SelectedLine({ line, from, to, start, end, world, markerId, zoom
     // Pointerup may arrive before the last scheduled preview frame.
     const drop = findTarget(worldPoint(event), drag.handle);
     if (!drop) return;
+    const old = drag.handle === 'start' ? line.startAnchor : line.endAnchor;
+    const sameCard = drop.id === (drag.handle === 'start' ? line.fromCardId : line.toCardId);
+    if (sameCard && old?.side === drop.anchor.side && old.ratio === drop.anchor.ratio) return;
     updateLine(line.id, drag.handle === 'start'
       ? { fromCardId: drop.id, startAnchor: drop.anchor }
       : { toCardId: drop.id, endAnchor: drop.anchor });
   }
 
-  let fromCenter = line.startAnchor ? start : center(from);
-  let toCenter = line.endAnchor ? end : center(to);
   let anchors = { start, end };
   let bend = { style: line.style, curveOffset: line.curveOffset };
   if (point && active === 'midpoint') {
@@ -174,37 +183,34 @@ export function SelectedLine({ line, from, to, start, end, world, markerId, zoom
       anchors = movingStart ? computeEdgeAnchors(rect, to, undefined, line.endAnchor)
         : computeEdgeAnchors(from, rect, line.startAnchor);
     }
-    if (movingStart) fromCenter = anchors.start;
-    else toCenter = anchors.end;
   }
   const path = buildLinePath(anchors.start, anchors.end, bend.style, bend.curveOffset);
   function handle(name: Handle, at: Point) {
     const midpoint = name === 'midpoint';
     return (
-      <circle data-line-handle={name} cx={at.x} cy={at.y} r={midpoint ? 5 : 4.5}
-        fill={midpoint ? 'var(--bg-card)' : 'var(--accent-primary)'}
-        stroke={midpoint ? 'var(--accent-primary)' : undefined} strokeWidth={1.5}
-        cursor={active === name ? 'grabbing' : 'grab'} pointerEvents="all"
-        onPointerDown={event => begin(event, name)}>
+      <g data-line-handle={name} cursor={active === name ? 'grabbing' : 'grab'}
+        pointerEvents="all" onPointerDown={event => begin(event, name)}>
         <title>{midpoint ? '弯曲连线' : name === 'start' ? '重连起点' : '重连终点'}</title>
-      </circle>
+        <circle cx={at.x} cy={at.y} r={10 / zoom} fill="transparent" />
+        <circle cx={at.x} cy={at.y} r={(active === name ? 6 : 5) / zoom}
+          fill={midpoint ? 'var(--bg-card)' : 'var(--accent-primary)'}
+          stroke={midpoint ? 'var(--accent-primary)' : 'var(--bg-card)'} strokeWidth={1.5 / zoom} />
+      </g>
     );
   }
   return (
     <>
-      <LineItem line={line} path={path} selected markerId={markerId} />
+      <g clipPath={clipPath}><LineItem line={line} path={path} selected markerId={markerId} /></g>
       <g data-canvas-overlay onPointerMove={move} onPointerUp={finish} onPointerCancel={reset}
         onLostPointerCapture={reset} onClick={event => event.stopPropagation()}>
-        <g stroke="var(--text-muted)" strokeDasharray="2 3" pointerEvents="none">
-          <line x1={fromCenter.x} y1={fromCenter.y} x2={anchors.start.x} y2={anchors.start.y} />
-          <line x1={toCenter.x} y1={toCenter.y} x2={anchors.end.x} y2={anchors.end.y} />
-        </g>
-        {handle('start', fromCenter)}
-        {handle('end', toCenter)}
+        {target && <rect data-line-target {...target.rect} rx={3} pointerEvents="none" fill="none"
+          stroke="var(--accent-primary)" strokeWidth={1.5 / zoom} />}
         {handle('midpoint', path.midpoint)}
+        {handle('start', anchors.start)}
+        {handle('end', anchors.end)}
       </g>
       {!active && createPortal(
-        <LineToolbar line={line} midpoint={path.midpoint} zoom={zoom} zIndex={zIndex}
+        <LineToolbar line={line} midpoint={path.midpoint} start={start} end={end} zoom={zoom} zIndex={zIndex}
           offset={line.curveOffset ?? defaultCurveOffset(start, end)} />, world)}
     </>
   );

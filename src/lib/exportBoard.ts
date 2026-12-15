@@ -9,6 +9,7 @@ import { resolveBoardColorStyle } from './boardIcons';
 import { contrastInk, formatRgb, normalizeHex } from './colorUtils';
 import type { Point, Rect } from './geometry';
 import { getAsset } from './idb';
+import { lineClipPath } from './lineClip';
 import { buildLinePath, routeConnector, defaultCurveOffset, resolveAnchorCardId } from './lineRouting';
 import { mediaLabel, resolveMediaLink } from './mediaEmbed';
 
@@ -372,6 +373,7 @@ export async function exportBoardToPng(boardId: BoardId, entities: Entities, { s
   const family = css.fontFamily || 'sans-serif';
   const rects = new Map<string, Rect>();
   const frames: Paint[] = [];
+  const faces: Rect[] = [];
   const images = new Map<string, HTMLImageElement>();
   const visible = roots.flatMap(card => card.type === 'column' && !card.collapsed ? children.get(card.id) ?? [] : [card]);
   for (const id of new Set(visible.flatMap(card => card.type === 'image' && card.assetId ? [card.assetId] : []))) {
@@ -388,6 +390,7 @@ export async function exportBoardToPng(boardId: BoardId, entities: Entities, { s
     const fill = tint || color(card.type === 'column' ? 'bg-column' : 'bg-card');
     const framed = exportCardChrome(card).framed;
     rects.set(card.id, rect);
+    if (card.type !== 'column' || card.collapsed) faces.push(rect);
     frames.push(() => {
       ctx.save();
       ctx.beginPath();
@@ -442,6 +445,7 @@ export async function exportBoardToPng(boardId: BoardId, entities: Entities, { s
         text(card.title, 12, 'text-primary', true, 15, card.textStyle);
         text(formatCounts(getColumnCounts(card.id, entities.cards)), 12, 'text-muted', false, 12);
         if (!card.collapsed) {
+          faces.push({ ...rect, height: top });
           for (const child of children.get(card.id) ?? []) {
             top += 8;
             top += layout(child, x + 12, y + top, Math.max(1, width - 24));
@@ -713,7 +717,12 @@ export async function exportBoardToPng(boardId: BoardId, entities: Entities, { s
   ctx.fill();
   ctx.translate(-left, -top);
   for (const paint of frames) paint();
-  for (const paint of connectors) paint();
+  if (connectors.length) {
+    ctx.save();
+    ctx.clip(new Path2D(lineClipPath({ x: left, y: top, width, height }, faces)));
+    for (const paint of connectors) paint();
+    ctx.restore();
+  }
   try {
     return await new Promise<Blob>((resolve, reject) => canvas.toBlob(
       blob => blob ? resolve(blob) : reject(new Error('Could not encode this board as PNG.')), 'image/png'));

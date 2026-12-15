@@ -18,7 +18,7 @@
 
 Paulnote runs in your browser without an account or backend. Open **Templates** in the bottom toolbar to preview 16 offline examples, from a Kyoto itinerary to a film storyboard. Browse collage covers grouped under Life, Creative, Learning and Work. Select a template to preview its example. Create a board with the original example images and notes, or keep just the layout.
 
-Hover over any of the four quick layout icons to preview the arrangement and colors. Click to insert below existing cards. Drag an arrow endpoint onto a card to attach it to the nearest edge.
+Hover over any of the four quick layout icons to preview the arrangement and colors. Click to insert below existing cards. Drag a card’s arrow tool onto empty canvas and choose a card type to create and connect it in one undoable step. Endpoints snap to grid intervals along the edge and switch sides as cards move.
 
 ## Organize your work
 

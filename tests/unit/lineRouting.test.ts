@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { nearestAnchor, buildLinePath, computeCurveOffsetFromPoint, computeEdgeAnchors, resolveAnchorCardId } from '../../src/lib/lineRouting';
+import { facingSides, nearestAnchor, buildLinePath, computeCurveOffsetFromPoint, computeEdgeAnchors, resolveAnchorCardId } from '../../src/lib/lineRouting';
 import type { Card, ColumnCard, NoteCard } from '../../src/types/workspace';
 
 const note: NoteCard = {
@@ -103,18 +103,37 @@ describe('buildLinePath', () => {
   });
 });
 
-describe('continuous card edge anchors', () => {
+describe('grid-spaced connector anchors', () => {
   const box = { x: 20, y: 40, width: 200, height: 100 };
   it.each([
-    [70, 45, 'top', 0.25], [170, 134, 'bottom', 0.75],
-    [23, 60, 'left', 0.2], [218, 120, 'right', 0.8],
-    [20, 40, 'top', 0], [220, 140, 'bottom', 1],
-  ] as const)('projects %i,%i to %s', (x,y,side,ratio) => {
-    expect(nearestAnchor(box, { x,y })).toEqual({ side,ratio });
+    [70, 45, 'top', 0.23], [170, 134, 'bottom', 0.77],
+    [23, 60, 'left', 0.14], [218, 120, 'right', 0.86],
+    [20, 40, 'top', 0.05], [220, 140, 'bottom', 0.95],
+  ] as const)('projects %i,%i to the closest slot on %s', (x,y,side,ratio) => {
+    const anchor = nearestAnchor(box, { x,y });
+    expect(anchor.side).toBe(side);
+    expect(anchor.ratio).toBeCloseTo(ratio);
   });
-  it('keeps a pinned ratio after moving and resizing the target', () => {
-    const anchor = nearestAnchor(box, { x: 70, y: 45 });
-    expect(computeEdgeAnchors(box, { ...box, x: 300, width: 400 }, undefined, anchor).end)
-      .toEqual({ x: 400, y: 40 });
+  it('spaces slots from the midpoint and handles tiny or fractional edges', () => {
+    const ys = [40, 70, 90, 110, 140].map(y => box.y + nearestAnchor(box, { x: 20, y }, ['left']).ratio * box.height);
+    expect(ys).toEqual([54,72,90,108,126]);
+    expect(nearestAnchor({ ...box, width: 10 }, { x: 21, y: 40 }, ['top']).ratio).toBe(0.5);
+    expect(nearestAnchor({ ...box, height: 44 }, { x: 220, y: 40 }, ['right']).ratio).toBeCloseTo(4/44);
+    expect(nearestAnchor({ ...box, height: 53.99999 }, { x: 220, y: 40 }, ['right']).ratio).toBeCloseTo(1/6);
+  });
+  it('keeps a manual offset on reversal and re-snaps after resizing without changing the saved ratio', () => {
+    const anchor = { side: 'left', ratio: 0.7 } as const;
+    const other = { ...box, x: 400 };
+    expect(computeEdgeAnchors(box, other, undefined, anchor).end).toEqual({ x: 400, y: 108 });
+    expect(computeEdgeAnchors(other, box, undefined, anchor).end).toEqual({ x: 220, y: 108 });
+    expect(computeEdgeAnchors(other, { ...box, height: 200 }, undefined, anchor).end).toEqual({ x: 220, y: 176 });
+    expect(anchor.ratio).toBe(0.7);
+  });
+  it('changes both manual ends on axis changes and only offers reachable slots', () => {
+    const other = { ...box, y: -180 };
+    expect(facingSides(box, other)).toEqual(['top']);
+    expect(computeEdgeAnchors(box, other, { side: 'right', ratio: 0.2 }, { side: 'left', ratio: 0.8 }))
+      .toEqual({ start: { x: 120, y: 40 }, end: { x: 120, y: -80 } });
+    expect(facingSides(box, { ...other, x: 450 })).toEqual(['right', 'top']);
   });
 });

@@ -2,7 +2,7 @@ import {
   armCardClipboardStamp, copyCardsToClipboard, hasCopiedCards, pasteCardsToBoard, shouldPasteInternalCards,
 } from './cardClipboard';
 import { canCopyCard } from './cardCopies';
-import { snapToGrid, type Point } from './geometry';
+import { GRID_STEP, snapToGrid, type Point, type Rect } from './geometry';
 import { addAssetIfAbsent, deleteAsset, getWorkspaceMeta, referencedAssets, setWorkspaceMeta } from './idb';
 import {
   canvasCenterPlacement, classifySmartPaste, commitSmartPaste, type SmartPastePlacement,
@@ -234,6 +234,28 @@ export function createCardCommand(type: CardType, worldPoint: Point, boardId?: B
   });
   state.selectCards([id]);
   return id;
+}
+
+export function createConnectedCard(type: CardType, fromCardId: CardId, from: Rect, point: Point) {
+  const state = useWorkspaceStore.getState();
+  const boardId = state.activeBoardId;
+  if (state.cards[fromCardId]?.boardId !== boardId || state.connectingFromCardId !== fromCardId) return;
+  const id = crypto.randomUUID();
+  const width = type === 'table' ? 324 : 240;
+  const height = type === 'table' || type === 'sketch' ? 180 : type === 'column' ? 144 : 60;
+  // Grow away from the source so dropping to its left doesn't cover it.
+  const dx = point.x - from.x - from.width / 2;
+  const dy = point.y - from.y - from.height / 2;
+  const horizontal = Math.abs(dx) - from.width / 2 >= Math.abs(dy) - from.height / 2;
+  const x = horizontal ? dx > 0 ? Math.max(point.x, from.x + from.width + GRID_STEP)
+    : Math.min(point.x, from.x - GRID_STEP) - width : point.x - width / 2;
+  const y = !horizontal ? dy > 0 ? Math.max(point.y, from.y + from.height + GRID_STEP)
+    : Math.min(point.y, from.y - GRID_STEP) - height : point.y - height / 2;
+  return state.commitCardTransaction([
+    { op: 'create', id, cardType: type, boardId, ...snapToGrid({ x, y }),
+      initialData: type === 'column' ? { title: '分栏' } : undefined },
+    { op: 'createLine', fromCardId, toCardId: id },
+  ], { selectCardIds: 'created' });
 }
 
 export function duplicateCardsCommand(cardIds: readonly CardId[]): CardId[] {

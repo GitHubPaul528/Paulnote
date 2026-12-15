@@ -97,12 +97,13 @@ function moveFocus(menu: HTMLElement, key: string) {
   items.filter(item => item.offsetTop === next).sort((a, b) => distance(a) - distance(b))[0].focus();
 }
 
-export function ContextMenu({ request, onClose, onFitToContent, coveredCount, onShowCovered }: {
+export function ContextMenu({ request, onClose, onFitToContent, onConnect, coveredCount = 0, onShowCovered }: {
   request: ContextMenuRequest;
   onClose: () => void;
-  onFitToContent: () => void;
-  coveredCount: number;
-  onShowCovered: () => void;
+  onFitToContent?: () => void;
+  onConnect?: (type: CardType) => void;
+  coveredCount?: number;
+  onShowCovered?: () => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const cards = useWorkspaceStore(state => state.cards);
@@ -214,7 +215,8 @@ export function ContextMenu({ request, onClose, onFitToContent, coveredCount, on
   }
 
   function create(type: CardType) {
-    createCardCommand(type, request.world);
+    if (onConnect) onConnect(type);
+    else createCardCommand(type, request.world);
   }
 
   const ids = targetIds();
@@ -287,7 +289,7 @@ export function ContextMenu({ request, onClose, onFitToContent, coveredCount, on
     </>}
     <Divider />
     <Item icon={CornerRightUp} label="连接箭头" onSelect={() => choose(() => startConnectingCommand(card.id))} />
-    {coveredCount > 0 && <Item icon={Layers} label={'下方 ' + coveredCount + ' 张'} onSelect={() => choose(onShowCovered)} />}
+    {onShowCovered && coveredCount > 0 && <Item icon={Layers} label={'下方 ' + coveredCount + ' 张'} onSelect={() => choose(onShowCovered)} />}
     <Item icon={ArrowUpToLine} label="置顶" onSelect={() => choose(() => bringToFrontCommand(card.id))} />
     <Item icon={ArrowDownToLine} label="置底" onSelect={() => choose(() => sendToBackCommand(card.id))} />
     <Item icon={Inbox} label="移至未整理" onSelect={() => choose(() => { moveToUnsortedCommand([card.id]); })} />
@@ -295,6 +297,9 @@ export function ContextMenu({ request, onClose, onFitToContent, coveredCount, on
     <Item icon={Trash2} label="删除" shortcut={appleShortcuts ? '⌫' : 'Del'} danger
       onSelect={() => choose(() => deleteSelectionCommand(ids))} />
   </> : <>
+    {onConnect && <div className="flex items-center gap-2 px-3 py-2 text-ui font-medium text-(--text-secondary)">
+      <CornerRightUp size={15} aria-hidden="true" />新建并连接
+    </div>}
     <div role="group" aria-label="新建卡片" className="grid grid-cols-3 gap-0.5">
       {creators.map(([type, label, icon]) => <Item key={type} icon={icon} layout="tile" label={label}
         onSelect={() => choose(() => create(type))} />)}
@@ -304,6 +309,7 @@ export function ContextMenu({ request, onClose, onFitToContent, coveredCount, on
       <Item icon={Columns3} layout="pair" label="分栏" onSelect={() => choose(() => create('column'))} />
       <Item icon={Folder} layout="pair" label="子看板" onSelect={() => choose(() => create('board'))} />
     </div>
+    {!onConnect && onFitToContent && <>
     <Divider />
     <Item icon={ClipboardPaste} label="粘贴卡片" shortcut={shortcutModifier + 'V'} disabled={!canPaste} onSelect={() => choose(() => {
       pasteInternalCardsCommand({ anchorWorldPoint: request.world });
@@ -316,10 +322,11 @@ export function ContextMenu({ request, onClose, onFitToContent, coveredCount, on
       });
     })} />
     <Item icon={Maximize} label="适配画布" shortcut={appleShortcuts ? '⇧1' : 'Shift+1'} onSelect={() => choose(onFitToContent)} />
+    </>}
   </>;
 
   return createPortal(<div ref={ref} role={view === 'preview' ? 'dialog' : 'menu'}
-    aria-label={view === 'preview' ? '转换损失预览' : view === 'convert' ? '转换为' : card ? '卡片菜单' : '画布菜单'}
+    aria-label={view === 'preview' ? '转换损失预览' : view === 'convert' ? '转换为' : card ? '卡片菜单' : onConnect ? '新建并连接' : '画布菜单'}
     data-context-menu
     className={'tool-popover group/menu fixed z-50 transition-none max-h-[calc(100dvh-1rem)] max-w-[calc(100vw-1rem)] overflow-y-auto overscroll-contain p-1.5 select-none ' +
       (view === 'preview' ? 'w-72' : card ? 'w-55' : 'w-62')}

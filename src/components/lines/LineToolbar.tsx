@@ -1,7 +1,7 @@
 import { ShadeButton } from '../cards/ShadeButton';
 import { isHex, shades } from '../../lib/shades';
 import { connectorColors } from '../../lib/palette';
-import type { ComponentType } from 'react';
+import { useLayoutEffect, useRef, type ComponentType } from 'react';
 import { ArrowLeft, ArrowRight, FlipVertical2, Minus, Plus, Spline, Trash2 } from 'lucide-react';
 import type { Point } from '../../lib/geometry';
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
@@ -67,6 +67,8 @@ export function resolveLineMarkers(
 interface LineToolbarProps {
   line: ConnectorLine;
   midpoint: Point;
+  start?: Point;
+  end?: Point;
   offset: number;
   zoom: number;
   zIndex: number;
@@ -98,17 +100,59 @@ function Divider() {
   return <span aria-hidden="true" className="mx-0.5 h-4 w-px shrink-0 bg-(--border-chrome)" />;
 }
 
-export function LineToolbar({ line, midpoint, offset, zoom, zIndex }: LineToolbarProps) {
+// Try the nearest positions around all three handles in screen pixels. Refit
+// when the panel wraps, when curvature controls appear, or when the canvas pans.
+function useToolbarPlacement(midpoint: Point, zoom: number, start?: Point, end?: Point) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const bar = ref.current;
+    const world = bar?.parentElement;
+    const canvas = world?.closest<HTMLElement>('[data-canvas-root]');
+    if (!bar || !world || !canvas || !start || !end) return;
+    const place = () => {
+      const root = canvas.getBoundingClientRect();
+      const origin = world.getBoundingClientRect();
+      const margin = 8, pad = 18;
+      const width = bar.offsetWidth, height = bar.offsetHeight;
+      const handles = [midpoint, start, end].map(p => ({
+        x: origin.left + p.x * zoom, y: origin.top + p.y * zoom,
+      }));
+      const mid = handles[0];
+      const xs = [mid.x - width / 2, ...handles.flatMap(p => [p.x - width - pad, p.x + pad])];
+      const ys = handles.flatMap(p => [p.y - height - pad, p.y + pad]);
+      let score = Infinity;
+      for (const x of xs) for (const y of ys) {
+        const left = Math.max(root.left + margin, Math.min(x, root.right - width - margin));
+        const top = Math.max(root.top + margin, Math.min(y, root.bottom - height - margin));
+        const blocked = handles.filter(p => p.x > left - pad && p.x < left + width + pad &&
+          p.y > top - pad && p.y < top + height + pad).length;
+        const cost = blocked * 1e6 + Math.hypot(left + width / 2 - mid.x, top + height / 2 - mid.y);
+        if (cost >= score) continue;
+        score = cost;
+        bar.style.left = (left - origin.left) / zoom + 'px';
+        bar.style.top = (top - origin.top) / zoom + 'px';
+      }
+    };
+    place();
+    const observer = new ResizeObserver(place);
+    observer.observe(canvas);
+    observer.observe(bar);
+    return () => observer.disconnect();
+  }, [midpoint, zoom, start, end]);
+  return ref;
+}
+
+export function LineToolbar({ line, midpoint, start, end, offset, zoom, zIndex }: LineToolbarProps) {
+  const ref = useToolbarPlacement(midpoint, zoom, start, end);
   const updateLine = useWorkspaceStore(state => state.updateLine);
   const deleteLine = useWorkspaceStore(state => state.deleteLine);
   const curved = line.style === 'curved';
   const colorId = isHex(line.color) ? undefined : resolveLineColorId(line.color);
   const strokeWidth = resolveLineStrokeWidth(line.strokeWidth);
   return (
-    <div data-canvas-overlay role="group" aria-label="连线"
-      className="tool-popover absolute flex w-max max-w-[calc(100vw-1rem)] flex-col gap-1 p-1.5 text-(--text-secondary)"
-      style={{ left: midpoint.x, top: midpoint.y - 18 / zoom, zIndex,
-        transform: `translate(-50%, -100%) scale(${1 / zoom})`, transformOrigin: 'center bottom' }}
+    <div ref={ref} data-canvas-overlay role="group" aria-label="连线"
+      className="tool-popover absolute flex w-max max-w-[calc(100%_-_1rem)] flex-col gap-1 p-1.5 text-(--text-secondary)"
+      style={{ zIndex, transform: `scale(${1 / zoom})`, transformOrigin: 'top left' }}
       onPointerDown={event => event.stopPropagation()} onClick={event => event.stopPropagation()}
       onDoubleClick={event => event.stopPropagation()}>
       <div className="flex flex-wrap items-center gap-0.5">
