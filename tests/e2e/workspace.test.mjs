@@ -1782,6 +1782,14 @@ describe('Paulnote in Chrome', () => {
   }, browserHookTimeout);
 
   it('renames nested boards on title double click and opens from the rest of the row', async () => {
+    const root = card(ids.board);
+    const iconMetrics = () => page.evaluate(selector => {
+      const icon = document.querySelector(selector + ' [aria-label="更换图标与颜色"]');
+      return [icon.offsetWidth, icon.offsetHeight, getComputedStyle(icon).borderRadius,
+        icon.querySelector('svg').getAttribute('width')];
+    }, root);
+    const freeIcon = await iconMetrics();
+    expect(freeIcon).toEqual([64, 64, '14px', '30']);
     const column = await page.evaluate(({ board, nested }) => {
       const store = window.fixture.useWorkspaceStore.getState();
       const id = store.createCard('column', { x: 710, y: 410, initialData: { width: 294, title: '个人' } });
@@ -1789,7 +1797,6 @@ describe('Paulnote in Chrome', () => {
       store.updateBoard(nested, { title: '铁路与城市计划' });
       return id;
     }, ids);
-    const root = card(ids.board);
     const title = root + ' [data-board-title]';
     const edit = root + ' [aria-label="看板标题"]';
     await expect.poll(() => find(card(column) + ' ' + title)).toBe(true);
@@ -1799,8 +1806,9 @@ describe('Paulnote in Chrome', () => {
       return [getComputedStyle(el).fontSize, el.clientHeight, el.scrollWidth <= el.clientWidth,
         header.querySelector('.tabular-nums').getBoundingClientRect().top >=
           header.querySelector('[title="双击重命名分栏"]').getBoundingClientRect().bottom,
-        el.closest('article').querySelector('[data-drag-handle]').offsetWidth];
-    }, title, card(column))).toEqual(['14px', 20, true, true, 52]);
+        el.closest('article').offsetHeight];
+    }, title, card(column))).toEqual(['14px', 20, true, true, 80]);
+    expect(await iconMetrics()).toEqual(freeIcon);
     for (const [name, keyName] of [['不保存', 'Escape'], ['城市轨道交通规划记录', 'Enter']]) {
       await doubleClick(await point(title, 0.5, 9));
       expect(await find(edit + ':focus')).toBe(true);
@@ -1816,8 +1824,12 @@ describe('Paulnote in Chrome', () => {
     await page.evaluate(id => window.fixture.useWorkspaceStore.getState().updateCard(id, { width: 150 }), column);
     await expect.poll(() => page.evaluate(selector => {
       const el = document.querySelector(selector);
-      return [el.clientHeight, el.closest('article').querySelector('[data-drag-handle]').offsetWidth];
-    }, title)).toEqual([40, 32]);
+      const row = el.closest('article');
+      const icon = row.querySelector('[data-drag-handle]');
+      return [el.clientHeight, row.scrollWidth <= row.clientWidth,
+        el.getBoundingClientRect().top >= icon.getBoundingClientRect().bottom];
+    }, title)).toEqual([40, true, true]);
+    expect(await iconMetrics()).toEqual(freeIcon);
     await drag(await point(title, 0.4, 9), await point(card(ids.right) + ' header', 0.12, 5));
     await expect.poll(() => find(card(ids.right) + ' ' + title)).toBe(true);
     expect(await find(edit)).toBe(false);

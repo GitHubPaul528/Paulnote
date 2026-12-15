@@ -5,6 +5,8 @@ All notable changes to Paulnote are curated here by release.<br>
 
 ## [Unreleased]
 
+- 分栏内外的看板图标尺寸和圆角统一，窄栏中的标题移到图标下方。Board icons now share the same size and corner radius across the canvas, with titles below the icon in narrow columns.
+
 - 从模板库新建看板时，入口会在父看板上寻找空位，避开长分栏并尽量与已有看板对齐。New template boards use open space on the parent canvas, clearing tall columns and aligning with existing boards.
 
 - 从卡片拖出箭头到空白处即可新建并连接，支持一次撤销。Drag an arrow onto empty canvas to create and connect a card in one undoable step.

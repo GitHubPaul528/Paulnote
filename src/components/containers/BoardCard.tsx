@@ -37,13 +37,13 @@ export function BoardCard({ card, onDragStart }: { card: BoardCardEntity; onDrag
       (inUnsorted
         ? 'relative w-full gap-3 border border-[var(--border-card)] bg-[var(--bg-card)] p-2.5 text-left shadow-[var(--shadow-card)] hover:border-[var(--border-card-hover)] hover:shadow-[var(--shadow-card-hover)]'
         : nested
-          ? 'relative w-full cursor-grab gap-1.5 bg-(--bg-column-slot) px-1.5 py-3.5 @min-[180px]/slot:gap-3 @min-[180px]/slot:px-4 text-left hover:bg-[color-mix(in_srgb,var(--bg-column-slot)_92%,var(--text-secondary))] active:cursor-grabbing'
+          ? 'relative w-full cursor-grab gap-1.5 bg-(--bg-column-slot) px-1.5 py-2 text-left @max-[150px]/slot:flex-col @max-[150px]/slot:text-center @min-[180px]/slot:gap-3 @min-[180px]/slot:px-2.5 hover:bg-[color-mix(in_srgb,var(--bg-column-slot)_92%,var(--text-secondary))] active:cursor-grabbing'
           : 'absolute w-[144px] flex-col justify-center gap-1.5 px-2 pt-2.5 pb-2 text-center hover:bg-[var(--bg-hover)]/60')}
     style={{ left: inFlow ? undefined : card.x, top: inFlow ? undefined : card.y,
       zIndex: inFlow ? undefined : card.zIndex,
       outline: selected ? '2px solid var(--accent-primary)' : undefined }}>
-    <BoardIconPicker board={board} size={nested ? 'row' : inUnsorted ? 'md' : 'lg'} />
-    <div className={'min-w-0 ' + (inFlow ? 'flex-1' : 'max-w-full')}>
+    <BoardIconPicker board={board} size={inUnsorted ? 'md' : 'lg'} />
+    <div className={'min-w-0 ' + (inFlow ? 'flex-1 @max-[150px]/slot:w-full' : 'max-w-full')}>
       {editing ? <CardText card={card} scope="标题" strong><input style={fieldStyle(card.textStyle)} autoFocus aria-label="看板标题" defaultValue={boardDisplayTitle(board)}
         className={'w-full cursor-text select-text rounded-sm bg-(--bg-card) px-1 outline-1 outline-(--accent-primary) ' + titleType + (inFlow ? '' : ' text-center')}
         onPointerDown={event => event.stopPropagation()}
@@ -68,7 +68,7 @@ export function BoardCard({ card, onDragStart }: { card: BoardCardEntity; onDrag
             setEditing(true);
           }}
           className={titleType + ' w-fit max-w-full cursor-text text-(--text-primary) ' +
-            (nested ? 'line-clamp-2 [overflow-wrap:anywhere]' : inUnsorted ? 'truncate' : 'mx-auto break-words')}>
+            (nested ? 'line-clamp-2 [overflow-wrap:anywhere] @max-[150px]/slot:mx-auto' : inUnsorted ? 'truncate' : 'mx-auto break-words')}>
           <span className="field-mark">{boardDisplayTitle(board)}</span>
         </div>}
       <div className="mt-0.5 [overflow-wrap:anywhere] tabular-nums text-meta text-(--text-muted)">{counts}</div>
