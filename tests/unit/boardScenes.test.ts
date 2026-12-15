@@ -3,6 +3,7 @@ import { expect, it, beforeEach } from 'vitest';
 import { catalog, coverURL, prepareBoardScene, exportBoardScene } from '../../src/lib/boardSnapshot';
 import { discoverScenes, discoverVerifiedScenes, parseScene } from '../../src/lib/boardScenes';
 import { createWorkspaceStore } from '../../src/store/useWorkspaceStore';
+import { placeBoardEntry } from '../../src/lib/boardScenePlacement';
 import { createSeed } from '../../src/store/seed';
 import { readBackupData, replaceWorkspace, putAsset } from '../../src/lib/idb';
 
@@ -272,4 +273,107 @@ it('checks every reference to shared JPEG bytes and keeps healthy templates avai
   expect(result.errors.join('\n')).toMatch(/other\.json.*kyoto\.jpg.*cards\.1\.naturalWidth\/naturalHeight/);
   expect(result.errors.join('\n')).toContain('bad.json');
   expect(result.errors.join('\n')).toContain('large.json Error: JSON 超出容量');
+});
+
+it('uses measured columns and continues the free board stack at 119% zoom', async () => {
+  const s = store.getState();
+  const viewport = { x: 111, y: -93, zoom: 1.19 };
+  s.setViewport('home', viewport);
+  const first = s.createCard('board', { x: -54, y: 126 });
+  const column = s.createCard('column', { x: 154, y: 90, initialData: { width: 300 } });
+  const oldCards = store.getState().cards;
+  const measure = () => ({
+    width: 700, height: 850, sizes: new Map([
+      [first, { width: 144, height: 128 }], [column, { width: 300, height: 750 }],
+    ]),
+  });
+  for (const mode of ['copy', 'structure'] as const) {
+    const plan = await prepareBoardScene(find('books'), mode, 'home');
+    s.navigateToBoard('home');
+    expect((await s.commitBoardScene(plan, measure)).ok).toBe(true);
+    const now = store.getState();
+    expect(now.cards[plan.entry.id]).toMatchObject({ x: -54, y: mode === 'copy' ? 306 : 486, width: 144 });
+    expect(now.boards.home.viewport).toEqual(viewport);
+    expect(now.cards[column]).toEqual(oldCards[column]);
+    expect(now.cards[first]).toEqual(oldCards[first]);
+    expect(now.boards[plan.board.id].viewport).toEqual(plan.board.viewport);
+  }
+});
+
+it('extends a packed parent only as needed, and restores its viewport with undo and redo', async () => {
+  const s = store.getState();
+  const blocker = s.createCard('note', { x: -200, y: -120, initialData: { width: 1000 } });
+  const sizes = new Map([[blocker, { width: 1000, height: 1200 }]]);
+  const plan = await prepareBoardScene(find('books'), 'structure', 'home');
+  const view = store.getState().boards.home.viewport;
+  const result = await s.commitBoardScene(plan, () => ({ width: 680, height: 600, sizes }));
+  expect(result.ok).toBe(true);
+  const { x, y } = store.getState().cards[plan.entry.id];
+  const moved = store.getState().boards.home.viewport;
+  expect(x).toBeGreaterThanOrEqual(818);
+  expect(x + moved.x + 144).toBeLessThanOrEqual(680 - 24);
+  expect(y + moved.y).toBeGreaterThanOrEqual(60);
+  expect(moved.zoom).toBe(view.zoom);
+  expect(moved.y).toBe(view.y);
+  s.undo();
+  expect(store.getState().boards.home.viewport).toEqual(view);
+  expect(store.getState().cards[plan.entry.id]).toBeUndefined();
+  s.redo();
+  expect(store.getState().boards.home.viewport).toEqual(moved);
+  expect(store.getState().cards[plan.entry.id]).toMatchObject({ x, y });
+});
+
+it('never uses the template preview as a measurement or commits against a changed parent', async () => {
+  const s = store.getState();
+  const plan = await prepareBoardScene(find('week'), 'structure', 'home');
+  const child = s.createCard('board', {});
+  const tile = store.getState().cards[child];
+  if (tile.type !== 'board') throw Error('missing child');
+  s.navigateToBoard(tile.targetBoardId);
+  const before = store.getState();
+  let called = false;
+  const result = await s.commitBoardScene(plan, () => {
+    called = true;
+    return { width: 800, height: 600, sizes: new Map() };
+  });
+  expect(called).toBe(false);
+  expect(result.ok).toBe(false);
+  expect(store.getState().boards).toBe(before.boards);
+  expect(store.getState().cards).toBe(before.cards);
+});
+
+it('uses actual height below the first row and leaves the minimap clear', () => {
+  const s = store.getState();
+  const column = s.createCard('column', { x: 0, y: 0, initialData: { width: 330 } });
+  const note = s.createCard('note', { x: 350, y: 0, initialData: { width: 500 } });
+  const siblings = Object.values(store.getState().cards);
+  const sizes = new Map([[column, { width: 330, height: 650 }], [note, { width: 500, height: 340 }]]);
+  const view = { x: 0, y: 0, zoom: 1 };
+  const canvas = { width: 640, height: 620, sizes };
+  const open = placeBoardEntry(view, siblings, canvas);
+  expect(open.x).toBeGreaterThanOrEqual(348);
+  expect(open.y).toBeGreaterThanOrEqual(358);
+  expect(open.viewport).toBe(view);
+  const packed = placeBoardEntry(view, siblings, { ...canvas, map: { x: 440, y: 462 } });
+  expect(packed.x).toBeGreaterThanOrEqual(348);
+  expect(packed.y).toBeGreaterThanOrEqual(358);
+  expect(packed.y + packed.viewport.y + 150).toBeLessThan(462);
+  expect(packed.viewport.zoom).toBe(1);
+});
+
+it('packs across the available width before wrapping at fractional zoom', () => {
+  const s = store.getState();
+  const view = { x: -140, y: 75, zoom: 0.8 };
+  const canvas = { width: 520, height: 600, sizes: new Map() };
+  const entries = Array.from({ length: 4 }, () => {
+    const slot = placeBoardEntry(view, Object.values(store.getState().cards), canvas);
+    s.createCard('board', { x: slot.x, y: slot.y });
+    return slot;
+  });
+  const [first, second, third, fourth] = entries;
+  expect([second.x, third.x]).toEqual([first.x + 180, first.x + 360]);
+  expect([second.y, third.y]).toEqual([first.y, first.y]);
+  expect(fourth.x).toBe(first.x);
+  expect(fourth.y).toBe(first.y + 180);
+  expect(fourth.viewport).toBe(view);
 });

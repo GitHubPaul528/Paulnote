@@ -1,4 +1,5 @@
 import type { ScenePlan } from '../lib/boardSnapshot';
+import { placeBoardEntry, type SceneCanvas } from '../lib/boardScenePlacement';
 import { checkGraph } from '../lib/boardScenes';
 import { defaultSample } from '../lib/palette';
 import { create } from 'zustand';
@@ -35,7 +36,7 @@ export interface WorkspaceState {
   navigateToBoard: (boardId: BoardId) => void;
   setViewport: (boardId: BoardId, viewport: Viewport) => void;
 
-  commitBoardScene: (plan: ScenePlan) => Promise<{ok:true; boardId:string} | {ok:false; error:string}>;
+  commitBoardScene: (plan: ScenePlan, measure?: () => SceneCanvas) => Promise<{ok:true; boardId:string} | {ok:false; error:string}>;
 
   // Card CRUD & Spatial Ops
   createCard: (type: CardType, opts: { boardId?: BoardId; columnId?: CardId | null; x?: number; y?: number; initialData?: Partial<Card> }) => CardId;
@@ -677,7 +678,7 @@ function buildTrashEntry(state: Entities, after: Entities, validIds: CardId[]): 
     return {
       boards: {}, cards: {}, lines: {}, trash: [], activeBoardId: 'home', ...emptySelection,
       hydrated: false, saveStatus: 'idle', layoutVersion: 0,
-      async commitBoardScene(input) {
+      async commitBoardScene(input, measure) {
         try {
           const plan = structuredClone(input);
           return await autosave.enqueue(async () => {
@@ -731,19 +732,17 @@ function buildTrashEntry(state: Entities, after: Entities, validIds: CardId[]): 
               if (used.has(id)) throw Error('标识冲突');
               used.add(id);
             }
-            const { x, y, zoom } = parent.viewport;
-            entry.x = (48 - x) / zoom;
-            entry.y = (48 - y) / zoom;
+            if (measure && state.activeBoardId !== parent.id) throw Error('父看板已切换');
             const siblings = Object.values(state.cards).filter(c => c.boardId === parent.id && !c.columnId);
-            let slot = 0;
-            while (siblings.some(c => c.x < entry.x + entry.width && c.x + c.width > entry.x
-              && c.y < entry.y + 160 && c.y + (c.minHeight ?? 160) > entry.y)) {
-              slot++;
-              entry.x = (48 - x) / zoom + (slot % 4) * (entry.width + 24);
-              entry.y = (48 - y) / zoom + Math.floor(slot / 4) * 184;
-            }
+            const position = placeBoardEntry(parent.viewport, siblings, measure?.());
+            entry.x = position.x;
+            entry.y = position.y;
+            entry.zIndex = siblings.reduce((z, card) => Math.max(z, card.zIndex), 0) + 1;
             const next = entities(state);
             next.boards = { ...state.boards, [board.id]: board };
+            if (position.viewport !== parent.viewport) {
+              next.boards[parent.id] = { ...parent, viewport: position.viewport, updatedAt: Date.now() };
+            }
             next.cards = { ...state.cards, [entry.id]: entry };
             next.lines = { ...state.lines };
             for (const c of cards) next.cards[c.id] = c;

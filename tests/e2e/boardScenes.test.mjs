@@ -554,3 +554,81 @@ it('appends each shortcut below measured content without changing the old cards 
     await server.close();
   }
 }, 60000);
+
+it('places new template entries beside real columns without covering earlier boards', async () => {
+  const server = await createServer({ server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' });
+  let chrome;
+  try {
+    await server.listen();
+    chrome = await openChrome();
+    const page = await chrome.page(server.resolvedUrls.local[0]);
+    const run = page.evaluate;
+    const ready = async () => {
+      await expect.poll(() => run(() => !!document.querySelector('[data-canvas-root]')), { timeout: 20000 }).toBe(true);
+      await run("import('/src/store/useWorkspaceStore.ts').then(m=>{window.state=m.useWorkspaceStore.getState})");
+    };
+    await ready();
+    const parent = await run(() => {
+      const s = state();
+      const root = s.createCard('board', { boardId: 'home' });
+      const boardId = state().cards[root].targetBoardId;
+      s.navigateToBoard(boardId);
+      s.setViewport(boardId, { x: 114, y: -65, zoom: 1.19 });
+      const first = s.createCard('board', { boardId, x: -54, y: 90 });
+      s.updateBoard(state().cards[first].targetBoardId, { title: '原有看板' });
+      for (let i = 0; i < 3; i++) {
+        const columnId = s.createCard('column', { boardId, x: 162 + i * 306, y: 126,
+          initialData: { title: '分类 ' + (i + 1), width: 275 } });
+        for (let j = 0; j < 6; j++) s.createCard('board', { boardId, columnId });
+      }
+      return boardId;
+    });
+    const tick = () => run(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
+    const create = async (id, structure) => {
+      await tick();
+      await run(() => [...document.querySelectorAll('button')].find(b => b.textContent === '模板库').click());
+      await tick();
+      await run(id => document.querySelector('[data-scene="'+id+'"] button').click(), id);
+      await tick();
+      if (structure) { await run(() => document.querySelector('[data-mode=structure]').click()); await tick(); }
+      await run(() => document.querySelector('[data-create-scene]').click());
+      await expect.poll(() => run(() => state().activeBoardId), { timeout: 12000 }).not.toBe(parent);
+      await run(parent => state().navigateToBoard(parent), parent);
+      await tick();
+    };
+    const inspect = () => run(() => {
+      const root = document.querySelector('[data-canvas-root]');
+      const canvas = root.getBoundingClientRect();
+      const elements = [...root.querySelectorAll('[data-canvas-world] > [data-card-id]')];
+      const boards = elements.filter(el => el.dataset.cardType === 'board');
+      const obstacles = [...elements, root.querySelector('[data-minimap]')];
+      for (const el of boards) {
+        const r = el.getBoundingClientRect();
+        if (r.left < canvas.left || r.top < canvas.top || r.bottom > canvas.bottom || r.right > canvas.right)
+          throw Error('entry outside parent viewport');
+        for (const other of obstacles) {
+          if (el === other) continue;
+          const b = other.getBoundingClientRect();
+          if (r.right > b.left && r.left < b.right && r.bottom > b.top && r.top < b.bottom)
+            throw Error('entry covered by ' + other.dataset.cardType);
+        }
+      }
+      return boards.map(el => {
+        const { x, y } = state().cards[el.dataset.cardId];
+        return [x, y];
+      }).sort((a,b) => a[1] - b[1]);
+    });
+    await create('live', false);
+    await create('meeting', true);
+    const positions = await inspect();
+    expect(positions).toEqual([[-54,90],[-54,270],[-54,450]]);
+    await run(() => state().exportBackupJSON());
+    await page.command('Page.reload');
+    await expect.poll(() => run(() => !!document.querySelector('[data-canvas-world] > [data-column-id]'))).toBe(true);
+    await ready();
+    expect(await inspect()).toEqual(positions);
+  } finally {
+    await chrome?.close();
+    await server.close();
+  }
+}, 60000);

@@ -88,7 +88,7 @@ export function DotGridCanvas({ canvasRef, children, overlay, onOpenUnsorted, on
             </button>)}
         </div>
         <BoardTemplateStrip key={"layouts-" + activeBoardId} boardId={activeBoardId} />
-        <BoardSceneGallery key={activeBoardId} boardId={activeBoardId} />
+        <BoardSceneGallery key={activeBoardId} boardId={activeBoardId} canvasRef={canvasRef} />
         <ReplaceImage />
         <ColumnDestination />
         <output className="mx-1.5 hidden sm:block border-l border-(--border-chrome) pl-2.5 text-meta tabular-nums text-(--text-secondary)" aria-live="off">{Math.round(zoom * 100)}%</output>

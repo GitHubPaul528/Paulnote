@@ -4,13 +4,29 @@ import { ArrowLeft, LayoutGrid, Search, X } from 'lucide-react';
 import { catalog, coverURL, prepareBoardScene, type ScenePlan } from '../../lib/boardSnapshot';
 import type { Scene } from '../../lib/boardScenes';
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
+import type { CanvasRef } from '../../hooks/useCanvasViewport';
+import type { SceneCanvas } from '../../lib/boardScenePlacement';
 import { BoardScenePreview } from './BoardScenePreview';
 
 const button = 'cursor-pointer shrink-0 rounded-lg px-2 py-1.5 hover:bg-(--bg-hover) focus-visible:outline-(--accent-primary) disabled:opacity-50';
 const categories = [...new Set(catalog.scenes.map(scene => scene.category))];
 const modes = [['copy', '保留示例内容'], ['structure', '仅保留布局']] as const;
 
-export function BoardSceneGallery({ boardId }: { boardId: string }) {
+function measureParent(canvasRef: CanvasRef): SceneCanvas {
+  const root = canvasRef.current;
+  if (!root) throw Error('父画布不可用');
+  const sizes: SceneCanvas['sizes'] = new Map();
+  // Read unscaled border boxes from this canvas only, excluding preview and column children.
+  for (const node of root.querySelectorAll<HTMLElement>('[data-canvas-world] > [data-card-id]')) {
+    sizes.set(node.dataset.cardId!, { width: node.offsetWidth, height: node.offsetHeight });
+  }
+  const bounds = root.getBoundingClientRect();
+  const map = root.querySelector('[data-minimap]')?.getBoundingClientRect();
+  return { width: root.clientWidth, height: root.clientHeight, sizes,
+    map: map && { x: map.left - bounds.left, y: map.top - bounds.top } };
+}
+
+export function BoardSceneGallery({ boardId, canvasRef }: { boardId: string; canvasRef: CanvasRef }) {
   const modal = useRef<HTMLDialogElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const previous = useRef<{ scroll: number; button: HTMLButtonElement } | null>(null);
@@ -54,7 +70,7 @@ export function BoardSceneGallery({ boardId }: { boardId: string }) {
     setBusy(true);
     setError('');
     try {
-      const result = await useWorkspaceStore.getState().commitBoardScene(plan);
+      const result = await useWorkspaceStore.getState().commitBoardScene(plan, () => measureParent(canvasRef));
       if (!result.ok) throw Error(result.error);
       modal.current?.close();
     } catch {

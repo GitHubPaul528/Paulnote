@@ -5,6 +5,8 @@ All notable changes to Paulnote are curated here by release.<br>
 
 ## [Unreleased]
 
+- 从模板库新建看板时，入口会在父看板上寻找空位，避开长分栏并尽量与已有看板对齐。New template boards use open space on the parent canvas, clearing tall columns and aligning with existing boards.
+
 - 从卡片拖出箭头到空白处即可新建并连接，支持一次撤销。Drag an arrow onto empty canvas to create and connect a card in one undoable step.
 - 连线避开卡片正文，端点沿边按格吸附，移动卡片时自动换边。工具栏会让出拖动位置。Connectors pass behind card content, snap to edge slots and switch sides as cards move. The toolbar keeps drag handles clear.
 

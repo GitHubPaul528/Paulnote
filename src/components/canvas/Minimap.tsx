@@ -95,7 +95,7 @@ export function Minimap(props: Props) {
   const active = useWorkspaceStore(s => s.activeBoardId);
   const [expanded, setExpanded] = useState(true);
   const button = 'flex items-center justify-center gap-1 rounded-(--radius-control) bg-(--bg-chrome) text-meta text-(--text-secondary) hover:bg-(--bg-hover) focus-visible:outline-(--accent-primary)';
-  return <div className={'absolute right-4 bottom-4 z-10 rounded-(--radius-control) shadow-(--shadow-card) ' +
+  return <div data-minimap className={'absolute right-4 bottom-4 z-10 rounded-(--radius-control) shadow-(--shadow-card) ' +
     (expanded ? 'overflow-hidden bg-(--bg-canvas) max-[720px]:bottom-24' : 'max-[320px]:bottom-24')}>
     {expanded && <MapSurface key={active} {...props} />}
     <button type="button" aria-expanded={expanded} aria-label={expanded ? '收起地图' : '展开地图'}

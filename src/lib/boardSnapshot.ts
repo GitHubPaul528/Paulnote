@@ -1,4 +1,5 @@
 import type { Board, BoardCard, Card, ConnectorLine, StoredAsset, WorkspaceSnapshot } from '../types/workspace';
+import { BOARD_ENTRY_WIDTH } from './boardScenePlacement';
 import { defaultSample } from './palette';
 import { decodeSceneImage, discoverVerifiedScenes, discoverScenes, parseScene, type Scene } from './boardScenes';
 import { getAsset } from './idb';
@@ -104,7 +105,7 @@ export async function prepareBoardScene(
     order: 0,
     x: 48,
     y: 48,
-    width: 240,
+    width: BOARD_ENTRY_WIDTH,
     zIndex: 1,
     ...stamp,
   };
