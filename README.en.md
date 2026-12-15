@@ -14,11 +14,13 @@
 
 </div>
 
-## Start a board or extend one
+## Start from a template or extend a board
 
-Paulnote runs in your browser without an account or backend. Open **Templates** in the bottom toolbar to preview 16 offline examples, from a Kyoto itinerary to a film storyboard. Browse collage covers grouped under Life, Creative, Learning and Work. Select a template to preview its example. Create a board with the original example images and notes, or keep just the layout.
+Paulnote runs in your browser without an account or backend. Open **Templates** in the bottom toolbar to browse 16 offline examples grouped by Life, Creative, Learning and Work. Click a cover to preview it, then keep the example content or just the layout. The new board appears in open space on its parent board.
 
-Hover over any of the four quick layout icons to preview the arrangement and colors. Click to insert below existing cards. Drag a card’s arrow tool onto empty canvas and choose a card type to create and connect it in one undoable step. Endpoints snap to grid intervals along the edge and switch sides as cards move.
+- **Add a layout** — Hover over the four quick layout icons to preview their arrangements and colors. Click to add cards below existing content.
+- **Connect cards** — Drag the arrow tool to another card or drop it on empty canvas and choose a card type. Undo once to remove the new card and connection together.
+- **Adjust a line** — Select a line and drag an endpoint to snap it along the edge at grid intervals. Drag the midpoint to adjust the curve. Endpoints switch sides as cards move.
 
 ## Organize your work
 

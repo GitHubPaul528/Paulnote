@@ -1,9 +1,10 @@
-const CACHE = 'paulnote-static-v20';
+const CACHE = 'paulnote-static-v21';
 // Refresh these highlights alongside the cache revision on every release.
 const RELEASE_NOTES = [
-  '快捷布局里的分栏和笔记现在用同一色系，标题加粗，中心主题用反白突出。悬停在底部图标上即可预览。',
-  '模板库的 16 张拼贴封面按生活、创作、学习和工作分组展示。搜索或预览时，窗口大小保持不变。',
-  '已有卡片保持原样。在其他设备恢复含新浅色卡片的备份前，请先更新 Paulnote。',
+  '从卡片的「连接箭头」拖到空白处，选择类型即可新建并连接。撤销一次可同时移除新卡和连线。',
+  '拖动端点时沿卡片边缘按格吸附，工具栏会让开。移动卡片后，手动调过的端点也会自动换边。',
+  '画布和导出的 PNG 中，连线从卡片下方经过，避免遮住正文。',
+  '从模板库新建看板时，入口会避开已有卡片和分栏。分栏内外的看板图标现在一样大。',
 ];
 const PUBLIC_FILES = ['manifest.webmanifest', 'hero.jpg', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png'];
 

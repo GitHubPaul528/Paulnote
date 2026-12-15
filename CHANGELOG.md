@@ -5,12 +5,25 @@ All notable changes to Paulnote are curated here by release.<br>
 
 ## [Unreleased]
 
-- 分栏内外的看板图标尺寸和圆角统一，窄栏中的标题移到图标下方。Board icons now share the same size and corner radius across the canvas, with titles below the icon in narrow columns.
+## [v0.6.4] - 2026-12-15
 
-- 从模板库新建看板时，入口会在父看板上寻找空位，避开长分栏并尽量与已有看板对齐。New template boards use open space on the parent canvas, clearing tall columns and aligning with existing boards.
+> **版本亮点**　从卡片拖出箭头就能新建相连的卡片。调整布局时，连线会跟着卡片换边，从模板新建的看板也会避开已有内容。
+>
+> **Release Highlights**　Drag an arrow to create a connected card. Connectors switch sides as you rearrange cards, and new template boards find room on the canvas.
 
-- 从卡片拖出箭头到空白处即可新建并连接，支持一次撤销。Drag an arrow onto empty canvas to create and connect a card in one undoable step.
-- 连线避开卡片正文，端点沿边按格吸附，移动卡片时自动换边。工具栏会让出拖动位置。Connectors pass behind card content, snap to edge slots and switch sides as cards move. The toolbar keeps drag handles clear.
+### ✨ 新增 / Added
+
+- 将「连接箭头」拖到空白处，选择卡片类型即可新建并连接。一次撤销可同时移除新卡和连线。Drag the arrow tool to empty space and choose a card type. Undo once to remove both the card and its connection.
+
+### 🛠 优化 / Improved
+
+- 拖动端点时，沿卡片边缘每隔一格吸附一次，只显示当前落点。Endpoints snap at grid intervals along card edges. Only the current snap point appears.
+- 分栏内外的看板图标大小和圆角一致。窄栏中，标题排到图标下方。Board icons keep the same size and corner radius inside and outside columns. Narrow columns show titles below the icon.
+
+### 🐛 修复 / Fixed
+
+- 手动拖过的端点也能随卡片换边，连线工具栏会避开端点。画布和导出的 PNG 中，连线从卡片下方经过。Manually adjusted endpoints can switch sides again. The toolbar leaves them clear, and lines pass behind cards on the canvas and in PNG exports.
+- 模板库新建的看板入口会避开已有卡片和长分栏，尽量与附近的看板对齐。New template board entries avoid existing cards and tall columns and align with nearby boards when space allows.
 
 ## [v0.6.3] - 2026-12-13
 
