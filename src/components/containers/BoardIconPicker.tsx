@@ -94,7 +94,12 @@ function matchesQuery(parts: readonly string[], query: string) {
   return parts.join('\n').toLowerCase().includes(query);
 }
 
-export function BoardIconPicker({ board, size = 'md' }: { board: Board; size?: 'md' | 'lg' }) {
+export function BoardIconPicker({ board, size = 'md', dropActive = false, dropPulseKey = null }: {
+  board: Board;
+  size?: 'md' | 'lg';
+  dropActive?: boolean;
+  dropPulseKey?: number | null;
+}) {
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<TabId>('featured');
   const [library, setLibrary] = useState<LibraryFilter>('all');
@@ -370,7 +375,7 @@ export function BoardIconPicker({ board, size = 'md' }: { board: Board; size?: '
       if (next instanceof Node && (event.currentTarget.contains(next) || panel.current?.contains(next))) return;
       setOpen(false);
     }}>
-    <button ref={trigger} type="button" data-drag-handle="true" aria-label="更换图标与颜色" aria-haspopup="dialog" aria-expanded={open}
+    <button ref={trigger} type="button" data-drag-handle="true" data-board-icon-target="true" aria-label="更换图标与颜色" aria-haspopup="dialog" aria-expanded={open}
       aria-controls={open ? panelId : undefined}
       onPointerDown={event => { downPos.current = { x: event.clientX, y: event.clientY }; dragged.current = false; }}
       onPointerMove={event => {
@@ -384,14 +389,28 @@ export function BoardIconPicker({ board, size = 'md' }: { board: Board; size?: '
         setOpen(value => !value);
       }}
       onDoubleClick={event => { event.preventDefault(); setOpen(false); }}
-      className={'relative grid place-items-center overflow-hidden text-[var(--bg-card)] motion-safe:transition-shadow motion-safe:duration-150 ' +
+      className={'relative grid place-items-center overflow-hidden text-[var(--bg-card)] motion-safe:transition-[transform,box-shadow] motion-safe:duration-150 motion-safe:ease-[cubic-bezier(0.22,1,0.36,1)] ' +
         (size === 'lg'
-          ? 'size-16 rounded-[14px] shadow-[var(--shadow-card)] group-hover/board:shadow-[var(--shadow-card-hover)]'
-          : 'size-11 rounded-[10px]')}
+          ? 'size-16 rounded-[14px] shadow-[var(--shadow-card)] group-hover/board:shadow-[var(--shadow-card-hover)] '
+          : 'size-11 rounded-[10px] ') +
+        (dropActive
+          ? 'scale-110 ring-2 ring-[var(--accent-primary)] ring-offset-2 ring-offset-[var(--bg-canvas)] shadow-[var(--shadow-card-drag)] '
+          : '') +
+        (dropPulseKey ? 'board-drop-accept ' : '')}
       style={{ backgroundColor: resolveBoardColorStyle(shownColor),
         color: isHex(shownColor) ? 'var(--swatch-ink-' + contrastInk(shownColor) + ')' : undefined }}>
       <Glyph resolved={resolved} size={size} />
     </button>
+    {dropActive && (
+      <span aria-hidden="true"
+        className={'board-drop-halo pointer-events-none absolute -inset-1.5 border-2 border-[var(--accent-primary)] ' +
+          (size === 'lg' ? 'rounded-[18px]' : 'rounded-[14px]')} />
+    )}
+    {dropPulseKey !== null && (
+      <span key={dropPulseKey} aria-hidden="true"
+        className={'board-drop-ripple pointer-events-none absolute inset-0 border-2 border-[var(--accent-primary)] ' +
+          (size === 'lg' ? 'rounded-[14px]' : 'rounded-[10px]')} />
+    )}
     {open && typeof document !== 'undefined' && createPortal(dialog, document.body)}
   </div>;
 }

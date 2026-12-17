@@ -1,19 +1,37 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
-import { findColumnDropTarget, isOverTrashZone, type ColumnDropTarget } from '../lib/dnd';
+import {
+  findBoardDropTarget, findColumnDropTarget, isOverTrashZone,
+  type BoardDropRect, type BoardDropTarget, type ColumnDropTarget,
+} from '../lib/dnd';
 import { screenToWorld, snapToGrid, type Point } from '../lib/geometry';
 import { useWorkspaceStore } from '../store/useWorkspaceStore';
-import type { Card, CardId } from '../types/workspace';
+import type { Board, BoardId, Card, CardId } from '../types/workspace';
+
+export interface BoardDropFeedback {
+  cardId: CardId;
+  targetBoardId: BoardId;
+  count: number;
+  seq: number;
+}
 
 export interface CardDragState {
   draggingIds: CardId[];
   activeColumnDrop: ColumnDropTarget | null;
+  activeBoardDrop: BoardDropTarget | null;
   overTrash: boolean;
   overUnsorted: boolean;
   /** World-space top-left of the card grabbed by the pointer. */
   ghostPos: Point | null;
 }
 
-const idle: CardDragState = { draggingIds: [], activeColumnDrop: null, overTrash: false, overUnsorted: false, ghostPos: null };
+const idle: CardDragState = {
+  draggingIds: [],
+  activeColumnDrop: null,
+  activeBoardDrop: null,
+  overTrash: false,
+  overUnsorted: false,
+  ghostPos: null,
+};
 const EDGE_PAN_MARGIN = 48;
 const controls = 'button, input, textarea, select, a, [contenteditable]:not([contenteditable="false"]), [role="textbox"]';
 
@@ -47,12 +65,66 @@ function columnTargets(canvas: HTMLElement, cards: Record<CardId, Card>) {
   })).sort((a, b) => (cards[b.columnId]?.zIndex ?? 0) - (cards[a.columnId]?.zIndex ?? 0));
 }
 
+function boardTargets(canvas: HTMLElement, cards: Record<CardId, Card>): BoardDropRect[] {
+  return Array.from(canvas.querySelectorAll<HTMLElement>('[data-board-target-id]')).reverse().flatMap(element => {
+    const cardId = element.dataset.cardId;
+    const targetBoardId = element.dataset.boardTargetId;
+    if (!cardId || !targetBoardId) return [];
+    const card = cards[cardId];
+    if (!card) return [];
+    // Nested board cards inside a column use their icon tile as the drop zone so column reordering stays effortless.
+    const hitElement = card.columnId !== null
+      ? (element.querySelector<HTMLElement>('[data-board-icon-target="true"]') ?? element)
+      : element;
+    const zIndex = card.columnId !== null ? (cards[card.columnId]?.zIndex ?? 0) : card.zIndex;
+    return [{ cardId, targetBoardId, rect: hitElement.getBoundingClientRect(), zIndex }];
+  }).sort((a, b) => b.zIndex - a.zIndex)
+    .map(({ cardId, targetBoardId, rect }) => ({ cardId, targetBoardId, rect }));
+}
+
+function collectBlockedBoardIds(
+  draggingIds: readonly CardId[],
+  cards: Record<CardId, Card>,
+  boards: Record<BoardId, Board>,
+): Set<BoardId> {
+  const movingBoardIds = new Set<BoardId>();
+  for (const id of draggingIds) {
+    const card = cards[id];
+    if (!card) continue;
+    if (card.type === 'board') movingBoardIds.add(card.targetBoardId);
+    if (card.type === 'column') {
+      for (const child of Object.values(cards)) {
+        if (child.columnId === card.id && child.type === 'board') movingBoardIds.add(child.targetBoardId);
+      }
+    }
+  }
+  const blocked = new Set<BoardId>(movingBoardIds);
+  if (!movingBoardIds.size) return blocked;
+  for (const board of Object.values(boards)) {
+    let cursor: string | null = board.parentId;
+    while (cursor) {
+      if (movingBoardIds.has(cursor)) {
+        blocked.add(board.id);
+        break;
+      }
+      cursor = boards[cursor]?.parentId ?? null;
+    }
+  }
+  return blocked;
+}
+
 // Called once per workspace. Pass onDragStart to card frames and column headers.
 // Previews move the measured DOM nodes, including line endpoints, without recording intermediate edits.
 export function useCardDrag() {
   const [dragState, setDragState] = useState<CardDragState>(idle);
+  const [recentBoardDrop, setRecentBoardDrop] = useState<BoardDropFeedback | null>(null);
   const cancel = useRef<(() => void) | null>(null);
-  useEffect(() => () => cancel.current?.(), []);
+  const feedbackTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const dropSeq = useRef(0);
+  useEffect(() => () => {
+    cancel.current?.();
+    if (feedbackTimer.current) clearTimeout(feedbackTimer.current);
+  }, []);
 
   function onDragStart(event: ReactPointerEvent<HTMLElement>, cardId?: CardId) {
     if (event.defaultPrevented || !event.isPrimary || event.button !== 0 || cancel.current) return;
@@ -76,8 +148,10 @@ export function useCardDrag() {
       .filter(node => group.includes(node.dataset.cardId!))
       .map(node => ({
         node, card: state.cards[node.dataset.cardId!], translate: node.style.translate,
+        scale: node.style.scale, opacity: node.style.opacity,
         zIndex: node.style.zIndex, shadow: node.style.boxShadow, transition: node.style.transition,
         dragging: node.getAttribute('data-dragging'),
+        dropOverBoard: node.getAttribute('data-drop-over-board'),
       }));
     // A nested card cannot rise above another column's stacking context on its own.
     const sourceColumn = card.columnId !== null ? element.closest<HTMLElement>('[data-column-id]') : null;
@@ -108,13 +182,23 @@ export function useCardDrag() {
       const unsorted = document.querySelector('[data-unsorted-panel="true"]');
       const overUnsorted = !overTrash && isOverTrashZone(client.x, client.y, unsorted?.getBoundingClientRect());
       const inside = client.x >= box.left && client.x <= box.right && client.y >= box.top && client.y <= box.bottom;
-      const activeColumnDrop = inside && !overTrash && !overUnsorted && group.length === 1
+      const canDropIntoBoard = inside && !overTrash && !overUnsorted && members.some(m => !m.card.lockedPosition);
+      const activeBoardDrop = canDropIntoBoard
+        ? findBoardDropTarget(
+          client.x,
+          client.y,
+          group,
+          boardTargets(canvas!, store.cards),
+          collectBlockedBoardIds(group, store.cards, store.boards),
+        )
+        : null;
+      const activeColumnDrop = inside && !overTrash && !overUnsorted && !activeBoardDrop && group.length === 1
         ? findColumnDropTarget(client.x, client.y, card.type, card.id, columnTargets(canvas!, store.cards)) : null;
       let ghostPos = { x: world.x - grab.x, y: world.y - grab.y };
-      if (!overTrash && !overUnsorted && !activeColumnDrop && !bypassSnap) {
+      if (!overTrash && !overUnsorted && !activeBoardDrop && !activeColumnDrop && !bypassSnap) {
         ghostPos = snapToGrid(ghostPos);
       }
-      return { draggingIds: group, activeColumnDrop, overTrash, overUnsorted, ghostPos, inside };
+      return { draggingIds: group, activeColumnDrop, activeBoardDrop, overTrash, overUnsorted, ghostPos, inside };
     }
 
     function valid() {
@@ -141,10 +225,15 @@ export function useCardDrag() {
       const next = preview(latest, altHeld || card.type === 'todo' || card.type === 'table' || card.type === 'media');
       const translate = (next.ghostPos.x - origin.x) + 'px ' + (next.ghostPos.y - origin.y) + 'px';
       if (sourceColumn) sourceColumn.style.zIndex = '2147483645';
+      const overBoard = next.activeBoardDrop !== null;
       for (const { node } of members) {
         node.dataset.dragging = 'true';
-        node.style.transition = 'none';
+        if (overBoard) node.dataset.dropOverBoard = 'true';
+        else delete node.dataset.dropOverBoard;
+        node.style.transition = 'scale 150ms cubic-bezier(0.22, 1, 0.36, 1), opacity 150ms cubic-bezier(0.22, 1, 0.36, 1)';
         node.style.translate = translate;
+        node.style.scale = overBoard ? '0.84' : '';
+        node.style.opacity = overBoard ? '0.82' : '';
         node.style.zIndex = '2147483646';
         node.style.boxShadow = 'var(--shadow-card-drag)';
       }
@@ -160,10 +249,12 @@ export function useCardDrag() {
       if (target instanceof Element && target.hasPointerCapture(pointer)) target.releasePointerCapture(pointer);
       if (!started) return;
       if (sourceColumn) sourceColumn.style.zIndex = columnLayer;
-      for (const { node, translate, zIndex, shadow, transition, dragging } of members) {
+      for (const { node, translate, scale, opacity, zIndex, shadow, transition, dragging, dropOverBoard } of members) {
         if (dragging === null) delete node.dataset.dragging;
         else node.dataset.dragging = dragging;
-        Object.assign(node.style, { translate, zIndex, boxShadow: shadow, transition });
+        if (dropOverBoard === null) delete node.dataset.dropOverBoard;
+        else node.dataset.dropOverBoard = dropOverBoard;
+        Object.assign(node.style, { translate, scale, opacity, zIndex, boxShadow: shadow, transition });
       }
       setDragState(idle);
       useWorkspaceStore.getState().bumpLayoutVersion();
@@ -177,7 +268,7 @@ export function useCardDrag() {
       if (e.pointerId !== pointer) return;
       const client = { x: e.clientX, y: e.clientY };
       if (!valid() || (!started && !moved(client))) return finish();
-      const { ghostPos, activeColumnDrop, overTrash, overUnsorted } = preview(client, e.altKey);
+      const { ghostPos, activeColumnDrop, activeBoardDrop, overTrash, overUnsorted } = preview(client, e.altKey);
       finish();
       // The release itself can cross the threshold before the first pointermove.
       const suppressClick = (clickEvent: MouseEvent) => { clickEvent.preventDefault(); clickEvent.stopPropagation(); };
@@ -194,6 +285,22 @@ export function useCardDrag() {
       } else if (overUnsorted) {
         for (const id of group) store.updateCard(id, { boardId: 'unsorted', columnId: null, order: 0 });
         store.clearSelection();
+      } else if (activeBoardDrop) {
+        const movableCount = group.filter(id => !store.cards[id]?.lockedPosition).length;
+        if (store.moveCardsToBoard(group, activeBoardDrop.targetBoardId)) {
+          if (feedbackTimer.current) clearTimeout(feedbackTimer.current);
+          dropSeq.current += 1;
+          setRecentBoardDrop({
+            cardId: activeBoardDrop.cardId,
+            targetBoardId: activeBoardDrop.targetBoardId,
+            count: movableCount,
+            seq: dropSeq.current,
+          });
+          feedbackTimer.current = setTimeout(() => {
+            feedbackTimer.current = null;
+            setRecentBoardDrop(null);
+          }, 650);
+        }
       } else if (activeColumnDrop) {
         const { columnId, insertIndex } = activeColumnDrop;
         if (columnId !== card.columnId || insertIndex !== card.order) store.moveCardToColumn(card.id, columnId, insertIndex);
@@ -224,5 +331,5 @@ export function useCardDrag() {
     window.addEventListener('keydown', e => { if (e.key === 'Escape') finish(); }, options);
   }
 
-  return { dragState, onDragStart };
+  return { dragState, recentBoardDrop, onDragStart };
 }

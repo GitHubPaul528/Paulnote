@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { edgePanDelta } from '../../src/hooks/useCardDrag';
-import { computeSnapPosition, findColumnDropTarget, isOverTrashZone, type ColumnDropRect } from '../../src/lib/dnd';
+import { computeSnapPosition, findBoardDropTarget, findColumnDropTarget, isOverTrashZone, type BoardDropRect, type ColumnDropRect } from '../../src/lib/dnd';
 
 const column: ColumnDropRect = {
   columnId: 'ideas', rect: { x: 100, y: 50, width: 160, height: 270 }, collapsed: false,
@@ -79,5 +79,35 @@ describe('drag edge auto-pan', () => {
     const gentle = edgePanDelta({ x: 130, y: 360 }, box, false);
     expect(gentle.x).toBeGreaterThan(0);
     expect(gentle.x).toBeLessThan(18);
+  });
+});
+
+describe('board drop target hit-testing', () => {
+  const boards: BoardDropRect[] = [
+    { cardId: 'b-front', targetBoardId: 'board-front', rect: { x: 200, y: 100, width: 144, height: 112 } },
+    { cardId: 'b-back', targetBoardId: 'board-back', rect: { x: 240, y: 120, width: 144, height: 112 } },
+  ];
+
+  it('picks the frontmost eligible board under the pointer', () => {
+    expect(findBoardDropTarget(260, 140, ['note-1'], boards)).toEqual({
+      cardId: 'b-front',
+      targetBoardId: 'board-front',
+    });
+  });
+
+  it('skips boards being dragged or blocked by ancestry rules', () => {
+    expect(findBoardDropTarget(260, 140, ['b-front'], boards)).toEqual({
+      cardId: 'b-back',
+      targetBoardId: 'board-back',
+    });
+    expect(findBoardDropTarget(260, 140, ['note-1'], boards, new Set(['board-front']))).toEqual({
+      cardId: 'b-back',
+      targetBoardId: 'board-back',
+    });
+  });
+
+  it('returns null outside board bounds', () => {
+    expect(findBoardDropTarget(199, 140, ['note-1'], boards)).toBeNull();
+    expect(findBoardDropTarget(260, 233, ['note-1'], boards)).toBeNull();
   });
 });

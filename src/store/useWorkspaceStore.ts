@@ -9,7 +9,7 @@ import type {
 } from '../types/workspace';
 import { createBoard, createSeed } from './seed';
 import { createStarterShowcase } from './starterBoard';
-import { clampZoom, type Point } from '../lib/geometry';
+import { clampZoom, snapToGrid, type Point } from '../lib/geometry';
 import { resolveMediaLink } from '../lib/mediaEmbed';
 import { canCopyCard, captureSelection, cloneSelection, type CardSelection } from '../lib/cardCopies';
 import { separateOverlaps, type CardRect } from '../lib/layout';
@@ -48,6 +48,7 @@ export interface WorkspaceState {
   resolveCardOverlaps: (rects: readonly CardRect[]) => void;
   moveCardToColumn: (cardId: CardId, columnId: CardId, insertIndex: number) => void;
   detachCardFromColumn: (cardId: CardId, worldX: number, worldY: number) => void;
+  moveCardsToBoard: (cardIds: CardId[], targetBoardId: BoardId) => boolean;
   deleteCards: (cardIds: CardId[]) => void;
   moveCardsToTrash: (cardIds: CardId[]) => void;
   restoreFromTrash: (entryId: string) => void;
@@ -861,6 +862,105 @@ function buildTrashEntry(state: Entities, after: Entities, validIds: CardId[]): 
         if (!card?.columnId || card.lockedPosition) return;
         const highest = Object.values(state.cards).reduce((z, other) => other.boardId === card.boardId ? Math.max(z, other.zIndex) : z, 0);
         updateCard(id, { columnId: null, x, y, order: 0, zIndex: highest + 1 });
+      },
+      moveCardsToBoard(cardIds, targetBoardId) {
+        if (!editable()) return false;
+        const state = get();
+        const targetBoard = state.boards[targetBoardId];
+        if (!targetBoard) return false;
+        const idSet = new Set(cardIds);
+        const roots = [...idSet]
+          .map(id => state.cards[id])
+          .filter((card): card is Card =>
+            !!card && !card.lockedPosition && card.boardId !== targetBoardId
+            && (card.columnId === null || !idSet.has(card.columnId)),
+          );
+        if (!roots.length) return false;
+
+        // Prevent moving a board (or a column containing a board) into itself or its descendant.
+        for (const root of roots) {
+          const members = root.type === 'column' ? [root, ...columnChildren(state.cards, root.id)] : [root];
+          for (const member of members) {
+            if (member.type === 'board' && !reachableParent(state.boards, targetBoardId, member.targetBoardId)) {
+              return false;
+            }
+          }
+        }
+
+        const existing = Object.values(state.cards).filter(c => c.boardId === targetBoardId && c.columnId === null);
+        const vp = targetBoard.viewport;
+        const defaultAnchor = snapToGrid({ x: (90 - vp.x) / vp.zoom, y: (90 - vp.y) / vp.zoom });
+        const ordered = [...roots].sort((a, b) => a.zIndex - b.zIndex);
+        const minX = ordered.length === 1 ? ordered[0].x : Math.min(...ordered.map(c => c.x));
+        const minY = ordered.length === 1 ? ordered[0].y : Math.min(...ordered.map(c => c.y));
+        const groupWidth = Math.max(...ordered.map(c => (c.x - minX) + (c.width || 240)));
+        const groupHeight = Math.max(...ordered.map(c => (c.y - minY) + (c.minHeight ?? 140)));
+
+        let anchor = defaultAnchor;
+        if (existing.length > 0) {
+          const overlapsDefault = existing.some(other => {
+            const ow = other.width || 240;
+            const oh = other.minHeight ?? 140;
+            return defaultAnchor.x < other.x + ow && defaultAnchor.x + groupWidth > other.x
+              && defaultAnchor.y < other.y + oh && defaultAnchor.y + groupHeight > other.y;
+          });
+          if (overlapsDefault) {
+            const exMinX = Math.min(...existing.map(c => c.x));
+            const exMinY = Math.min(...existing.map(c => c.y));
+            const exMaxRight = Math.max(...existing.map(c => c.x + (c.width || 240)));
+            const exMaxBottom = Math.max(...existing.map(c => c.y + (c.minHeight ?? 140)));
+            anchor = exMaxRight - exMinX < 960
+              ? snapToGrid({ x: exMaxRight + 36, y: exMinY })
+              : snapToGrid({ x: exMinX, y: exMaxBottom + 36 });
+          }
+        }
+
+        const now = Date.now();
+        const boards = { ...state.boards };
+        const cards = { ...state.cards };
+        const lines = { ...state.lines };
+        const touchedColumns = new Set<CardId>();
+        let nextZ = Object.values(cards).reduce(
+          (z, other) => other.boardId === targetBoardId ? Math.max(z, other.zIndex) : z,
+          0,
+        );
+
+        for (const root of ordered) {
+          if (root.columnId) touchedColumns.add(root.columnId);
+          nextZ += 1;
+          const dx = ordered.length === 1 ? 0 : root.x - minX;
+          const dy = ordered.length === 1 ? 0 : root.y - minY;
+          cards[root.id] = {
+            ...root,
+            boardId: targetBoardId,
+            columnId: null,
+            order: 0,
+            x: anchor.x + dx,
+            y: anchor.y + dy,
+            zIndex: nextZ,
+            updatedAt: now,
+          };
+          const children = root.type === 'column' ? columnChildren(cards, root.id) : [];
+          for (const child of children) {
+            cards[child.id] = { ...cards[child.id], boardId: targetBoardId, updatedAt: now };
+          }
+          for (const member of [cards[root.id], ...children.map(c => cards[c.id])]) {
+            if (member.type === 'board' && boards[member.targetBoardId]) {
+              boards[member.targetBoardId] = { ...boards[member.targetBoardId], parentId: targetBoardId, updatedAt: now };
+            }
+          }
+        }
+
+        for (const colId of touchedColumns) reorder(cards, columnChildren(cards, colId));
+        for (const line of Object.values(lines)) {
+          const owner = cards[line.fromCardId]?.boardId;
+          if (!owner || owner !== cards[line.toCardId]?.boardId) delete lines[line.id];
+          else if (owner !== line.boardId) lines[line.id] = { ...line, boardId: owner, updatedAt: now };
+        }
+
+        change({ boards, cards, lines });
+        set({ selectedCardIds: [], selectedLineId: null });
+        return true;
       },
       deleteCards(ids) {
         if (ids.some(id => Object.hasOwn(get().cards, id))) change(cascade(get(), ids));

@@ -1,5 +1,5 @@
 import type { Point, Rect } from './geometry';
-import type { CardId, CardType } from '../types/workspace';
+import type { BoardId, CardId, CardType } from '../types/workspace';
 
 export interface ColumnDropRect {
   columnId: CardId;
@@ -11,6 +11,17 @@ export interface ColumnDropRect {
 export interface ColumnDropTarget {
   columnId: CardId;
   insertIndex: number;
+}
+
+export interface BoardDropRect {
+  cardId: CardId;
+  targetBoardId: BoardId;
+  rect: Rect;
+}
+
+export interface BoardDropTarget {
+  cardId: CardId;
+  targetBoardId: BoardId;
 }
 
 function contains(rect: Rect, x: number, y: number) {
@@ -31,6 +42,23 @@ export function findColumnDropTarget(clientX: number, clientY: number, draggingC
     insertIndex++;
   }
   return { columnId: column.columnId, insertIndex };
+}
+
+export function findBoardDropTarget(
+  clientX: number,
+  clientY: number,
+  draggingIds: readonly CardId[],
+  boardRects: readonly BoardDropRect[],
+  blockedBoardIds?: ReadonlySet<BoardId>,
+): BoardDropTarget | null {
+  for (const board of boardRects) {
+    if (draggingIds.includes(board.cardId)) continue;
+    if (blockedBoardIds?.has(board.targetBoardId)) continue;
+    if (contains(board.rect, clientX, clientY)) {
+      return { cardId: board.cardId, targetBoardId: board.targetBoardId };
+    }
+  }
+  return null;
 }
 
 export function isOverTrashZone(clientX: number, clientY: number, trashRect?: Rect | null) {

@@ -5,6 +5,17 @@ All notable changes to Paulnote are curated here by release.<br>
 
 ## [Unreleased]
 
+## [v0.6.5] - 2026-12-17
+
+> **版本亮点**　把卡片拖到看板图标上松手就能直接放进对应画板，待办清单每一行悬停 200ms 后可一键删除。感谢陈昱竹与冷明海的反馈建议。
+>
+> **Release Highlights**　Drop cards directly onto a board icon to move them into that board, and hover a to-do row for 200 ms to reveal a quick delete button. Thanks to 陈昱竹 and 冷明海 for suggesting these improvements.
+
+### ✨ 新增 / Added
+
+- **拖卡入画板 / Drop cards into boards**（感谢陈昱竹提出建议）　将单张或多张卡片（含分栏及分栏内卡片）拖到画布看板或分栏内看板图标上时，目标图标放大高亮并显示「移入看板」提示，卡片同步轻缩；松手后图标回弹并浮现 `+N` 提示，自动避开已有内容且支持一步撤销。Drag one or more cards onto a board card or nested board icon to move them into that board with magnetic hover highlights, a bounce confirmation, non-overlapping placement, and single-step undo.
+- **待办单行悬停删除 / Hover-to-delete to-do rows**（感谢冷明海提出建议）　鼠标在待办某一行停留 200ms 后，右侧同步淡入日历与删除图标，点击 `×` 即可删除该行并支持撤销；快速划过不闪烁、不误触。Hover over any to-do row for 200 ms to reveal synchronized due-date and delete icons; click to remove the row with full undo support while keeping normal scanning clutter-free.
+
 ## [v0.6.4] - 2026-12-15
 
 > **版本亮点**　从卡片拖出箭头就能新建相连的卡片。调整布局时，连线会跟着卡片换边，从模板新建的看板也会避开已有内容。

@@ -7,6 +7,15 @@ export interface ReleaseEntry {
 
 export const RELEASE_HISTORY: readonly ReleaseEntry[] = [
   {
+    version: 'v0.6.5',
+    date: '2026-12-17',
+    title: '拖卡入画板与待办单行快捷删除',
+    highlights: [
+      '支持将单张或多张卡片拖到看板图标上松手移入对应画板，附带图标放大高亮、卡片轻缩与落入回弹确认，支持一步撤销（感谢陈昱竹建议）。',
+      '待办清单每一行鼠标停留 200ms 后同步显现日历与删除图标，点击即可删除该行且不打扰日常勾选（感谢冷明海建议）。',
+    ],
+  },
+  {
     version: 'v0.6.4',
     date: '2026-12-15',
     title: '连线快速建卡与画布布局优化',

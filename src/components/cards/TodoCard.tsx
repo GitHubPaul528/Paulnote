@@ -1,6 +1,6 @@
 import { CardText, FieldFormat, fieldStyle } from './FieldFormat';
 import { positionCardPopover } from './positionCardPopover';
-import { Calendar, ChevronDown, ChevronRight, Plus } from 'lucide-react';
+import { Calendar, ChevronDown, ChevronRight, Plus, X } from 'lucide-react';
 import { memo, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import {
   classifyDueDate,
@@ -43,12 +43,15 @@ const dueTone: Record<DueDateStatus, string> = {
   done: 'text-[var(--text-muted)] line-through',
 };
 const quickAction = toolButton + ' h-8 flex-1 px-2 text-ui';
+const rowAction = 'inline-flex size-[22px] shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-control)] text-[var(--text-muted)] focus-visible:pointer-events-auto focus-visible:scale-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)] motion-safe:transition-[opacity,transform,color,background-color] motion-safe:duration-150 motion-safe:ease-[cubic-bezier(0.22,1,0.36,1)]';
+const ROW_ACTION_REVEAL_DELAY_MS = 200;
 
-function DueDateControl({ item, index, today, open, setEditingId, onCommit }: {
+function DueDateControl({ item, index, today, open, revealed, setEditingId, onCommit }: {
   item: TodoItem;
   index: number;
   today: string;
   open: boolean;
+  revealed: boolean;
   setEditingId: (id: string | null) => void;
   onCommit: (dueDate: string | undefined) => void;
 }) {
@@ -98,13 +101,15 @@ function DueDateControl({ item, index, today, open, setEditingId, onCommit }: {
       trigger.current?.focus();
     }}>
     <button ref={trigger} type="button" title="设置截止日期"
+      data-visible={item.dueDate || open || revealed ? 'true' : 'false'}
       aria-label={item.dueDate ? '编辑第 ' + (index + 1) + ' 项截止日期，当前 ' + label : '设置第 ' + (index + 1) + ' 项截止日期'}
       aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? panelId : undefined}
       className={item.dueDate
-        ? 'min-h-6 cursor-pointer rounded-sm px-0.5 text-meta whitespace-nowrap tabular-nums hover:bg-[var(--bg-hover)] focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)] ' + tone
-        : toolButton + (open ? ' opacity-100' : ' opacity-0 group-hover/item:opacity-100 group-focus-within/item:opacity-100')}
+        ? 'min-h-[22px] cursor-pointer rounded-sm px-1 text-meta whitespace-nowrap tabular-nums hover:bg-[var(--bg-hover)] focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)] ' + tone
+        : rowAction + ' hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] ' +
+          (open || revealed ? 'scale-100 opacity-100' : 'scale-90 opacity-0')}
       onClick={() => setEditingId(open ? null : item.id)}>
-      {item.dueDate ? label : <Calendar size={12} aria-hidden="true" />}
+      {item.dueDate ? label : <Calendar size={13} strokeWidth={1.75} aria-hidden="true" />}
     </button>
     {open && <div ref={panel} popover="manual" id={panelId} role="dialog" aria-label="设置截止日期" data-canvas-overlay
       className="tool-popover absolute top-full right-0 z-30 mt-1 grid max-h-[calc(100dvh-1rem)] w-max max-w-[calc(100vw-1rem)] gap-2 overflow-auto p-3 [&:popover-open]:fixed [&:popover-open]:inset-auto [&:popover-open]:m-0"
@@ -133,8 +138,10 @@ const TodoContent = memo(function TodoContent({ card }: { card: Todo }) {
   const addButton = useRef<HTMLButtonElement>(null);
   const pendingFocus = useRef<string | null | undefined>(undefined);
   const collapseTouched = useRef(false);
+  const hoverTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const update = useWorkspaceStore(state => state.updateCard);
   const [editingDueId, setEditingDueId] = useState<string | null>(null);
+  const [deleteVisibleId, setDeleteVisibleId] = useState<string | null>(null);
   const [today, setToday] = useState(() => todayDateString());
   const [completedCollapsed, setCompletedCollapsed] = useState(false);
 
@@ -144,6 +151,26 @@ const TodoContent = memo(function TodoContent({ card }: { card: Todo }) {
     .filter(({ item }) => !completedCollapsed || !item.done);
 
   useEffect(() => subscribeLocalDayChange(setToday), []);
+  useEffect(() => () => {
+    if (hoverTimer.current) clearTimeout(hoverTimer.current);
+  }, []);
+
+  function clearDeleteReveal() {
+    if (hoverTimer.current) {
+      clearTimeout(hoverTimer.current);
+      hoverTimer.current = null;
+    }
+    setDeleteVisibleId(null);
+  }
+
+  function scheduleDeleteReveal(id: string) {
+    if (hoverTimer.current) clearTimeout(hoverTimer.current);
+    setDeleteVisibleId(current => (current === id ? current : null));
+    hoverTimer.current = setTimeout(() => {
+      hoverTimer.current = null;
+      setDeleteVisibleId(id);
+    }, ROW_ACTION_REVEAL_DELAY_MS);
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -222,7 +249,14 @@ const TodoContent = memo(function TodoContent({ card }: { card: Todo }) {
         {progress.completed}/{progress.total}
       </span>
     </div>}
-    <ul className="space-y-0.5">{visibleEntries.map(({ item, index }, visibleIndex) => <li key={item.id} className="group/item flex items-start gap-2 py-0.5">
+    <ul className="space-y-0.5">{visibleEntries.map(({ item, index }, visibleIndex) => <li key={item.id}
+      data-todo-item={item.id}
+      onPointerEnter={event => {
+        if (event.buttons !== 0) return;
+        scheduleDeleteReveal(item.id);
+      }}
+      onPointerLeave={clearDeleteReveal}
+      className="group/item -mx-1.5 flex items-start gap-1.5 rounded-[var(--radius-control)] px-1.5 py-0.5 motion-safe:transition-[background-color] motion-safe:duration-150 hover:bg-[var(--bg-hover)]/65">
       <input type="checkbox" aria-label={'完成第 ' + (index + 1) + ' 项'} checked={item.done}
         className="mt-1 size-3.5 shrink-0 cursor-pointer accent-[var(--accent-primary)]"
         onChange={e => update(card.id, { items: editItem(card.items, item.id, { done: e.target.checked }) })} />
@@ -285,8 +319,37 @@ const TodoContent = memo(function TodoContent({ card }: { card: Todo }) {
             }} />
         </FieldFormat>
       </DragFirstField>
-      <DueDateControl item={item} index={index} today={today} open={editingDueId === item.id} setEditingId={setEditingDueId}
-        onCommit={dueDate => setDueDate(item.id, dueDate)} />
+      <div className="flex shrink-0 items-center gap-0.5">
+        <DueDateControl item={item} index={index} today={today} open={editingDueId === item.id}
+          revealed={deleteVisibleId === item.id} setEditingId={setEditingDueId}
+          onCommit={dueDate => setDueDate(item.id, dueDate)} />
+        <button
+          type="button"
+          data-todo-delete={item.id}
+          data-visible={deleteVisibleId === item.id ? 'true' : 'false'}
+          aria-label={'删除第 ' + (index + 1) + ' 项'}
+          title="删除此项"
+          onPointerDown={event => event.stopPropagation()}
+          onClick={event => {
+            event.stopPropagation();
+            clearDeleteReveal();
+            if (editingDueId === item.id) setEditingDueId(null);
+            if (event.detail === 0) {
+              pendingFocus.current = visibleEntries[visibleIndex + 1]?.item.id ?? visibleEntries[visibleIndex - 1]?.item.id ?? null;
+            }
+            update(card.id, { items: removeItem(card.items, item.id) });
+          }}
+          className={
+            rowAction +
+            ' hover:bg-[var(--accent-danger)]/10 hover:text-[var(--accent-danger)] ' +
+            (deleteVisibleId === item.id
+              ? 'pointer-events-auto scale-100 opacity-100'
+              : 'pointer-events-none scale-90 opacity-0')
+          }
+        >
+          <X size={13} strokeWidth={1.75} aria-hidden="true" />
+        </button>
+      </div>
     </li>)}</ul>
     <div className="mt-1 flex flex-wrap items-center justify-between gap-1">
       <button ref={addButton} type="button" className={toolButton + ' gap-1 text-caption'} onClick={() => insert(card.items.length - 1)}>

@@ -171,7 +171,7 @@ export function WorkspaceCanvas({ canvasRef, onOpenSearch, onOpenBackup, onOpenU
       x: bounds.minX, y: bounds.minY, width: bounds.maxX - bounds.minX, height: bounds.maxY - bounds.minY,
     } : undefined);
   }, [canvasRef, freeCards, measure]);
-  const { dragState, onDragStart } = useCardDrag();
+  const { dragState, recentBoardDrop, onDragStart } = useCardDrag();
   const groups = useCardLayers(canvasRef, freeCards, dragState.draggingIds.length > 0);
   const [openCover, setOpenCover] = useState<string | null>(null);
   const menuCover = menu?.cardId && groups.has(menu.cardId) ? menu.cardId : null;
@@ -194,7 +194,10 @@ export function WorkspaceCanvas({ canvasRef, onOpenSearch, onOpenBackup, onOpenU
     switch (card.type) {
       case 'column': return <ColumnCard key={card.id} column={card} renderChildCard={renderCard} onDragStart={onDragStart}
         draggingCardId={dragState.draggingIds[0]} activeInsertIndex={dragState.activeColumnDrop?.columnId === card.id ? dragState.activeColumnDrop.insertIndex : null} />;
-      case 'board': return <BoardCard key={card.id} card={card} onDragStart={onDragStart} />;
+      case 'board': return <BoardCard key={card.id} card={card} onDragStart={onDragStart}
+        dropActive={dragState.activeBoardDrop?.cardId === card.id}
+        dropCount={dragState.draggingIds.length}
+        dropAccepted={recentBoardDrop?.cardId === card.id ? { count: recentBoardDrop.count, seq: recentBoardDrop.seq } : null} />;
       case 'note': return <NoteCard key={card.id} card={card} {...frame} />;
       case 'link': return <LinkCard key={card.id} card={card} {...frame} />;
       case 'todo': return <TodoCard key={card.id} card={card} {...frame} />;

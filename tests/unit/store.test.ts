@@ -210,3 +210,50 @@ it('orders zIndex by creation, drag raise, column detach, and sendToBack', () =>
   s.detachCardFromColumn(child, 90, 90);
   expect(state().cards[child].zIndex).toBeGreaterThan(state().cards[col].zIndex);
 });
+
+it('moves single, multi-selected, and column cards into a target board with cycle guard and single-step undo', () => {
+  const s = state();
+  const boardCardId = s.createCard('board', { x: 360, y: 90 });
+  const targetBoardId = (state().cards[boardCardId] as Extract<ReturnType<typeof state>['cards'][string], { type: 'board' }>).targetBoardId;
+  const n1 = s.createCard('note', { x: 36, y: 36, initialData: { html: 'One' } });
+  const n2 = s.createCard('note', { x: 324, y: 72, initialData: { html: 'Two' } });
+  const n3 = s.createCard('note', { x: 540, y: 72, initialData: { html: 'Stays' } });
+  const internalLine = s.createLine(n1, n2)!;
+  const crossLine = s.createLine(n2, n3)!;
+
+  // Rejects dropping a board card into itself.
+  expect(s.moveCardsToBoard([boardCardId], targetBoardId)).toBe(false);
+  expect(state().cards[boardCardId].boardId).toBe('home');
+
+  // Moves multi-selected cards atomically, preserving relative offset and internal connector.
+  expect(s.moveCardsToBoard([n1, n2], targetBoardId)).toBe(true);
+  expect(state().cards[n1].boardId).toBe(targetBoardId);
+  expect(state().cards[n2].boardId).toBe(targetBoardId);
+  expect(state().cards[n2].x - state().cards[n1].x).toBe(288);
+  expect(state().cards[n2].y - state().cards[n1].y).toBe(36);
+  expect(state().lines[internalLine]?.boardId).toBe(targetBoardId);
+  expect(state().lines[crossLine]).toBeUndefined();
+  expect(state().selectedCardIds).toEqual([]);
+
+  // Single undo restores both cards and both lines.
+  s.undo();
+  expect(state().cards[n1].boardId).toBe('home');
+  expect(state().cards[n2].boardId).toBe('home');
+  expect(state().lines[internalLine]?.boardId).toBe('home');
+  expect(state().lines[crossLine]?.boardId).toBe('home');
+
+  // Redo moves them back, and a subsequent column drop carries its children without overlapping.
+  s.redo();
+  const col = s.createCard('column', { x: 0, y: 200 });
+  const colChild = s.createCard('note', { columnId: col });
+  expect(s.moveCardsToBoard([col], targetBoardId)).toBe(true);
+  expect(state().cards[col].boardId).toBe(targetBoardId);
+  expect(state().cards[colChild].boardId).toBe(targetBoardId);
+  expect(state().cards[colChild].columnId).toBe(col);
+  expect(state().cards[col].x).not.toBe(state().cards[n1].x);
+
+  // Locked cards are not moved.
+  const locked = s.createCard('note', { x: 18, y: 18, initialData: { lockedPosition: true } });
+  expect(s.moveCardsToBoard([locked], targetBoardId)).toBe(false);
+  expect(state().cards[locked].boardId).toBe('home');
+});

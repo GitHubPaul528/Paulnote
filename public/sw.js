@@ -1,10 +1,8 @@
-const CACHE = 'paulnote-static-v21';
+const CACHE = 'paulnote-static-v22';
 // Refresh these highlights alongside the cache revision on every release.
 const RELEASE_NOTES = [
-  '从卡片的「连接箭头」拖到空白处，选择类型即可新建并连接。撤销一次可同时移除新卡和连线。',
-  '拖动端点时沿卡片边缘按格吸附，工具栏会让开。移动卡片后，手动调过的端点也会自动换边。',
-  '画布和导出的 PNG 中，连线从卡片下方经过，避免遮住正文。',
-  '从模板库新建看板时，入口会避开已有卡片和分栏。分栏内外的看板图标现在一样大。',
+  '拖拽单张或多张卡片悬浮到看板图标上松手，即可直接放进对应画板，附带高亮、缩放与回弹反馈并支持一步撤销（感谢陈昱竹建议）。',
+  '待办清单每一行鼠标停留 200ms 后，右侧同步显现日历与删除按钮，点一下即可删掉该行且不打扰平时勾选（感谢冷明海建议）。',
 ];
 const PUBLIC_FILES = ['manifest.webmanifest', 'hero.svg', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png'];
 
