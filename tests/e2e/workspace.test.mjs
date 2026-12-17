@@ -753,9 +753,9 @@ describe('Paulnote in Chrome', () => {
     await key('Enter');
     expect(await find(root + ' [aria-label="第 2 项"]:focus')).toBe(true);
     await key('Backspace');
-    expect(await find(root + ' [aria-label="第 2 项"]')).toBe(false);
+    expect(await find(root + ' [aria-label="第 2 项"]:focus')).toBe(true);
     await key('Escape');
-    expect(await find(item + ':focus')).toBe(false);
+    expect(await find(root + ' [aria-label="第 2 项"]:focus')).toBe(false);
     await drag(start, end, 1);
     expect((await persisted()).cards[ids.todo]).toMatchObject({ x: 838, y: 60 });
   });

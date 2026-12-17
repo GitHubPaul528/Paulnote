@@ -1,8 +1,9 @@
-const CACHE = 'paulnote-static-v22';
+const CACHE = 'paulnote-static-v23';
 // Refresh these highlights alongside the cache revision on every release.
 const RELEASE_NOTES = [
-  '拖拽单张或多张卡片悬浮到看板图标上松手，即可直接放进对应画板，附带高亮、缩放与回弹反馈并支持一步撤销（感谢陈昱竹建议）。',
-  '待办清单每一行鼠标停留 200ms 后，右侧同步显现日历与删除按钮，点一下即可删掉该行且不打扰平时勾选（感谢冷明海建议）。',
+  '修复在单条待办中长按 Backspace 会向上串删其他待办甚至整张卡片的问题，现在最多删空当前行文字（感谢冷明海反馈）。',
+  '点击未选中的看板图标现在统一先选中看板，方便直接按 Delete / ⌘D 操作；已选中后再单击图标即可更换图标与颜色，双击始终进入画板。',
+  '分栏标题上下留白、边缘与空槽现在均可直接拖动整列，拖拽手感更稳。',
 ];
 const PUBLIC_FILES = ['manifest.webmanifest', 'hero.svg', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png'];
 

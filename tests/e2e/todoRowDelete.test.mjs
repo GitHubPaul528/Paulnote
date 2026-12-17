@@ -110,3 +110,54 @@ it('reveals todo row delete button after 200ms hover, cancels on quick leave, de
   const restored = await page.evaluate(id => window.workspace.getState().cards[id].items.map(i => i.id), todoId);
   expect(restored).toEqual([keepId, dropId]);
 });
+
+it('stops Backspace at the end of a todo item text without deleting rows or the card', async () => {
+  const { todoId, firstId, secondId } = await page.evaluate(() => {
+    const s = window.workspace.getState();
+    const firstId = 'row-1';
+    const secondId = 'row-2';
+    const todoId = s.createCard('todo', {
+      x: 120,
+      y: 120,
+      initialData: {
+        title: '测试清单',
+        items: [
+          { id: firstId, text: '第一行保留', done: false },
+          { id: secondId, text: 'ab', done: false },
+        ],
+      },
+    });
+    return { todoId, firstId, secondId };
+  });
+  await waitFrames();
+
+  await page.evaluate(id => {
+    const el = document.querySelector('[data-todo-item="' + id + '"] textarea');
+    el.focus();
+    el.setSelectionRange(el.value.length, el.value.length);
+  }, secondId);
+
+  // Hold / repeat Backspace far past the 2 characters of row-2.
+  for (let i = 0; i < 10; i += 1) {
+    await page.command('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Backspace', windowsVirtualKeyCode: 8 });
+    await page.command('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Backspace', windowsVirtualKeyCode: 8 });
+  }
+  await waitFrames();
+
+  const after = await page.evaluate(({ todoId, firstId, secondId }) => {
+    const card = window.workspace.getState().cards[todoId];
+    return {
+      exists: !!card,
+      items: card?.items.map(i => ({ id: i.id, text: i.text })),
+      focused: document.activeElement === document.querySelector('[data-todo-item="' + secondId + '"] textarea'),
+      firstId,
+    };
+  }, { todoId, firstId, secondId });
+
+  expect(after.exists).toBe(true);
+  expect(after.items).toEqual([
+    { id: firstId, text: '第一行保留' },
+    { id: secondId, text: '' },
+  ]);
+  expect(after.focused).toBe(true);
+});

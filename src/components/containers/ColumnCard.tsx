@@ -43,9 +43,13 @@ export function ColumnCard({ column, previewCards, renderChildCard, onDragStart,
 
   return <section {...tools.events} data-card-id={column.id} data-card-type="column" data-column-id={column.id}
     data-collapsed={column.collapsed} aria-label={column.title}
+    onPointerDown={event => {
+      if ((event.target as Element).closest('[data-column-child], [data-card-toolbar], [role="separator"]')) return;
+      onDragStart?.(event);
+    }}
     className={'group/column rounded-[var(--radius-column)] border border-[var(--border-card)] bg-[var(--bg-column)] shadow-[var(--shadow-card)] ' +
       (boardList ? 'px-1.5 pb-1.5 ' : 'px-3 pb-3 ') +
-      (inUnsorted ? 'relative w-full' : 'absolute pt-[14px]')}
+      (inUnsorted ? 'relative w-full' : 'absolute cursor-grab touch-none pt-[14px] active:cursor-grabbing')}
     style={{ ...(inUnsorted ? {} : { left: column.x, top: column.y, width: width ?? column.width, zIndex: column.zIndex }),
       outline: selected ? '2px solid var(--accent-primary)' : undefined,
       backgroundColor: tintFill(column.tint) }}>
@@ -68,7 +72,7 @@ export function ColumnCard({ column, previewCards, renderChildCard, onDragStart,
         </button>
       </div>
     </div>
-    <header data-card-primary className={'relative cursor-grab touch-none select-none text-center' + (inUnsorted ? ' mt-[14px]' : '')} onPointerDown={onDragStart}
+    <header data-card-primary className={'relative cursor-grab touch-none select-none text-center' + (inUnsorted ? ' mt-[14px]' : '')}
       onDoubleClick={e => {
         if ((e.target as Element).closest('button, input')) return;
         e.stopPropagation();

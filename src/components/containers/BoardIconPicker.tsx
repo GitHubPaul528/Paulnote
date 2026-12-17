@@ -94,11 +94,13 @@ function matchesQuery(parts: readonly string[], query: string) {
   return parts.join('\n').toLowerCase().includes(query);
 }
 
-export function BoardIconPicker({ board, size = 'md', dropActive = false, dropPulseKey = null }: {
+export function BoardIconPicker({ board, size = 'md', dropActive = false, dropPulseKey = null, requireSelected = false, cardSelected = false }: {
   board: Board;
   size?: 'md' | 'lg';
   dropActive?: boolean;
   dropPulseKey?: number | null;
+  requireSelected?: boolean;
+  cardSelected?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<TabId>('featured');
@@ -116,6 +118,8 @@ export function BoardIconPicker({ board, size = 'md', dropActive = false, dropPu
   const trigger = useRef<HTMLButtonElement>(null);
   const downPos = useRef<{ x: number; y: number } | null>(null);
   const dragged = useRef(false);
+  const wasSelectedOnDown = useRef(false);
+  const openTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const panel = useRef<HTMLDivElement>(null);
   const search = useRef<HTMLInputElement>(null);
   const colorInput = useRef<HTMLInputElement>(null);
@@ -133,6 +137,18 @@ export function BoardIconPicker({ board, size = 'md', dropActive = false, dropPu
   const digits = TEXT_DIGITS.filter(digit => matchesQuery([digit], needle));
   const letters = TEXT_LETTERS.filter(letter => matchesQuery([letter.toLowerCase()], needle));
   const shortcuts = TEXT_PRESETS.filter(preset => matchesQuery([preset.toLowerCase()], needle));
+
+  function cancelPendingOpen() {
+    if (openTimer.current) {
+      clearTimeout(openTimer.current);
+      openTimer.current = null;
+    }
+  }
+
+  useEffect(() => () => cancelPendingOpen(), []);
+  useEffect(() => {
+    if (requireSelected && !cardSelected) cancelPendingOpen();
+  }, [requireSelected, cardSelected]);
 
   useEffect(() => {
     if (!open) return;
@@ -377,25 +393,60 @@ export function BoardIconPicker({ board, size = 'md', dropActive = false, dropPu
     }}>
     <button ref={trigger} type="button" data-drag-handle="true" data-board-icon-target="true" aria-label="更换图标与颜色" aria-haspopup="dialog" aria-expanded={open}
       aria-controls={open ? panelId : undefined}
-      onPointerDown={event => { downPos.current = { x: event.clientX, y: event.clientY }; dragged.current = false; }}
+      title={requireSelected ? (cardSelected ? '点击更换图标与颜色 · 双击进入看板' : '单击选中 · 双击进入看板') : '更换图标与颜色'}
+      onPointerDown={event => {
+        downPos.current = { x: event.clientX, y: event.clientY };
+        dragged.current = false;
+        wasSelectedOnDown.current = cardSelected;
+      }}
       onPointerMove={event => {
         if (downPos.current && Math.hypot(event.clientX - downPos.current.x, event.clientY - downPos.current.y) >= 4) {
           dragged.current = true;
+          cancelPendingOpen();
         }
       }}
-      onClick={() => {
+      onClick={event => {
         if (dragged.current) { dragged.current = false; downPos.current = null; return; }
         downPos.current = null;
+        if (event.detail >= 2) {
+          cancelPendingOpen();
+          return;
+        }
+        if (requireSelected && event.detail > 0) {
+          if (!wasSelectedOnDown.current) {
+            cancelPendingOpen();
+            trigger.current?.closest<HTMLElement>('[data-card-id]')?.focus({ preventScroll: true });
+            return;
+          }
+          if (open) {
+            cancelPendingOpen();
+            setOpen(false);
+            return;
+          }
+          cancelPendingOpen();
+          openTimer.current = setTimeout(() => {
+            openTimer.current = null;
+            setOpen(true);
+          }, 180);
+          return;
+        }
+        cancelPendingOpen();
         setOpen(value => !value);
       }}
-      onDoubleClick={event => { event.preventDefault(); setOpen(false); }}
-      className={'relative grid place-items-center overflow-hidden text-[var(--bg-card)] motion-safe:transition-[transform,box-shadow] motion-safe:duration-150 motion-safe:ease-[cubic-bezier(0.22,1,0.36,1)] ' +
+      onDoubleClick={event => {
+        event.preventDefault();
+        cancelPendingOpen();
+        setOpen(false);
+      }}
+      className={'relative grid cursor-pointer place-items-center overflow-hidden text-[var(--bg-card)] motion-safe:transition-[transform,box-shadow] motion-safe:duration-150 motion-safe:ease-[cubic-bezier(0.22,1,0.36,1)] ' +
         (size === 'lg'
           ? 'size-16 rounded-[14px] shadow-[var(--shadow-card)] group-hover/board:shadow-[var(--shadow-card-hover)] '
           : 'size-11 rounded-[10px] ') +
         (dropActive
           ? 'scale-110 ring-2 ring-[var(--accent-primary)] ring-offset-2 ring-offset-[var(--bg-canvas)] shadow-[var(--shadow-card-drag)] '
-          : '') +
+          : requireSelected && cardSelected
+            ? 'hover:ring-2 hover:ring-[var(--accent-primary)]/45 hover:ring-offset-2 hover:ring-offset-[var(--bg-canvas)] '
+            : '') +
         (dropPulseKey ? 'board-drop-accept ' : '')}
       style={{ backgroundColor: resolveBoardColorStyle(shownColor),
         color: isHex(shownColor) ? 'var(--swatch-ink-' + contrastInk(shownColor) + ')' : undefined }}>

@@ -302,11 +302,6 @@ const TodoContent = memo(function TodoContent({ card }: { card: Todo }) {
                   pendingFocus.current = id;
                   update(card.id, { items });
                 } else insert(index);
-              }
-              else if (event.key === 'Backspace' && !item.text) {
-                event.preventDefault();
-                pendingFocus.current = visibleEntries[visibleIndex - 1]?.item.id ?? visibleEntries[visibleIndex + 1]?.item.id ?? null;
-                update(card.id, { items: removeItem(card.items, item.id) });
               } else if (event.altKey && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
                 event.preventDefault();
                 const targetEntry = visibleEntries[visibleIndex + (event.key === 'ArrowUp' ? -1 : 1)];

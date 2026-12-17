@@ -44,9 +44,10 @@ it('ships a scope-relative manifest for root and subpath installs', () => {
 });
 
 it('caches from the service worker scope and skips waiting only on request', () => {
-  expect(sw).toContain("const CACHE = 'paulnote-static-v22'");
-  expect(sw).toContain('悬浮到看板图标上松手');
-  expect(sw).toContain('停留 200ms 后');
+  expect(sw).toContain("const CACHE = 'paulnote-static-v23'");
+  expect(sw).toContain('长按 Backspace');
+  expect(sw).toContain('先选中看板');
+  expect(sw).toContain('分栏标题上下留白');
   expect(sw).not.toMatch(/paulnote-static-v1\b/);
   expect(sw).toContain('self.registration.scope');
   expect(sw).toContain('paulnote-static-');
@@ -127,6 +128,7 @@ it('shows the install landing page in production browser tabs and opens the work
   expect(html).toContain('无限点阵画布');
   expect(html).toContain('模板库与快捷布局');
   expect(html).toContain('更新日志');
+  expect(html).toContain('v0.6.6');
   expect(html).toContain('v0.6.5');
   expect(html).toContain('v0.6.4');
   expect(html).toContain('v0.1.0');

@@ -18,6 +18,7 @@ export function BoardCard({ card, onDragStart, dropActive = false, dropCount = 0
   const board = useWorkspaceStore(s => s.boards[card.targetBoardId]);
   const counts = useWorkspaceStore(s => formatCountLabel(getBoardCounts(card.targetBoardId, s.cards)));
   const selected = useWorkspaceStore(s => s.selectedCardIds.includes(card.id));
+  const singleSelected = useWorkspaceStore(s => s.selectedCardIds.length === 1 && s.selectedCardIds[0] === card.id);
   const [labelsOpen, setLabelsOpen] = useState(false);
   const [editing, setEditing] = useState(false);
   const nested = card.columnId !== null;
@@ -52,7 +53,8 @@ export function BoardCard({ card, onDragStart, dropActive = false, dropCount = 0
       zIndex: inFlow ? undefined : card.zIndex,
       outline: selected && !dropActive ? '2px solid var(--accent-primary)' : undefined }}>
     <div className="relative shrink-0">
-      <BoardIconPicker board={board} size={inUnsorted ? 'md' : 'lg'} dropActive={dropActive} dropPulseKey={dropAccepted?.seq ?? null} />
+      <BoardIconPicker board={board} size={inUnsorted ? 'md' : 'lg'} dropActive={dropActive} dropPulseKey={dropAccepted?.seq ?? null}
+        requireSelected={!inUnsorted} cardSelected={singleSelected} />
       {dropActive && (
         <span aria-hidden="true" data-board-drop-hint="true"
           className="pointer-events-none absolute bottom-full left-1/2 z-30 mb-2 -translate-x-1/2 whitespace-nowrap rounded-full bg-[var(--accent-primary)] px-2 py-0.5 text-meta font-medium text-[var(--bg-card)] shadow-[var(--shadow-popover)]">

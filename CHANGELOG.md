@@ -5,6 +5,21 @@ All notable changes to Paulnote are curated here by release.<br>
 
 ## [Unreleased]
 
+## [v0.6.6] - 2026-12-17
+
+> **版本亮点**　修复待办长按 `Backspace` 串删行与卡片的问题，统一看板单击选中与二次点击改图标的手感，并扩大分栏可拖拽热区。感谢冷明海的反馈。
+>
+> **Release Highlights**　Holding Backspace inside a to-do item now stops at the empty line instead of deleting rows or the card. Board icons now select on the first click and edit on the second, and columns drag reliably from any blank surface. Thanks to 冷明海 for reporting the Backspace issue.
+
+### 🛠 优化 / Improved
+
+- **看板选中与改图标 / Board selection and icon editing**　未选中时点击看板任意位置（含图标）统一只选中，便于直接删除、复制或拖动；已单选后再单击图标弹出图标与颜色面板，双击始终进入画板。First click anywhere on an unselected board card (including its icon) selects it for Delete, Duplicate or drag; clicking the icon again while selected opens the icon picker, while double-click always opens the board.
+- **分栏拖拽热区 / Column drag target**　标题上下留白、边缘、卡片间隙与空槽均可直接拖拽移动整列，不再局限于标题文字区域，且不干扰内部子卡片交互。Drag columns from their top/bottom padding, header gap, margins, or empty well without interfering with child cards or resize handles.
+
+### 🐛 修复 / Fixed
+
+- **待办退格键防串删 / Safe Backspace in to-do items**（感谢冷明海反馈）　在单条待办中长按或连按 `Backspace` 最多清空当前行文字，不再继续删除上方待办项或整张卡片。Holding or repeating Backspace in a to-do item stops once that row's text is empty and no longer cascades to delete preceding items or the card.
+
 ## [v0.6.5] - 2026-12-17
 
 > **版本亮点**　把卡片拖到看板图标上松手就能直接放进对应画板，待办清单每一行悬停 200ms 后可一键删除。感谢陈昱竹与冷明海的反馈建议。

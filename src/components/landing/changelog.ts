@@ -7,6 +7,16 @@ export interface ReleaseEntry {
 
 export const RELEASE_HISTORY: readonly ReleaseEntry[] = [
   {
+    version: 'v0.6.6',
+    date: '2026-12-17',
+    title: '待办退格防误删、看板选中与分栏拖拽优化',
+    highlights: [
+      '修复在单条待办里长按 Backspace 会连续删掉上方待办甚至整张卡片的问题，最多删空当前行文字（感谢冷明海反馈）。',
+      '未选中时点击看板图标统一先选中看板，方便直接删除或复制；已选中后再点图标即可更换图标与颜色，双击始终进入画板。',
+      '扩大分栏可拖拽热区，点击标题上下留白、边缘或空白间隙均可稳定拖动整列。',
+    ],
+  },
+  {
     version: 'v0.6.5',
     date: '2026-12-17',
     title: '拖卡入画板与待办单行快捷删除',

@@ -151,3 +151,79 @@ it('drops a card onto a board icon nested inside a column without inserting into
   }, ids);
   expect(result).toEqual({ boardId: ids.targetBoardId, columnId: null });
 });
+
+it('selects board on first icon click without opening picker, opens picker on second click, and enters on double click', async () => {
+  const { boardCardId, targetBoardId } = await page.evaluate(() => {
+    const s = window.workspace.getState();
+    const boardCardId = s.createCard('board', { x: 240, y: 144 });
+    const targetBoardId = window.workspace.getState().cards[boardCardId].targetBoardId;
+    return { boardCardId, targetBoardId };
+  });
+  await waitFrames();
+
+  const iconPos = await centerOf(card(boardCardId) + ' [data-board-icon-target="true"]');
+  const pickerSel = '[role="dialog"][aria-label="更换图标与颜色"]';
+
+  // 1st click on unselected board icon: selects board, does NOT open picker.
+  await press(iconPos);
+  await release(iconPos);
+  await page.evaluate(() => new Promise(r => setTimeout(r, 240)));
+  const afterFirst = await page.evaluate(sel => ({
+    selected: window.workspace.getState().selectedCardIds,
+    pickerOpen: !!document.querySelector(sel),
+  }), pickerSel);
+  expect(afterFirst).toEqual({ selected: [boardCardId], pickerOpen: false });
+
+  // 2nd single click on already-selected board icon: opens picker.
+  await press(iconPos);
+  await release(iconPos);
+  await expect.poll(() => page.evaluate(sel => !!document.querySelector(sel), pickerSel), { timeout: 1000 }).toBe(true);
+
+  // Close picker with Escape, then double-click icon while selected: enters board without picker.
+  for (const type of ['rawKeyDown', 'keyUp']) {
+    await page.command('Input.dispatchKeyEvent', { type, key: 'Escape', windowsVirtualKeyCode: 27 });
+  }
+  await expect.poll(() => page.evaluate(sel => !!document.querySelector(sel), pickerSel)).toBe(false);
+
+  await mouse('mousePressed', iconPos, { button: 'left', buttons: 1, clickCount: 1 });
+  await mouse('mouseReleased', iconPos, { button: 'left', clickCount: 1 });
+  await mouse('mousePressed', iconPos, { button: 'left', buttons: 1, clickCount: 2 });
+  await mouse('mouseReleased', iconPos, { button: 'left', clickCount: 2 });
+  await waitFrames();
+
+  const afterDouble = await page.evaluate(sel => ({
+    activeBoardId: window.workspace.getState().activeBoardId,
+    pickerOpen: !!document.querySelector(sel),
+  }), pickerSel);
+  expect(afterDouble).toEqual({ activeBoardId: targetBoardId, pickerOpen: false });
+});
+
+it('drags a column reliably from its top margin and below-header whitespace', async () => {
+  const { colId } = await page.evaluate(() => {
+    const s = window.workspace.getState();
+    const colId = s.createCard('column', { x: 180, y: 126, initialData: { title: '已排时间', width: 240 } });
+    s.createCard('note', { columnId: colId, initialData: { html: 'Child' } });
+    return { colId };
+  });
+  await waitFrames();
+
+  // Grab the 32px whitespace gap below the column header (not on the header text itself).
+  const gapPoint = await page.evaluate(id => {
+    const col = document.querySelector('[data-column-id="' + id + '"]');
+    const header = col.querySelector('header').getBoundingClientRect();
+    return { x: header.left + header.width / 2, y: header.bottom + 16 };
+  }, colId);
+
+  await press(gapPoint);
+  await moveHeld({ x: gapPoint.x + 90, y: gapPoint.y + 36 });
+  await waitFrames();
+  await release({ x: gapPoint.x + 90, y: gapPoint.y + 36 });
+  await waitFrames();
+
+  const moved = await page.evaluate(id => {
+    const c = window.workspace.getState().cards[id];
+    return { x: c.x, y: c.y };
+  }, colId);
+  expect(moved.x).toBeGreaterThan(220);
+  expect(moved.y).toBeGreaterThan(140);
+});
